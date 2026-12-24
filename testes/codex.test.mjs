@@ -33,7 +33,7 @@ test('Codex 0.180.0: modelos explícitos por esforço, pesquisa desligada, sem s
 
 test('Catálogo ajustado seleciona só os modelos usados, anula ferramentas e preserva o catálogo de origem', () => {
   const ajustado = ajustarCatalogo(catalogo, ['gpt-6-luna', 'gpt-6-luna']);
-  assert.deepEqual(ajustado.models, [{ slug: 'gpt-6-luna', tool_mode: null, apply_patch_tool_type: null, preservado: true }]);
+  assert.deepEqual(ajustado.models, [{ slug: 'gpt-6-luna', tool_mode: null, apply_patch_tool_type: null, preservado: true, experimental_supported_tools: [], supports_search_tool: false }]);
   assert.equal(catalogo.models[0].tool_mode, 'code_mode_only');
   assert.throws(() => ajustarCatalogo(catalogo, ['modelo-ausente']), erro => erro.erro.codigo === 'modelo_indisponivel');
   assert.throws(() => ajustarCatalogo({}, ['gpt-6-luna']), /inválido/);

@@ -39,21 +39,22 @@ export function lerAgente(texto, id) {
     const campos = Object.fromEntries(cabecalho[1].split(/\r?\n/).filter(linha => linha.includes(':')).map(linha => { const separador = linha.indexOf(':'); return [linha.slice(0, separador).trim().toLowerCase(), linha.slice(separador + 1).trim()]; }));
     if (!campos.nome || !campos.descricao || campos.nome.length > 100) throw new Error('Agente inválido. Informe nome e descricao no cabeçalho.');
     const ia = campos.ia ?? campos.executa ?? campos.planeja ?? 'claude';
-    return { id, nome: campos.nome, descricao: campos.descricao, ia: ia === 'chatgpt' ? 'codex' : ia, tipo: campos.tipo ?? 'resposta', planeja: campos.planeja ?? null, executa: campos.executa ?? null, confere: campos.confere ?? null, manual: campos.manual ?? null, area: campos.area ?? null, instrucoes: cabecalho[2].trim() };
+    return { id, nome: campos.nome, descricao: campos.descricao, ia: ia === 'chatgpt' ? 'codex' : ia, tipo: campos.tipo ?? 'resposta', planeja: campos.planeja ?? null, executa: campos.executa ?? null, confere: campos.confere ?? null, manual: campos.manual ?? null, area: campos.area ?? null, tom: campos.tom ?? null, instrucoes: cabecalho[2].trim() };
   }
   const linhas = texto.split(/\r?\n/);
   const vazio = linhas.findIndex(linha => !linha.trim());
   const campos = Object.fromEntries(linhas.slice(0, vazio).map(linha => { const separador = linha.indexOf(':'); return [linha.slice(0, separador).trim(), linha.slice(separador + 1).trim()]; }));
   if (vazio < 0 || !campos.Nome || !campos.Descrição || !campos.IA || campos.Nome.length > 100) throw new Error('Agente inválido. Informe Nome, Descrição, IA e instruções após uma linha vazia.');
-  return { id, nome: campos.Nome, descricao: campos.Descrição, ia: campos.IA, instrucoes: linhas.slice(vazio + 1).join('\n').trim() };
+  return { id, nome: campos.Nome, descricao: campos.Descrição, ia: campos.IA, tom: campos.Tom ?? null, instrucoes: linhas.slice(vazio + 1).join('\n').trim() };
 }
 
 export async function criarDados(pasta, exemplos, lista) {
   await mkdir(join(pasta, 'conversas'), { recursive: true });
   await mkdir(join(pasta, 'agentes'), { recursive: true });
-  for (const [origem, destino] of [['regras.json', 'regras.json'], ['agentes/copywriter.md', 'agentes/copywriter.md'], ['ias.json', 'ias.json']]) {
+  for (const [origem, destino] of [['regras.json', 'regras.json'], ['agentes/copywriter.md', 'agentes/copywriter.md'], ['ias.json', 'ias.json'], ['tom.md', 'tom.md']]) {
     try { await gravarAtomico(join(pasta, destino), await readFile(join(exemplos, origem), 'utf8'), true); }
-    catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
+    // O tom de voz é opcional: sem o exemplo, o sistema abre normalmente e responde sem tom.
+    catch (erro) { if (erro.code !== 'EEXIST' && !(erro.code === 'ENOENT' && origem === 'tom.md')) throw erro; }
   }
   await mkdir(join(pasta, 'salvos'), { recursive: true });
   const configuracoes = { historico: 6, limiteContexto: 12_000, tempoLimiteMs: 300_000, esforco: 'economico', tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modelosPadrao ?? conector.modeloPadrao ?? null])) };

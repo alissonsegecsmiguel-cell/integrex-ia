@@ -3,6 +3,9 @@
 import { erroPadrao } from '../erros.mjs';
 import { usoNaoInformado } from '../uso.mjs';
 import { validarId } from '../dados.mjs';
+import { blocoTom } from '../tom.mjs';
+// Tom primeiro (fixo), instruções do agente depois: o agente vale mais.
+const sistema = (instrucoes, tom) => [blocoTom(tom), instrucoes].filter(Boolean).join('\n\n');
 
 const local = endereco => { try { return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(endereco).hostname); } catch { return false; } };
 
@@ -33,11 +36,11 @@ export function criarApiCompativel(definicao, { buscar = fetch, ambiente = proce
   return {
     id: ia.id, nome: ia.nome, tipo: ia.local ? 'local' : 'pago', cobranca: ia.local ? 'No computador, sem custo' : 'Cobrança por uso, fora dos planos', modeloPadrao: ia.modelo,
     situacao,
-    async *responder({ instrucoes, mensagens, modelo, sinal }) {
+    async *responder({ instrucoes, mensagens, modelo, sinal, tom }) {
       const status = await situacao();
       if (!status.pronta) { yield { tipo: 'erro', erro: status.erro }; return; }
       if (!await contarPedido(ia)) { yield { tipo: 'erro', erro: { codigo: 'limite_diario', mensagem: `O teto de pedidos por dia de ${ia.nome} foi atingido. Ele volta amanhã; mude o teto em Outras IAs.` } }; return; }
-      const corpo = { model: modelo || ia.modelo, stream: false, messages: [...(instrucoes ? [{ role: 'system', content: instrucoes }] : []), ...mensagens.map(mensagem => ({ role: mensagem.papel === 'usuario' ? 'user' : 'assistant', content: mensagem.texto }))] };
+      const corpo = { model: modelo || ia.modelo, stream: false, messages: [...(sistema(instrucoes, tom) ? [{ role: 'system', content: sistema(instrucoes, tom) }] : []), ...mensagens.map(mensagem => ({ role: mensagem.papel === 'usuario' ? 'user' : 'assistant', content: mensagem.texto }))] };
       let resposta;
       try {
         // Redirecionamento nunca é seguido: a chave não pode ir para outro endereço.

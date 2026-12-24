@@ -7,6 +7,7 @@ import { executar } from '../processos.mjs';
 import { criarProjeto, tamanhoDoProjeto, validarProjeto } from './area.mjs';
 import { commitArquivos, commitAtual, enviar, pendentes } from './git.mjs';
 import { indiceDoManual, textoDoIndice } from './manual.mjs';
+import { agenteTemTomProprio, lerTom } from '../tom.mjs';
 
 const ocupados = new Set();
 const existe = caminho => access(caminho).then(() => true, () => false);
@@ -104,6 +105,9 @@ export async function conferirProjeto({ agente, projeto, pedido, conectores, uso
 }
 
 export async function executarTarefaDev({ pedido, agente, projeto = null, ritmo = null, conectores, usos = {}, programaGit, emitir = () => {}, sinal, pastaDados, testarProtecao, verPagina, esforco = 'economico', modelos = {} }) {
+  // Tom de voz só no relato (não no plano, na execução nem na conferência); agente com tom próprio vence.
+  const tom = pastaDados && !agenteTemTomProprio(agente) ? await lerTom(pastaDados) : '';
+  const entregaComTom = entrega + (tom ? '\n\nEscreva só o relato final neste tom de voz. Ele não muda o trabalho nem as quatro partes:\n' + tom : '');
   const tokens = [];
   const etapa = texto => emitir({ tipo: 'dev-etapa', texto });
   const equipe = escolherEquipe(agente, conectores, usos);
@@ -181,16 +185,16 @@ export async function executarTarefaDev({ pedido, agente, projeto = null, ritmo 
       }
       emitir({ tipo: 'dev-plano', texto: plano });
       etapa(`${executor.nome} está construindo`);
-      relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nPlano aprovado para executar:\n' + plano + '\n\nSua parte: executar o plano na pasta do projeto e conferir abrindo os arquivos. ' + entrega);
+      relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nPlano aprovado para executar:\n' + plano + '\n\nSua parte: executar o plano na pasta do projeto e conferir abrindo os arquivos. ' + entregaComTom);
       etapa(`${equipe.confere.nome} está conferindo`);
       const conferencia = await chamar(equipe.confere, 'conferir', base(agente, contexto) + '\n\nPlano:\n' + plano + '\n\nSua parte: conferir o que está na pasta contra o pedido e o plano, sem alterar nada. Na primeira linha escreva só APROVADO ou CORRIGIR. Depois, se for o caso, até 8 problemas concretos.');
       if (/^\s*\**\s*CORRIGIR/i.test(conferencia)) {
         etapa(`${executor.nome} está corrigindo o que a conferência apontou`);
-        relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nA conferência apontou estes problemas. Corrija só eles:\n' + conferencia + '\n\n' + entrega);
+        relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nA conferência apontou estes problemas. Corrija só eles:\n' + conferencia + '\n\n' + entregaComTom);
       }
     } else {
       etapa(`${executor.nome} está trabalhando`);
-      relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nSua parte: diagnosticar, fazer e conferir abrindo os arquivos. ' + entrega);
+      relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nSua parte: diagnosticar, fazer e conferir abrindo os arquivos. ' + entregaComTom);
     }
     // Testes do próprio projeto e conferência da página, feitos pelo sistema, sem IA.
     const conferirSemIa = async () => {
@@ -205,7 +209,7 @@ export async function executarTarefaDev({ pedido, agente, projeto = null, ritmo 
     if (falhou) {
       const problemas = [...testes.filter(teste => !teste.ok).map(teste => `Teste "${teste.nome}" falhou: ${teste.saida}`), ...(pagina?.errosJavaScript ?? []).map(erro => 'Erro de JavaScript na página: ' + String(erro).slice(0, 300))].join('\n');
       etapa(`${executor.nome} está corrigindo o erro encontrado nos testes`);
-      relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nO sistema rodou os testes e abriu a página e encontrou estes erros. Corrija só eles:\n' + problemas + '\n\n' + entrega);
+      relato = await chamar(executor, 'executar', base(agente, contexto) + '\n\nO sistema rodou os testes e abriu a página e encontrou estes erros. Corrija só eles:\n' + problemas + '\n\n' + entregaComTom);
       ({ testes, pagina, falhou } = await conferirSemIa());
       if (falhou) avisos.push('A correção não resolveu todos os erros dos testes. Nada foi enviado ao Git; veja o que testar.');
     }

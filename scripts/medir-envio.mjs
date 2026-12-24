@@ -8,8 +8,9 @@ import { argumentosCodex } from '../src/conectores/codex.mjs';
 import { modelosCodex, prepararCatalogoCodex } from '../src/conectores/catalogo-codex.mjs';
 import { comPastaVazia, instrucaoBase } from '../src/conectores/comum.mjs';
 import { montarEntrada } from '../src/contexto.mjs';
+import { blocoTom } from '../src/tom.mjs';
 
-export async function medirEnvio({ catalogoNormal = false } = {}) {
+export async function medirEnvio({ catalogoNormal = false, tom = '' } = {}) {
   return comPastaVazia(async pasta => {
     const resultados = [];
     for (const definicao of [
@@ -53,7 +54,7 @@ export async function medirEnvio({ catalogoNormal = false } = {}) {
         }
         let argumentos = definicao.argumentos(pasta, { modelo: definicao.modelo, esforco: definicao.esforco, catalogo });
         if (definicao.id === 'codex') argumentos = [...argumentos.slice(0, -1), '-c', 'model_provider="captura"', '-c', `model_providers.captura={name="Captura local",base_url="${endereco}/v1",wire_api="responses",env_key="INTEGREX_CAPTURE_KEY",requires_openai_auth=false}`, '-'];
-        const resultado = await executar(definicao.programa, argumentos, { cwd: pasta, ambiente, sinal: controlador.signal, tempoMs: 20_000, entrada: montarEntrada('', [{ papel: 'usuario', texto: 'diga oi' }], instrucaoBase) });
+        const resultado = await executar(definicao.programa, argumentos, { cwd: pasta, ambiente, sinal: controlador.signal, tempoMs: 20_000, entrada: montarEntrada('', [{ papel: 'usuario', texto: 'diga oi' }], instrucaoBase, blocoTom(tom)) });
         resultados.push({ id: definicao.id, modelo: definicao.modelo, modeloEnviado, esforco: definicao.esforco, catalogoAjustado: Boolean(catalogo), estado: caracteres === null ? 'falhou' : 'medido', caracteres, ferramentas, nomesFerramentas, tamanhosCampos, camposProtecao, motivo: caracteres === null ? resultado.motivo ?? 'Não houve pedido de geração no servidor local' : null });
       } finally {
         servidor.closeAllConnections();

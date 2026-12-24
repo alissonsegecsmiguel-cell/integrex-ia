@@ -4,6 +4,7 @@ import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { executar } from '../processos.mjs';
 import { montarEntrada } from '../contexto.mjs';
+import { blocoTom } from '../tom.mjs';
 import { classificarErro, erroPadrao } from '../erros.mjs';
 
 export const instrucaoArquivo = fileURLToPath(new URL('../instrucao-base.md', import.meta.url));
@@ -40,7 +41,7 @@ export async function* respostaCli({ programa, argumentos, interpretar, opcoes, 
   const trabalho = comPastaVazia(async pasta => {
     const resultado = await executarPrograma(programa, argumentos(pasta, opcoes), {
       cwd: pasta, sinal, tempoMs: Math.max(1, prazo - (Date.now() - inicio)),
-      entrada: montarEntrada(opcoes.instrucoes, opcoes.mensagens, instrucaoBase),
+      entrada: montarEntrada(opcoes.instrucoes, opcoes.mensagens, instrucaoBase, blocoTom(opcoes.tom)),
       linha(linha) {
         let bruto;
         try { bruto = JSON.parse(linha); } catch { return; }

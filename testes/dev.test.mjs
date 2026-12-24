@@ -247,3 +247,15 @@ test('Conferência à outra IA só quando pedida: 1 chamada de leitura, mensagem
   const conversa = JSON.parse(await readFile(join(pastaDados, 'conversas', (await readdir(join(pastaDados, 'conversas')))[0]), 'utf8'));
   assert.match(conversa.mensagens.at(-1).texto, /^\*\*Conferência\*\*/); assert.equal(conversa.mensagens.at(-1).dev.conferencia, true);
 }));
+
+test('Tom de voz só no relato do Dev: entra no pedido de execução, nunca no plano nem na conferência', () => preparar(async ({ area, pastaDados, tarefa, chamadas }) => {
+  await writeFile(join(pastaDados, 'tom.md'), 'Fale como amigo, frases curtas.');
+  await projetoComGit(area, 'com-tom');
+  await tarefa({ pedido: 'melhore a página', projeto: 'com-tom', ritmo: 'completo' });
+  const executar = chamadas.filter(item => item.papel === 'executar');
+  assert.ok(executar.length >= 1);
+  for (const item of executar) assert.match(item.prompt, /Escreva só o relato final neste tom de voz[\s\S]*Fale como amigo, frases curtas\./);
+  const outros = chamadas.filter(item => item.papel !== 'executar');
+  assert.ok(outros.some(item => item.papel === 'planejar'));
+  for (const item of outros) assert.doesNotMatch(item.prompt, /Fale como amigo/);
+}));

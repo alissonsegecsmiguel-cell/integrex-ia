@@ -7,8 +7,10 @@ export function montarContexto({ mensagens = [], pedido, semHistorico = false, q
   return { mensagens: [...selecionadas, { papel: 'usuario', texto: pedido }], cortado: !semHistorico && selecionadas.length < validas.length, caracteresHistorico: caracteres };
 }
 
-export function montarEntrada(instrucoes, mensagens, base = '') {
+export function montarEntrada(instrucoes, mensagens, base = '', tom = '') {
   const agente = instrucoes ? `\n\n[Instruções do agente]\n${instrucoes}\n[Fim das instruções do agente]` : '';
   const conversa = mensagens.map(mensagem => `[${mensagem.papel === 'usuario' ? 'Pedido' : 'Resposta anterior'}]\n${mensagem.texto}`).join('\n\n');
-  return `${base}${agente}\n\n${conversa}`.trim();
+  // Ordem estável para o cache: base, tom (bloco pronto, muda só quando o Alisson edita), agente e, por fim, a conversa.
+  const bloco = tom ? `\n\n${tom}` : '';
+  return `${base}${bloco}${agente}\n\n${conversa}`.trim();
 }

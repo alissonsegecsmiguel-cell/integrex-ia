@@ -21,6 +21,7 @@ import { criarExternos } from './externos/externos.mjs';
 import { lerXlsx } from './visualizar/xlsx.mjs';
 import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
+import { agenteTemTomProprio, gravarTom, lerTom, situacaoTom, voltarTom } from './tom.mjs';
 import { encerrarProcessos } from './processos.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -230,6 +231,10 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         await lerCorpo(pedido);
         return json(resposta, 200, await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, ...(pedidos.size ? conector.usoAtual() : await consultarUso(conector)) }))));
       }
+      // Tom de voz (dados/tom.md): vale na mensagem seguinte; o anterior fica guardado para Voltar ao anterior.
+      if (rota === '/api/tom' && metodo === 'GET') return json(resposta, 200, await situacaoTom(pastaDados));
+      if (rota === '/api/tom' && metodo === 'PUT') return json(resposta, 200, await gravarTom(pastaDados, (await lerCorpo(pedido)).texto));
+      if (rota === '/api/tom/voltar' && metodo === 'POST') { await lerCorpo(pedido); return json(resposta, 200, await voltarTom(pastaDados)); }
       if (rota === '/api/configuracoes') {
         if (metodo === 'GET') return json(resposta, 200, await dados.ler('configuracoes'));
         if (metodo === 'PUT') { const valor = validarConfiguracoes(await lerCorpo(pedido), conectores); await dados.gravar('configuracoes', null, valor); return json(resposta, 200, valor); }
@@ -358,6 +363,9 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
               await dados.gravar('conversas', conversa.id, conversa);
             }
             conversasAtivas.add(conversa.id);
+            // Tom lido antes de começar a resposta (um cancelamento logo após o início não se perde). Formato fixo e agente com jeito próprio: sem o tom.
+            const formatoFixo = corpo.formatoArquivos === true && plano.participantes.length === 1;
+            const tomPedido = formatoFixo || agenteTemTomProprio(agente) ? '' : await lerTom(pastaDados).catch(() => '');
             resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
             const emitir = evento => { if (!resposta.destroyed) resposta.write(JSON.stringify(evento) + '\n'); };
             resposta.once('close', () => { if (!resposta.writableEnded) controlador.abort(); });
@@ -369,7 +377,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
               return gravacao;
             };
             emitir({ tipo: 'inicio', id, conversaId: conversa.id, conector: plano.participantes[0].id, nome: plano.participantes[0].nome, motivo: plano.motivo, contextoCortado: contexto.cortado, chamadas: plano.chamadas, modo: plano.modo, participantes: plano.participantes.map(item => item.id), grupo: id });
-            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, corpo.formatoArquivos === true && plano.participantes.length === 1 ? formatoCriar : null].filter(Boolean).join('\n\n'), configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
+            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, formatoFixo ? formatoCriar : null].filter(Boolean).join('\n\n'), tom: tomPedido, configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
             if (plano.participantes.length > 1) emitir({ tipo: 'conversa', conversa });
           } finally {
             pedidos.delete(id);

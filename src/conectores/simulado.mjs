@@ -7,11 +7,13 @@ const paginaSimulada = '<!doctype html><html lang="pt-BR"><head><meta charset="u
 const planoSimulado = ['## Diagnóstico', 'Página simples.', '## O que fazer', 'Criar index.html.'].join('\n');
 const relatoSimulado = ['**O que ficou pronto**', 'Página criada.', '', '**O que ficou para trás**', 'Nada.', '', '**O que você precisa decidir**', 'Nada.', '', '**O que testar**', '1. Abrir a página.'].join('\n');
 
-export function criarSimulado({ id = 'terceira-ia', nome = 'IA de exemplo', erro, texto = 'Resposta simulada.', esperaMs = 0, trabalho } = {}) {
+export function criarSimulado({ id = 'terceira-ia', nome = 'IA de exemplo', erro, texto = 'Resposta simulada.', esperaMs = 0, trabalho, registro } = {}) {
   return {
     id, nome, tipo: 'local', cobranca: 'Sem custo',
     async situacao() { return { pronta: true }; },
-    async *responder({ sinal }) {
+    async *responder(opcoes) {
+      const { sinal } = opcoes;
+      registro?.push(opcoes);
       if (esperaMs) await new Promise(concluir => { const timer = setTimeout(concluir, esperaMs); sinal?.addEventListener('abort', () => { clearTimeout(timer); concluir(); }, { once: true }); });
       if (sinal?.aborted) { yield { tipo: 'erro', erro: erroPadrao('cancelado') }; return; }
       if (erro) { yield { tipo: 'erro', erro: erroPadrao(erro) }; return; }

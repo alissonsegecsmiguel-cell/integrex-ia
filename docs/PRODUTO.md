@@ -79,10 +79,11 @@ Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentad
 - Esforço: **Econômico** (padrão) ou **Caprichado**, por pedido.
 - No ChatGPT, exige Codex 0.180.0 ou mais recente: Econômico usa `gpt-6-luna` com esforço `low`; Caprichado usa `gpt-6.2-sol` com esforço `high`. O modelo é sempre explícito, sem prioridade rápida. Cada um pode ser trocado nas configurações.
 - Resposta direta por padrão, porque o texto que a IA escreve também gasta limite.
+- **Tom de voz (tarefa 11f):** `dados/tom.md` (pessoal, fora do Git; até 1.500 caracteres) vai logo depois da instrução base, num bloco que só muda quando o Alisson edita, para o cache reaproveitar. Entra nas respostas do chat (inclusive comparação e rascunho da revisão), na versão final da revisão e no relato do Dev. Não entra na crítica, no plano, na execução e conferência do Dev, nos planos de pastas, na triagem de e-mail, nos pedidos de agentes de fora nem em respostas de formato fixo (bloco de arquivos para criar). Ordem de força: pedido atual, agente escolhido, tom; um agente com `Tom: próprio` no cabeçalho dispensa o tom pessoal. Sem arquivo, vazio ou acima do limite (editado à mão), nada é enviado e tudo funciona como antes. Na primeira abertura, `exemplos/tom.md` (genérico) é copiado se não existir. Editar em Configurações → Tom de voz, com contador, limite e "Voltar ao anterior" (o texto anterior fica em `dados/tom.anterior.md`); vale na mensagem seguinte. Um tom de 1.500 caracteres acrescenta 1.689 caracteres (cerca de 420 tokens) ao envio de cada IA.
 - Revisão: a crítica tem no máximo 8 pontos curtos, e a etapa final recebe só o pedido, a primeira resposta e a crítica.
 - O modelo de cada IA pode ser trocado nas configurações.
 - `configuracoes.modelos` aceita, por IA, `{ "economico": "modelo", "caprichado": "modelo" }`; valores nulos usam os padrões do conector. O formato antigo, um nome de modelo por IA, continua valendo para os dois esforços.
-- O catálogo reduzido do Codex fica em `dados/codex-catalogo.json`, só com os modelos usados e sem ferramentas de programação. É refeito quando a versão ou os modelos mudam; não altera o login nem a configuração global. A pesquisa e os subagentes ficam desligados, o acesso continua `read-only` e aprovações são negadas sem espera.
+- O catálogo reduzido do Codex fica em `dados/codex-catalogo.json`, só com os modelos usados e sem ferramentas de programação nem as ferramentas experimentais (perguntar ao usuário, relógio, busca de ferramentas), que pesavam cerca de 1.300 a 2.200 caracteres em todo pedido. É refeito quando a versão ou os modelos mudam; não altera o login nem a configuração global. A pesquisa e os subagentes ficam desligados, o acesso continua `read-only` e aprovações são negadas sem espera.
 - Modelo não disponível no plano e programa desatualizado mostram o que fazer. A conferência pelo `.bat` mostra a mensagem original de falha, com até 300 caracteres, sem e-mail, chave ou código de autenticação.
 
 ## Outras IAs e agentes de fora
@@ -138,14 +139,14 @@ Mostra num lugar só o que precisa de atenção nas quatro contas, sem entrar ne
 
 ## Agentes
 
-Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.
+Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`. Um agente com jeito próprio de falar leva `Tom: próprio` no cabeçalho (ou `tom: proprio` no formato com `---`), e então o tom de voz pessoal não vai junto.
 
 ## O que fica onde
 
 | O que | Onde | Vai para o GitHub? |
 |---|---|---|
 | Código, design system, exemplos, HANDOFF | pasta do projeto | sim, público |
-| Conversas, preferências, regras, agentes pessoais e respostas salvas | `dados/` | não |
+| Conversas, preferências, regras, agentes pessoais, tom de voz e respostas salvas | `dados/` | não |
 | Fila, relatórios e prints | `referencias/` e `relatorios/` | não |
 | Texto de cada pedido | enviado à Anthropic, à OpenAI ou às duas | não |
 

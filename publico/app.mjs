@@ -356,6 +356,7 @@ async function configuracoes(origem) {
     estado.configuracoes = await api('configuracoes', 'PUT', { ...config, historico: Number(quantidade.controle.value), tempoLimiteMs: Number(tempo.controle.value) * 1000, tema: escolhaTema.controle.value, modelos: nomes });
     tema(estado.configuracoes.tema); caixa.close(); avisar('Configurações salvas.');
   }));
+  corpo.append(textoBotao('Tom de voz', alvo => import('./tom.mjs').then(modulo => modulo.abrirTom({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
   corpo.append(textoBotao('Pastas liberadas para arquivos', alvo => arquivos().then(tela => tela.configurarPastas(alvo))));
   corpo.append(textoBotao('Agentes de fora', alvo => import('./externos.mjs').then(modulo => modulo.abrirExternos({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
   corpo.append(textoBotao('Outras IAs', alvo => import('./ias.mjs').then(modulo => modulo.abrirIas({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
