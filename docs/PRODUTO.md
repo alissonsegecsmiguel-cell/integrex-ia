@@ -65,9 +65,13 @@ Sequência obrigatória na mesma conversa: pedido de código vai para ChatGPT; "
 - Contexto: últimas 6 mensagens, com teto de 12.000 caracteres. O que passar é cortado por mensagens inteiras, da mais antiga para a mais nova, e a tela avisa. O pedido atual nunca é cortado.
 - Botão **Sem histórico**, para pergunta solta.
 - Esforço: **Econômico** (padrão) ou **Caprichado**, por pedido.
+- No ChatGPT, exige Codex 0.180.0 ou mais recente: Econômico usa `gpt-6-luna` com esforço `low`; Caprichado usa `gpt-6.2-sol` com esforço `high`. O modelo é sempre explícito, sem prioridade rápida. Cada um pode ser trocado nas configurações.
 - Resposta direta por padrão, porque o texto que a IA escreve também gasta limite.
 - Revisão: a crítica tem no máximo 8 pontos curtos, e a etapa final recebe só o pedido, a primeira resposta e a crítica.
 - O modelo de cada IA pode ser trocado nas configurações.
+- `configuracoes.modelos` aceita, por IA, `{ "economico": "modelo", "caprichado": "modelo" }`; valores nulos usam os padrões do conector. O formato antigo, um nome de modelo por IA, continua valendo para os dois esforços.
+- O catálogo reduzido do Codex fica em `dados/codex-catalogo.json`, só com os modelos usados e sem ferramentas de programação. É refeito quando a versão ou os modelos mudam; não altera o login nem a configuração global. A pesquisa e os subagentes ficam desligados, o acesso continua `read-only` e aprovações são negadas sem espera.
+- Modelo não disponível no plano e programa desatualizado mostram o que fazer. A conferência pelo `.bat` mostra a mensagem original de falha, com até 300 caracteres, sem e-mail, chave ou código de autenticação.
 
 ## Outras IAs e agentes de fora
 

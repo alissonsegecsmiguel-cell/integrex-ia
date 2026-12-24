@@ -4,13 +4,13 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 ## Em andamento
 
-Tarefas **01 a 03 concluídas** em 24/12/2026. **Parado após a 03**, aguardando aprovação do catálogo. Não iniciar a 04 ou outras tarefas sem novo pedido.
+Tarefas **01 a 03 e 02a concluídas** em 24/12/2026. **Parado após a 02a**, aguardando aprovação do catálogo visual. Não iniciar a 04 ou outras tarefas sem novo pedido.
 
-Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adicional, sem reescrever o histórico já enviado. A tarefa 02a e a interface real da 04 não foram iniciadas.
+Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adicional, sem reescrever o histórico já enviado. Naquela entrega, 02a e interface real da 04 ainda não tinham sido iniciadas.
 
 Correção de prioridade da **tarefa 02 concluída** em 24/12/2026: nenhuma chamada do Codex força `service_tier="fast"`. Teste específico protege o `exec`, incluindo modelos e esforços diferentes.
 
-Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou com empate, o Automático mantém a IA da última resposta final; regra vencedora pode trocar levando o contexto recente. Sem mudanças visuais e sem iniciar 02a ou 04.
+Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou com empate, o Automático mantém a IA da última resposta final; regra vencedora pode trocar levando o contexto recente. Sem mudanças visuais; naquele momento, 02a e 04 ainda não tinham sido iniciadas.
 
 ## Concluído
 
@@ -25,7 +25,7 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - `npm test`: 33 testes passaram, incluindo texto de 50 mil caracteres, UTF-8 dividido, erros, bloqueio de login, cancelamento da árvore, prazo, contexto, dados, portas e captura local. A captura mede 2.229 caracteres no Claude e 4.105 no Codex, sem chamada externa nem uso de login.
 - Repouso medido com conectores simulados: 45,9 MB de memória e 0 ms de CPU no intervalo de um segundo. Sem temporizador repetido ou dependências.
 - Chamada real da 02: Claude respondeu corretamente e informou tokens. ChatGPT não retornou resposta, sem tokens; o app-server entregou os dois limites do plano. `/usage` do Claude não entregou limites estruturados. Valores reais ficam somente no relatório local da 02. Nenhum PID rastreado sobrou.
-- ChatGPT ainda precisa de validação real após a retirada de um parâmetro desnecessário de prioridade. A chamada não foi repetida para respeitar o limite da tarefa. `CONFERIR-MOTORES.bat` usa os conectores atuais para uma verificação manual.
+- A pendência real do ChatGPT deixada pela 02 foi encerrada na 02a: os dois modelos responderam pelo plano, conforme os resultados abaixo. O diagnóstico continua disponível pelo `CONFERIR-MOTORES.bat`.
 - Tarefa 03: tokens `--ix-`, componentes reutilizáveis, documentação e catálogo HTML independente em `docs/catalogo/design-system__integrex-ia.html`. Abre com dois cliques, sem servidor ou recursos externos; temas claro e escuro e cinco modos com conversas fictícias.
 - Validação final: **35 testes passaram**. Catálogo de aproximadamente 78 KB. Navegador conferiu **40 cenários** (dois temas, quatro larguras e cinco modos), texto longo e código largo sem transbordamento, contraste mínimo observado de **4,98:1**, 68 controles por Tab, foco visível e interações. Sem erros de JavaScript ou pedidos externos. 24 prints e resultados detalhados somente em `relatorios/fila/`.
 - A limpeza de uma pasta temporária do primeiro teste visual foi bloqueada pela revisão automática. Ficou fora do projeto, sem login ou dados pessoais. Os navegadores de teste foram encerrados; o diagnóstico passou a aguardar o fechamento antes da limpeza normal.
@@ -33,6 +33,10 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - Correção de prioridade da 02: o `exec` já estava sem `service_tier`; acrescentado teste que exige sua ausência, preserva `--ignore-user-config` e confere esforço padrão `low`. Removido o ajuste de `login status` e `app-server`: a conferência do login funcionou sem ele, e a consulta de uso retornou dois limites sem deixar processos rastreados. Economia de tokens tem prioridade sobre velocidade. **40 testes passaram**; nenhuma nova geração real foi solicitada. Relatório local em `relatorios/fila/02-prioridade-relatorio.md`.
 - Continuidade do Automático: consulta a última resposta final útil no JSON selecionado; erro, parcial, descarte e etapa de revisão não mudam a referência. Empate ou ausência de regra mantém essa IA e informa exatamente "continuando a conversa". Regra vencedora troca normalmente, enviando o contexto recente com os limites existentes. Conversa nova usa a primeira IA da lista, Claude na configuração atual. A atualização da conversa preserva o identificador de quem respondeu.
 - Validação da continuidade: **44 testes passaram**, incluindo a sequência código → seguimento no ChatGPT → copy no Claude com histórico e outra conversa nova no Claude. Empate, terceira IA, escolha manual, erro, etapas descartadas e pedido sem histórico também cobertos. Sem nova geração real; motivo validado no evento da API e no JSON salvo, não na interface real ainda não autorizada. Relatório local em `relatorios/fila/02-continuidade-relatorio.md`.
+- Tarefa 02a: Codex 0.180.0 confirmado, sem atualização pelo executor. Modelos explícitos e configuráveis por esforço: Econômico `gpt-6-luna`/`low`, Caprichado `gpt-6.2-sol`/`high`. Configuração antiga, com um modelo por IA, continua aceita. Sem prioridade rápida; `read-only`, aprovação `never`, pesquisa e subagentes desligados.
+- Catálogo em `dados/codex-catalogo.json`, fora do Git, só com os modelos usados, `tool_mode` e `apply_patch_tool_type` nulos. Cache refeito quando a versão ou os modelos mudam. Captura ajustada: Luna **5.007** e Sol **5.905** caracteres, sem ferramentas; sem catálogo ajustado, **12.994** e **13.892** caracteres. Claude permanece em **2.229**. Os dois modelos ficaram abaixo de 6.000, sem precisar da exceção de tamanho da tarefa.
+- Duas chamadas reais curtas na 02a, ambas aprovadas pelo diagnóstico: Luna respondeu "oi", entrada **704**, saída **5**, cache lido **0**; Sol respondeu "oi", entrada **846**, saída **5**, cache lido **0**. Luna totalizou **709** tokens, aproximadamente **79,4%** abaixo dos 3.439 informados como comparação da chamada comum. Nenhuma geração real no Claude nesta tarefa; o resultado "oi" da 02 foi preservado como evidência anterior. Nenhum processo rastreado restante após as chamadas e a leitura de uso.
+- Consulta de uso na versão nova retornou os dois limites reais do plano; valores apenas no relatório local. Novos erros para modelo indisponível no plano e programa desatualizado. Conferência pelo `.bat` mostra mensagem original saneada, até 300 caracteres, sem e-mail, código ou chave. **54 testes passaram**, incluindo diagnóstico, catálogo/versionamento, modelos configuráveis, continuidade e arquivos por conversa. Sem alteração visual. Relatório local: `relatorios/fila/02a-relatorio.md`.
 
 ## Decisões registradas
 
@@ -51,6 +55,8 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 | 24/12/2026 | Claude usa `--system-prompt-file` para a instrução base estática; instruções do agente e pedidos continuam por stdin. `--tools` vazio, `--restricted` e `dontAsk` retiram ferramentas e negam permissões. O prompt vazio da 01 foi substituído após a captura mostrar o envio das instruções padrão. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Decisão inicial, substituída pela correção abaixo: Codex recebia `service_tier="fast"` no diagnóstico de login e app-server por rejeição da configuração global naquele momento. O envio já ignorava a configuração global sem forçar prioridade. Nenhuma configuração global foi alterada. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Correção solicitada: `codex exec` com `--ignore-user-config` nunca força prioridade rápida. Removido o ajuste também do login e app-server, pois ambos funcionaram sem ele nesta verificação. Só reconsiderar no `login status` se comprovadamente indispensável; nunca no `exec`. Configurações globais e arquivos de login não foram abertos nem alterados. |
+| 24/12/2026 | 02a substitui a restrição antiga de versão: Codex 0.180.0, instalado pelo responsável, foi validado com os modelos pedidos e catálogo ajustado. O executor não atualizou programas nem acessou arquivos de login. |
+| 24/12/2026 | Gerar o catálogo a partir dos metadados incluídos no binário (`debug models --bundled`), evitando atualização de metadados pela rede. Reutilizar o arquivo só enquanto versão e modelos coincidirem. Fallback para catálogo normal é explícito na conferência, sem repetir automaticamente uma geração. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Rotas de envio da 02 executam uma IA; comparação e revisão ficam para a tarefa 04, conforme o limite desta rodada. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Arquivo de conversa usa data de São Paulo, até 40 caracteres normalizados do início do pedido e sufixos `--2`, `--3` em colisões. Sem índice adicional: título resumido da lista vem do nome do arquivo e data vem dos metadados; título completo fica no JSON selecionado. A atualização mantém o nome inicial. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Proposta visual em tons frios discretos, ação azul e seis cores de IA sem relação com marcas; fonte do sistema. HTML do catálogo incorpora os estilos de referência para funcionar sozinho, com teste de consistência. QA usa navegador instalado e perfil temporário, sem bibliotecas. **(decidido sem o Alisson, revisar)** |
@@ -65,14 +71,13 @@ Não há login no sistema local. As IAs só respondem, sem criar, alterar ou apa
 |---|---|
 | GitHub | Repositório público `integrex-ia`, inicialmente vazio, ligado como `origin`. |
 | Node.js / Git | 24.16.0 / 2.54.0.windows.1. |
-| Claude Code / Codex | 2.1.296 / 0.128.0. Login pelo plano confirmado; resposta do Claude aprovada na 02. ChatGPT ainda não aprovado na chamada real. Não atualizar automaticamente. |
+| Claude Code / Codex | 2.1.296 / 0.180.0. Claude aprovado na 02; ChatGPT aprovado na 02a com Luna e Sol pelo plano. Não atualizar automaticamente. |
 | Hospedagem e banco | Não usa. |
 
 ## Pendências
 
 - Aprovar ou ajustar o catálogo: abrir `docs/catalogo/design-system__integrex-ia.html` com dois cliques. A interface real da tarefa 04 depende dessa aprovação.
 - Confirmar a divisão entre as IAs e decisões marcadas para revisão.
-- Validar a resposta real do ChatGPT pelo `.bat`, sem alterar login nem atualizar o programa automaticamente.
 
 ## Backlog
 

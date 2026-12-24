@@ -134,6 +134,30 @@ test('Empate e pedido sem histórico preservam a última resposta final, não um
   assert.equal(seguinte.at(-1).tipo, 'final');
 });
 
+test('Configuração aceita modelo por esforço para qualquer conector e preserva o formato antigo', async contexto => {
+  const entradas = [];
+  const conector = criarSimulado();
+  conector.modelosPadrao = { economico: 'modelo-leve', caprichado: 'modelo-completo' };
+  const responder = conector.responder;
+  conector.responder = opcoes => { entradas.push(opcoes); return responder(opcoes); };
+  const sistema = await preparar(contexto, [conector]);
+  const configuracoes = await (await fetch(`${sistema.endereco}/api/configuracoes`, { headers: sistema.cabecalhos })).json();
+  assert.deepEqual(configuracoes.modelos[conector.id], conector.modelosPadrao);
+  const configurar = modelos => fetch(`${sistema.endereco}/api/configuracoes`, { method: 'PUT', headers: sistema.cabecalhos, body: JSON.stringify({ ...configuracoes, modelos: { [conector.id]: modelos } }) });
+  assert.equal((await configurar({ economico: 'outro-leve', caprichado: 'outro-completo' })).status, 200);
+  for (const esforco of ['economico', 'caprichado']) {
+    const resposta = await fetch(`${sistema.endereco}/api/enviar`, { method: 'POST', headers: sistema.cabecalhos, body: JSON.stringify({ pedido: 'Teste fictício', esforco }) });
+    assert.match(await resposta.text(), /"tipo":"final"/);
+  }
+  assert.deepEqual(entradas.map(entrada => entrada.modelo), ['outro-leve', 'outro-completo']);
+  assert.deepEqual(entradas[0].modelos, { economico: 'outro-leve', caprichado: 'outro-completo' });
+  assert.equal((await configurar('modelo-antigo')).status, 200);
+  const legado = await fetch(`${sistema.endereco}/api/enviar`, { method: 'POST', headers: sistema.cabecalhos, body: JSON.stringify({ pedido: 'Teste fictício', esforco: 'caprichado' }) });
+  await legado.text();
+  assert.equal(entradas.at(-1).modelo, 'modelo-antigo');
+  for (const modelos of [{ economico: '../invalido', caprichado: 'valido' }, { economico: 123 }, ['invalido']]) assert.equal((await configurar(modelos)).status, 400);
+});
+
 test('Conversa, agente e configuração persistem; nome malicioso e envio grande são recusados', async contexto => {
   const sistema = await preparar(contexto);
   const mensagem = 'ação "aspas" & 100%\n'.padEnd(50_000, 'á');

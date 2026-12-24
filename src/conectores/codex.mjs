@@ -1,21 +1,24 @@
 import { executar, localizarPrograma } from '../processos.mjs';
 import { criarCacheUso, normalizarLimites, usoNaoInformado } from '../uso.mjs';
 import { comPastaVazia, instrucaoArquivo, respostaCli, situacaoLogin } from './comum.mjs';
+import { modelosCodex, modelosPorEsforco, pastaDadosCodex, prepararCatalogoCodex, versaoCompativel } from './catalogo-codex.mjs';
+import { erroPadrao } from '../erros.mjs';
 
-export function argumentosCodex(pasta, { modelo, esforco = 'economico' } = {}) {
-  const argumentos = ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', '--ignore-user-config', '--ignore-rules'];
+export function argumentosCodex(pasta, { modelo, esforco = 'economico', catalogo } = {}) {
+  const argumentos = ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', '--ignore-user-config', '--ignore-rules', '--web-search', 'disabled', '--no-subagents'];
   for (const configuracao of [
     `model_instructions_file=${JSON.stringify(instrucaoArquivo)}`,
     'skills.include_instructions=false', 'include_permissions_instructions=false', 'include_environment_context=false', 'include_apps_instructions=false',
-    'web_search="disabled"', `model_reasoning_effort="${esforco === 'caprichado' ? 'high' : 'low'}"`
+    'approval_policy="never"', `model_reasoning_effort="${esforco === 'caprichado' ? 'high' : 'low'}"`
   ]) argumentos.push('-c', configuracao);
-  for (const recurso of ['shell_tool', 'unified_exec', 'multi_agent', 'apps', 'plugins', 'image_generation', 'goals', 'tool_suggest']) argumentos.push('--disable', recurso);
-  if (modelo) argumentos.push('--model', modelo);
+  for (const recurso of ['shell_tool', 'unified_exec', 'multi_agent', 'multi_agent_v2', 'apps', 'plugins', 'image_generation', 'goals', 'tool_suggest', 'code_mode_host', 'view_image', 'sleep_tool']) argumentos.push('--disable', recurso);
+  if (catalogo) argumentos.push('-c', `model_catalog_json=${JSON.stringify(catalogo)}`);
+  argumentos.push('--model', modelo ?? modelosCodex[esforco]);
   return [...argumentos, '-C', pasta, '-'];
 }
 
-export async function loginCodex(programa = localizarPrograma('codex'), sinal) {
-  const resultado = await executar(programa, ['login', 'status'], { tempoMs: 10_000, sinal });
+export async function loginCodex(programa = localizarPrograma('codex'), sinal, executarPrograma = executar) {
+  const resultado = await executarPrograma(programa, ['login', 'status'], { tempoMs: 10_000, sinal });
   const texto = resultado.stdout + resultado.stderr;
   if (resultado.codigo === 0 && /logged in using chatgpt/i.test(texto)) return 'plano';
   if (/api key|api_key/i.test(texto)) return 'chave de API';
@@ -39,15 +42,21 @@ export function interpretarEventoCodex(evento) {
   return null;
 }
 
-export function criarCodex() {
-  const programa = localizarPrograma('codex');
-  const situacao = async sinal => situacaoLogin(await loginCodex(programa, sinal), programa);
+export function criarCodex({ programa = localizarPrograma('codex'), pastaDados = pastaDadosCodex, executarPrograma = executar, catalogoNormal = false } = {}) {
+  const situacao = async sinal => {
+    if (!programa) return situacaoLogin('não logado', programa);
+    const resultado = await executarPrograma(programa, ['--version'], { tempoMs: 10_000, sinal });
+    if (resultado.motivo) return { pronta: false, erro: erroPadrao(resultado.motivo) };
+    if (resultado.codigo !== 0 || !versaoCompativel(resultado.stdout)) return { pronta: false, erro: erroPadrao('programa_desatualizado') };
+    const versao = resultado.stdout.trim();
+    return { ...situacaoLogin(await loginCodex(programa, sinal, executarPrograma), programa), versao };
+  };
   const cache = criarCacheUso(async () => comPastaVazia(async pasta => {
     const sinal = AbortSignal.timeout(10_000);
     if (!(await situacao(sinal)).pronta) return usoNaoInformado(new Date().toISOString());
     let entrada;
     let uso = usoNaoInformado(new Date().toISOString());
-    await executar(programa, ['app-server', '--disable', 'apps', '--disable', 'plugins'], {
+    await executarPrograma(programa, ['app-server', '--disable', 'apps', '--disable', 'plugins'], {
       cwd: pasta, tempoMs: 10_000, sinal,
       iniciar(stdin) { entrada = stdin; stdin.write(JSON.stringify({ id: 0, method: 'initialize', params: { clientInfo: { name: 'integrex_ia', version: '0.1.0' } } }) + '\n'); },
       linha(linha) {
@@ -65,10 +74,25 @@ export function criarCodex() {
     return uso;
   }));
   return {
-    id: 'codex', nome: 'ChatGPT', tipo: 'plano', cobranca: 'Incluído no plano', modeloPadrao: null,
+    id: 'codex', nome: 'ChatGPT', tipo: 'plano', cobranca: 'Incluído no plano', modelosPadrao: { ...modelosCodex },
     situacao,
-    responder(opcoes) { return respostaCli({ programa, argumentos: argumentosCodex, interpretar: interpretarEventoCodex, opcoes, situacao }); },
+    async *responder(opcoes) {
+      const modelos = modelosPorEsforco(opcoes.modelos);
+      const esforco = opcoes.esforco ?? 'economico';
+      if (opcoes.modelo) modelos[esforco] = opcoes.modelo;
+      const modelo = modelos[esforco];
+      const parametros = { ...opcoes, modelo };
+      const preparar = async sinal => {
+        const status = await situacao(sinal);
+        if (!status.pronta || catalogoNormal) return status;
+        try {
+          parametros.catalogo = await prepararCatalogoCodex({ programa, versao: status.versao, modelos: Object.values(modelos), pastaDados, sinal, executarPrograma });
+          return status;
+        } catch (erro) { if (erro.diagnostico) opcoes.diagnostico?.(erro.diagnostico); return { pronta: false, erro: erro.erro ?? erroPadrao('falha_processo') }; }
+      };
+      yield* respostaCli({ programa, argumentos: argumentosCodex, interpretar: interpretarEventoCodex, opcoes: parametros, situacao: preparar, executarPrograma });
+    },
     uso: cache.ler, usoAtual: cache.ver,
-    diagnostico: { programa, login: loginCodex, ajuda: ['exec', '--help'], obrigatorias: ['--ignore-user-config', '--ignore-rules', '--ephemeral', '--sandbox'] }
+    diagnostico: { programa, login: loginCodex, ajuda: ['exec', '--help'], obrigatorias: ['--ignore-user-config', '--ignore-rules', '--ephemeral', '--sandbox', '--web-search', '--no-subagents'] }
   };
 }

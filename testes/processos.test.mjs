@@ -68,7 +68,7 @@ test('Conector CLI transmite pedaços e final, não expõe stderr e respeita res
 });
 
 test('Erros padronizados têm ação em português e não reproduzem o diagnóstico privado', () => {
-  for (const codigo of ['programa_ausente', 'login_vencido', 'chave_api', 'limite_plano', 'sem_internet', 'tempo_esgotado', 'cancelado', 'resposta_vazia']) {
+  for (const codigo of ['programa_ausente', 'login_vencido', 'chave_api', 'limite_plano', 'sem_internet', 'tempo_esgotado', 'cancelado', 'resposta_vazia', 'modelo_indisponivel', 'programa_desatualizado']) {
     const erro = erroPadrao(codigo);
     assert.equal(erro.codigo, codigo);
     assert.ok(erro.mensagem.length > 30);
@@ -111,7 +111,7 @@ test('Login ausente, vencido ou por chave bloqueia o conector antes de qualquer 
 });
 
 test('Cada tipo de erro atravessa o contrato simulado com mensagem e ação', async () => {
-  for (const codigo of ['programa_ausente', 'login_vencido', 'chave_api', 'limite_plano', 'sem_internet', 'tempo_esgotado', 'cancelado', 'resposta_vazia']) {
+  for (const codigo of ['programa_ausente', 'login_vencido', 'chave_api', 'limite_plano', 'sem_internet', 'tempo_esgotado', 'cancelado', 'resposta_vazia', 'modelo_indisponivel', 'programa_desatualizado']) {
     const eventos = [];
     for await (const evento of criarSimulado({ erro: codigo }).responder({})) eventos.push(evento);
     assert.equal(eventos[0].erro.codigo, codigo);

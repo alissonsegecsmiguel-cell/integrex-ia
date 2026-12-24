@@ -46,7 +46,9 @@ function validarConfiguracoes(valor, lista) {
   if (!Number.isInteger(valor.historico) || valor.historico < 0 || valor.historico > 30 || !Number.isInteger(valor.limiteContexto) || valor.limiteContexto < 0 || valor.limiteContexto > 12_000 || !['economico', 'caprichado'].includes(valor.esforco) || !['claro', 'escuro', 'sistema'].includes(valor.tema)) throw problema(400, 'Configurações inválidas. Confira histórico, esforço e tema.');
   const modelos = Object.fromEntries(lista.map(conector => {
     const modelo = valor.modelos?.[conector.id] ?? null;
-    if (modelo !== null && (typeof modelo !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}$/.test(modelo))) throw problema(400, 'Nome do modelo inválido. Confira o nome informado pelo programa.');
+    const nomes = modelo && typeof modelo === 'object' && !Array.isArray(modelo) ? [modelo.economico ?? null, modelo.caprichado ?? null] : [modelo];
+    if (nomes.some(nome => nome !== null && (typeof nome !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}$/.test(nome)))) throw problema(400, 'Nome do modelo inválido. Confira o nome informado pelo programa.');
+    if (modelo && typeof modelo === 'object') return [conector.id, { economico: nomes[0], caprichado: nomes[1] }];
     return [conector.id, modelo];
   }));
   return { historico: valor.historico, limiteContexto: valor.limiteContexto, esforco: valor.esforco, tema: valor.tema, modelos };
@@ -178,7 +180,9 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         resposta.once('close', () => { if (!resposta.writableEnded) controlador.abort(); });
         try {
           escrever({ tipo: 'inicio', id, conversaId: conversa.id, conector: conector.id, nome: conector.nome, motivo: escolha.motivo, contextoCortado: contexto.cortado, chamadas: 1 });
-          for await (const evento of conector.responder({ instrucoes: agente?.instrucoes ?? '', mensagens: contexto.mensagens, modelo: configuracoes.modelos?.[conector.id] ?? undefined, esforco, sinal: controlador.signal })) {
+          const modelos = configuracoes.modelos?.[conector.id];
+          const modelo = modelos && typeof modelos === 'object' ? modelos[esforco] : modelos;
+          for await (const evento of conector.responder({ instrucoes: agente?.instrucoes ?? '', mensagens: contexto.mensagens, modelo: modelo ?? undefined, modelos, esforco, sinal: controlador.signal })) {
             if (evento.tipo === 'final') {
               conversa.mensagens.push({ papel: 'assistente', texto: evento.texto, ia: conector.id, motivo: escolha.motivo, tokens: evento.tokens ?? null });
               conversa.atualizadaEm = new Date().toISOString();

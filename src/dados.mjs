@@ -47,7 +47,7 @@ export async function criarDados(pasta, exemplos, lista) {
     try { await gravarAtomico(join(pasta, destino), await readFile(join(exemplos, origem), 'utf8'), true); }
     catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   }
-  const configuracoes = { historico: 6, limiteContexto: 12_000, esforco: 'economico', tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modeloPadrao ?? null])) };
+  const configuracoes = { historico: 6, limiteContexto: 12_000, esforco: 'economico', tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modelosPadrao ?? conector.modeloPadrao ?? null])) };
   try { await gravarAtomico(join(pasta, 'configuracoes.json'), JSON.stringify(configuracoes, null, 2), true); }
   catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   const caminho = (tipo, id) => tipo === 'conversas' || tipo === 'agentes' ? join(pasta, tipo, `${validarId(id)}.${tipo === 'agentes' ? 'md' : 'json'}`) : join(pasta, `${validarId(tipo)}.json`);

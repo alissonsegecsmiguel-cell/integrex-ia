@@ -13,7 +13,11 @@ Projeto pessoal e independente, sem ligação com a Anthropic ou a OpenAI. Cada 
 
 Requer Node.js 22 ou mais recente. Não precisa de `npm install`.
 
+Para ChatGPT, requer Codex 0.180.0 ou mais recente, atualizado manualmente. Usa `gpt-6-luna` no Econômico e `gpt-6.2-sol` no Caprichado, com modelos configuráveis e catálogo local reduzido.
+
 Para conferir a instalação e o login dos programas, abra `CONFERIR-MOTORES.bat` ou execute `node scripts/conferir-motores.mjs`. A conferência faz uma chamada real curta por IA, somente quando o login é pelo plano. O diagnóstico mostra os caminhos locais; não publique sua saída sem revisá-la.
+
+Use `CONFERIR-MOTORES.bat --ia codex` para conferir só ChatGPT ou acrescente `--caprichado` para testar o segundo modelo. Falhas mostram orientação e a mensagem original limitada e saneada.
 
 `npm test` executa testes simulados e captura de envio em servidor local com credenciais falsas. `npm run medir` repete apenas essa captura, sem chamar um provedor externo.
 

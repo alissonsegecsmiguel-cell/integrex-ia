@@ -8,7 +8,7 @@ Cada IA é criada por um arquivo em `src/conectores/` e acrescentada a `lista.mj
 |---|---|
 | `id`, `nome`, `tipo`, `cobranca` | Identificador estável, nome visível, `plano`, `api` ou `local`, descrição de custo. |
 | `situacao()` | `{ pronta, login?, erro? }`; erro contém `codigo` e `mensagem` com uma ação. |
-| `responder({ instrucoes, mensagens, modelo, esforco, sinal })` | Iterador assíncrono: `{ tipo: 'texto', texto }`, seguido por `{ tipo: 'final', texto, tokens }` ou `{ tipo: 'erro', erro }`. Nunca enviar raciocínio ou eventos internos. |
+| `responder({ instrucoes, mensagens, modelo, modelos?, esforco, sinal })` | Iterador assíncrono: `{ tipo: 'texto', texto }`, seguido por `{ tipo: 'final', texto, tokens }` ou `{ tipo: 'erro', erro }`. `modelos` informa as escolhas configuradas por esforço. Nunca enviar raciocínio ou eventos internos. |
 | `uso()` | Leitura com prazo de dez segundos, cache de um minuto e sem consulta periódica. |
 | `usoAtual()` | Cache imediato; `estado`, `limites`, `lidoEm` e restante quando informado e válido. |
 
@@ -24,6 +24,12 @@ Conectores de plano bloqueiam login por API ou ausente. Conectores `api` permane
 
 `codex exec` usa `--ignore-user-config` e não envia `service_tier` nem força prioridade rápida. Economia de tokens vale mais que velocidade; esforço Econômico continua `low`. Login e consulta de uso também não recebem ajuste de prioridade; só reconsiderar no `login status` se comprovadamente indispensável para ler a situação do plano.
 
-`npm run medir` captura somente pedidos locais com credenciais falsas e diretórios de configuração temporários. Não usa login nem chama um provedor externo. Mede o corpo HTTP completo do pedido curto e impõe 6.000 caracteres. Não é necessária atualização dos programas.
+Codex mínimo: 0.180.0, atualizado manualmente. Modelo sempre explícito: `gpt-6-luna` no Econômico e `gpt-6.2-sol` no Caprichado, ambos configuráveis. Usa `--web-search disabled`, `--no-subagents`, `approval_policy="never"` e desliga também `code_mode_host`, `view_image`, `sleep_tool` e `multi_agent_v2`, mantendo `read-only`.
+
+`catalogo-codex.mjs` gera `dados/codex-catalogo.json` a partir de `codex debug models --bundled`, preservando os metadados dos modelos usados e anulando `tool_mode` e `apply_patch_tool_type`. A versão e os modelos invalidam o cache. O caminho é passado por `model_catalog_json`, opção da [referência de configuração do OpenAI Docs](https://developers.openai.com/codex/config-reference/). Se uma conferência real reprovar o catálogo ajustado, o conector admite `criarCodex({ catalogoNormal: true })` para validar o catálogo normal com as mesmas proteções; não repete automaticamente a geração. Na 02a, os dois modelos passaram com o catálogo ajustado.
+
+`npm run medir` captura somente pedidos locais com credenciais falsas e configuração temporária. Mede Claude e os dois modelos do Codex e exige até 6.000 caracteres por pedido, sem ferramentas. `--catalogo-normal` permite comparar a medição sem cortes; ultrapassar o teto nessa comparação é uma falha esperada. Não usa login nem chama um provedor externo.
+
+Falhas de modelo indisponível no plano e programa desatualizado têm mensagens próprias. O `.bat` também mostra o diagnóstico original saneado, limitado a 300 caracteres, apenas em falhas. Essa mensagem não entra na resposta comum da API. `CONFERIR-MOTORES.bat --ia codex` verifica só ChatGPT; `--caprichado` seleciona o segundo esforço. Cada execução gera uma resposta real curta por IA selecionada.
 
 Uso do Codex segue a inicialização e a leitura `account/rateLimits/read` descritas na [documentação oficial do app-server](https://developers.openai.com/codex/app-server/). Toda leitura é descartada após o prazo e o processo é encerrado. No Claude, `/usage` sem limites estruturados resulta em “não informado”.

@@ -34,6 +34,7 @@ export async function* respostaCli({ programa, argumentos, interpretar, opcoes, 
   let textoFinal;
   let tokens = null;
   let falha;
+  let diagnosticoOriginal;
   let finalRecebido = false;
   function adicionar(evento) { fila.push(evento); acordar?.(); }
   const trabalho = comPastaVazia(async pasta => {
@@ -49,13 +50,13 @@ export async function* respostaCli({ programa, argumentos, interpretar, opcoes, 
         if (evento.textoFinal !== undefined) textoFinal = evento.textoFinal;
         if (evento.tokens) tokens = evento.tokens;
         if (evento.uso) guardarUso?.(evento.uso);
-        if (evento.erro) falha = classificarErro(evento.erro);
+        if (evento.erro) { falha = classificarErro(evento.erro); diagnosticoOriginal = evento.erro; }
         if (evento.concluido) { finalRecebido = true; return 'concluido'; }
       }
     });
     if (resultado.motivo && resultado.motivo !== 'concluido') falha = classificarErro('', resultado.motivo);
     else if (!finalRecebido || (resultado.codigo !== 0 && resultado.motivo !== 'concluido')) falha ??= classificarErro(resultado.stderr);
-    if (falha) { adicionar({ tipo: 'erro', erro: falha, tokens }); return; }
+    if (falha) { opcoes.diagnostico?.(diagnosticoOriginal || resultado.stderr); adicionar({ tipo: 'erro', erro: falha, tokens }); return; }
     const final = textoFinal ?? texto;
     if (!final.trim()) { adicionar({ tipo: 'erro', erro: erroPadrao('resposta_vazia') }); return; }
     adicionar({ tipo: 'final', texto: final, tokens });
