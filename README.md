@@ -28,7 +28,17 @@ Projeto pessoal e independente, sem ligação com a Anthropic ou a OpenAI. Cada 
 - Escreva e aperte Enter (Shift + Enter quebra a linha). O modo **Automático** escolhe a IA pelas regras; o símbolo ao lado da resposta diz quem respondeu e por quê.
 - Outros modos: só Claude, só ChatGPT, **Os dois** (lado a lado, com "Preferi esta") e **Um faz, o outro revisa**.
 - Cada resposta pode ser copiada, salva em `dados/salvos/` ou refeita com a outra IA.
-- Os anéis no canto esquerdo mostram quanto resta de cada plano; um clique abre o painel com todas as IAs.
+- Os anéis no canto esquerdo mostram quanto resta de cada plano; um clique abre o painel com todas as IAs. Abaixo de 20%, uma linha curta perto do campo avisa e oferece trocar de IA. No Automático, se as regras escolherem uma IA sem limite, o sistema pergunta antes de enviar; nunca troca sozinho.
+
+## Botão laranja dentro do campo
+
+Se aparecer um botão laranja no canto do campo de mensagem, ele não é do INTEGREX.IA: vem da extensão **LanguageTool**, instalada no Edge, que entra em todos os campos de texto. A janela própria usa o mesmo perfil do Edge, então as extensões aparecem nela também. Para desligar só aqui:
+
+1. No Edge, abra `edge://extensions`.
+2. Em LanguageTool, clique em **Detalhes**.
+3. Em **Acesso ao site**, escolha **Em sites específicos** e deixe `http://127.0.0.1:5190` fora da lista. Outra opção é desligar a extensão inteira pelo botão ao lado do nome.
+
+O sistema nunca muda configurações do navegador.
 
 ## Criar um agente
 

@@ -184,3 +184,12 @@ test('Página inicial fica abaixo de 100 KB, usa só módulos locais e não inte
   assert.doesNotMatch(conteudos.join('\n'), /innerHTML|outerHTML|insertAdjacentHTML|setInterval\s*\(|eval\s*\(/);
   assert.doesNotMatch(conteudos[0], /https?:/);
 });
+
+test('Previsão do Automático usa só as regras locais: não chama IA nem cria conversa', async () => preparar(async ({ req, pasta, chamadas }) => {
+  const resposta = await req('previsao', 'POST', { pedido: 'Corrija o CSS desta página' });
+  assert.equal(resposta.status, 200);
+  assert.equal((await resposta.json()).ia, 'codex');
+  assert.equal((await req('previsao', 'POST', { pedido: '   ' })).status, 400);
+  assert.equal(chamadas.length, 0);
+  assert.deepEqual(await readdir(join(pasta, 'conversas')).catch(() => []), []);
+}));

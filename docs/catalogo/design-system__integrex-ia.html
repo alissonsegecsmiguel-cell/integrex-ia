@@ -213,10 +213,11 @@ a { color: var(--ix-acao); }
 .ix-comparacao > * { min-width: 0; }
 .ix-comparacao [data-preferida="true"] { outline: 2px solid var(--ix-foco); outline-offset: var(--ix-espaco-1); border-radius: var(--ix-raio-sm); }
 .ix-editor { flex: 0 0 auto; width: calc(100% - var(--ix-espaco-12)); max-width: var(--ix-leitura); margin: 0 auto var(--ix-espaco-5); padding: var(--ix-espaco-3); border: 1px solid var(--ix-linha); border-radius: var(--ix-raio-lg); background: var(--ix-fundo); }
-.ix-editor:focus-within { border-color: var(--ix-foco); }
+/* Uma borda só: com foco no texto, a de fora fica mais forte (2 px visuais, contraste acima de 3:1) e a de dentro some. Ícones mantêm o foco próprio. */
+.ix-editor:has(textarea:focus) { border-color: var(--ix-foco); box-shadow: 0 0 0 1px var(--ix-foco); }
 .ix-editor textarea { display: block; width: 100%; min-height: 0; max-height: 30dvh; padding: 2px calc(var(--ix-espaco-3) / 2) var(--ix-espaco-2); resize: none; border: 0; background: transparent; color: var(--ix-texto); font: inherit; }
 .ix-editor textarea::placeholder { color: var(--ix-texto-secundario); opacity: 1; }
-.ix-editor textarea:focus-visible { outline-offset: 0; border-radius: var(--ix-raio-sm); }
+.ix-editor textarea:focus, .ix-editor textarea:focus-visible { outline: none; }
 .ix-editor-barra { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
 .ix-modos, .ix-opcoes { display: flex; align-items: center; gap: 0; min-width: 0; }
 .ix-modos { flex-wrap: wrap; }
@@ -229,6 +230,11 @@ a { color: var(--ix-acao); }
 .ix-aviso--erro { border-color: var(--ix-erro); background: var(--ix-erro-fundo); color: var(--ix-erro); }
 .ix-aviso--sucesso { border-color: var(--ix-sucesso); background: var(--ix-sucesso-fundo); color: var(--ix-sucesso); }
 .ix-editor .ix-aviso { margin-top: var(--ix-espaco-2); }
+.ix-aviso-uso { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ix-espaco-1); margin-top: var(--ix-espaco-1); padding: 0 calc(var(--ix-espaco-3) / 2); font-size: var(--ix-texto-sm); line-height: 1.4; }
+.ix-aviso-uso[data-nivel="atencao"] { color: var(--ix-aviso); }
+.ix-aviso-uso[data-nivel="perto"], .ix-aviso-uso[data-nivel="esgotado"] { color: var(--ix-erro); }
+.ix-aviso-uso button { min-height: var(--ix-alvo); padding: 0 var(--ix-espaco-1); border: 0; border-radius: var(--ix-raio-sm); background: transparent; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ix-aviso-uso button:hover { background: var(--ix-superficie-suave); }
 .ix-botao-texto { min-height: var(--ix-alvo); padding: var(--ix-espaco-2) var(--ix-espaco-3); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-sm); color: var(--ix-texto); background: var(--ix-superficie); font-size: var(--ix-texto-sm); }
 .ix-botao-texto:hover, .ix-botao-texto[aria-pressed="true"] { background: var(--ix-superficie-suave); }
 .ix-campo { display: grid; gap: var(--ix-espaco-2); }
@@ -314,6 +320,8 @@ dialog textarea { width: 100%; min-height: 120px; }
 <symbol id="ix-tema" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></symbol>
 <symbol id="ix-atualizar" viewBox="0 0 24 24"><path d="M19 9A7 7 0 1 0 19 16M19 4v5h-5"/></symbol>
 <symbol id="ix-catalogo" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14M12 9h5m-5 4h5"/></symbol>
+<symbol id="ix-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+<symbol id="ix-ordem" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></symbol>
 <symbol id="ix-ia-1" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
 <symbol id="ix-ia-2" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
 <symbol id="ix-ia-3" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 4 8 15H4z"/></symbol>
@@ -326,7 +334,7 @@ dialog textarea { width: 100%; min-height: 120px; }
 <div class="ix-catalogo-corpo ix-somente-catalogo"><nav class="ix-catalogo-indice" aria-label="Grupos do catálogo"><a href="#tokens">01 · Tokens</a><a href="#icones">02 · Ícones e dicas</a><a href="#uso-planos">03 · Uso dos planos</a><a href="#respostas">04 · Respostas</a><a href="#estados">05 · Estados</a><a href="#dialogos">06 · Diálogos</a><a href="#telas">07 · Telas completas</a></nav><main class="ix-catalogo-grupos">
 <section id="tokens" class="ix-grupo"><h2>01 · Tokens</h2><p>Superfícies calmas, seis cores de IA sem relação com marcas, fonte local e espaços para ler. Todos os componentes usam tokens <code>--ix-</code>.</p><div class="ix-amostras"><div class="ix-amostra-cor">Fundo</div><div class="ix-amostra-cor" style="background:var(--ix-superficie)">Superfície</div><div class="ix-amostra-cor" style="background:var(--ix-superficie-suave)">Suave</div><div class="ix-amostra-cor" style="color:var(--ix-acao)">Ação</div></div></section>
 <section id="icones" class="ix-grupo"><h2>02 · Ícones e dicas</h2><p>Traço único, alvo mínimo de 36 px e dica no mouse e no foco. Esc dispensa a dica. Somente o modo ativo tem nome visível.</p><div id="amostras-icones" class="ix-amostras"></div><h3>Símbolos próprios das IAs</h3><div id="amostras-ias" class="ix-amostras"></div><p class="ix-secundario">As formas são do projeto; não representam logos das marcas.</p></section>
-<section id="uso-planos" class="ix-grupo"><h2>03 · Uso dos planos</h2><p>Mesma leitura para qualquer IA: sempre "livre", janelas "5 horas" e "Semana" nessa ordem, anel na janela mais apertada. Níveis: 20% ou mais na cor da IA, 10% a 19% âmbar, menos de 10% vermelho com "perto do fim", 0% vermelho com o símbolo riscado. Sem dado, anel tracejado. O clique abre um painel único com todas as IAs.</p><div id="amostras-uso" class="ix-amostras"></div></section>
+<section id="uso-planos" class="ix-grupo"><h2>03 · Uso dos planos</h2><p>Mesma leitura para qualquer IA: sempre "livre", janelas "5 horas" e "Semana" nessa ordem, anel na janela mais apertada. Níveis: 20% ou mais na cor da IA, 10% a 19% âmbar, menos de 10% vermelho com "perto do fim", 0% vermelho com o símbolo riscado. Sem dado, anel tracejado. O clique abre um painel único com todas as IAs.</p><div id="amostras-uso" class="ix-amostras"></div><p>Perto do campo, só abaixo de 20% e só quando o modo pode usar aquela IA, aparece uma linha curta com a troca de modo, nunca um anel:</p><div class="ix-pilha" id="exemplos-aviso-uso"><p class="ix-aviso-uso" data-nivel="atencao"><span>Claude com 15% livre, volta às 16:10</span><span>·</span><button type="button" data-acao="usar-outra">Usar ChatGPT</button></p><p class="ix-aviso-uso" data-nivel="perto"><span>ChatGPT perto do fim (9% livre), volta às 14:37</span><span>·</span><button type="button" data-acao="usar-outra">Usar Claude</button></p><p class="ix-aviso-uso" data-nivel="esgotado"><span>ChatGPT esgotado, volta às 14:37</span><span>·</span><button type="button" data-acao="usar-outra">Usar Claude</button></p></div></section>
 <section id="respostas" class="ix-grupo"><h2>04 · Resposta e código</h2><p>Quem respondeu fica no símbolo e na dica. Ações aparecem no mouse, no foco e sempre em toque.</p><div id="amostra-resposta"></div><pre class="ix-codigo" tabindex="0" aria-label="Código de exemplo"><code>const mensagem = 'Um exemplo simples, sem dependências.';</code></pre></section>
 <section id="estados" class="ix-grupo"><h2>05 · Estados em texto</h2><div class="ix-pilha"><p class="ix-aviso">Pouco limite disponível. Aguarde a renovação ou escolha outra IA.</p><p class="ix-aviso ix-aviso--erro">Não foi possível conectar. Confira a internet e tente novamente.</p><p class="ix-aviso ix-aviso--sucesso">Resposta salva.</p><div class="ix-espera"><span id="espera-texto">Aguardando resposta · 00:12</span><button type="button" class="ix-botao-texto" data-acao="cancelar">Cancelar demonstração</button></div><button type="button" class="ix-botao-texto" data-acao="indisponivel" aria-disabled="true">Exemplo indisponível</button></div></section>
 <section id="dialogos" class="ix-grupo"><h2>06 · Diálogos e opções</h2><p>Conversas, agentes, configuração, confirmação de apagar e detalhes de uso continuam em texto. A lateral abre por cima e fecha com Esc, devolvendo o foco.</p><div class="ix-linha"><button type="button" class="ix-botao-texto" data-acao="conversas">Ver conversas</button><button type="button" class="ix-botao-texto" data-acao="configuracoes">Configurações</button><button type="button" class="ix-botao-texto" data-acao="agente">Agentes</button></div></section>
@@ -564,7 +572,7 @@ function iniciar() {
   document.querySelector('.ix-editor-barra').append(envio);
   for (const botao of document.querySelectorAll('.ix-acao[data-fechar]')) botao.append(icone('fechar'));
   const amostras = document.getElementById('amostras-icones');
-  for (const nome of ['menu', 'mais', 'ajustes', 'auto', 'duas', 'revisar', 'agente', 'esforco', 'historico', 'enviar', 'copiar', 'salvar', 'etapas', 'apagar']) amostras.append(botaoIcone('Exemplo: ' + nome, nome, 'exemplo'));
+  for (const nome of ['menu', 'mais', 'ajustes', 'auto', 'duas', 'revisar', 'agente', 'esforco', 'historico', 'ordem', 'enviar', 'copiar', 'salvar', 'lapis', 'etapas', 'apagar']) amostras.append(botaoIcone('Exemplo: ' + nome, nome, 'exemplo'));
   for (let indice = 1; indice <= 6; indice++) { const botao = botaoIcone('Símbolo próprio da IA ' + indice, 'ia-' + indice, 'exemplo'); botao.dataset.cor = indice; document.getElementById('amostras-ias').append(botao); }
   for (const [estado, valor] of [['normal', 20], ['normal', 19], ['normal', 10], ['normal', 9], ['normal', 0], ['desconhecido', null], ['vencido', null]]) document.getElementById('amostras-uso').append(anel(0, estado, valor));
   document.getElementById('amostra-resposta').append(resposta(1, 'exemplo fictício', 'Uma resposta clara ocupa o espaço de leitura, sem cartão nem cabeçalho.'));
@@ -635,6 +643,8 @@ document.addEventListener('click', async evento => {
     });
     abrirDialogo('uso', alvo);
     document.querySelector('#uso .ix-uso-area').focus();
+  } else if (acao === 'usar-outra') {
+    avisar('Na tela real, troca o modo para ' + alvo.textContent.replace('Usar ', '') + '. Exemplo do catálogo.');
   } else if (acao === 'atualizar') avisar('Uso fictício atualizado. Nenhum programa de IA foi chamado.');
   else if (acao === 'autor') avisar(alvo.getAttribute('aria-label') + '. Exemplo do catálogo.');
   else if (acao === 'nova') {

@@ -212,6 +212,16 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         controlador.abort();
         return json(resposta, 200, { cancelado: true });
       }
+      // Previsão do Automático: a mesma escolha local do envio, sem chamar nenhuma IA e sem gravar nada.
+      if (rota === '/api/previsao' && metodo === 'POST') {
+        const corpo = await lerCorpo(pedido);
+        if (typeof corpo.pedido !== 'string' || !corpo.pedido.trim()) throw problema(400, 'Pedido inválido. Escreva um pedido antes de enviar.');
+        const conversa = corpo.conversaId ? await dados.ler('conversas', validarId(corpo.conversaId)) : null;
+        const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
+        const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
+        const escolha = agente ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
+        return json(resposta, 200, { ia: escolha.id, motivo: escolha.motivo });
+      }
       if (rota === '/api/enviar' && metodo === 'POST') {
         await exclusivo(async () => {
           const corpo = await lerCorpo(pedido);

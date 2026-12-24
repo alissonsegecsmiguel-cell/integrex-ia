@@ -18,6 +18,8 @@
 <symbol id="ix-tema" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></symbol>
 <symbol id="ix-atualizar" viewBox="0 0 24 24"><path d="M19 9A7 7 0 1 0 19 16M19 4v5h-5"/></symbol>
 <symbol id="ix-catalogo" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14M12 9h5m-5 4h5"/></symbol>
+<symbol id="ix-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+<symbol id="ix-ordem" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></symbol>
 <symbol id="ix-ia-1" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
 <symbol id="ix-ia-2" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
 <symbol id="ix-ia-3" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 4 8 15H4z"/></symbol>

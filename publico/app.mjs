@@ -1,6 +1,6 @@
 import { nodo, svg, icone, botao, textoBotao, nomear, avisar, copiar, dialogo, campo } from './ui.mjs';
 import { formatar } from './formatar.mjs';
-import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada } from './uso-texto.mjs';
+import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada, textoQuando } from './uso-texto.mjs';
 
 const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [] };
 const pedido = document.getElementById('pedido');
@@ -53,7 +53,7 @@ const historico = botao('Enviando com histórico. Enviar sem histórico', 'histo
   estado.semHistorico = !estado.semHistorico;
   selecionado(origem, estado.semHistorico, estado.semHistorico ? 'Sem histórico. Usar histórico' : 'Enviando com histórico. Enviar sem histórico');
 });
-const participantes = botao('Escolher participantes e quem começa', 'duas', origem => {
+const participantes = botao('Escolher participantes e quem começa', 'ordem', origem => {
   const { caixa, corpo } = dialogo('Participantes', origem);
   corpo.append(nodo('p', '', 'A primeira IA começa e entrega a versão final na revisão. A segunda faz a crítica.'));
   const escolhas = ['Primeira IA', 'Segunda IA'].map((rotulo, indice) => {
@@ -64,6 +64,7 @@ const participantes = botao('Escolher participantes e quem começa', 'duas', ori
   corpo.append(textoBotao('Usar estas IAs', () => {
     if (escolhas[0].value === escolhas[1].value) throw new Error('Escolha duas IAs diferentes.');
     estado.participantes = escolhas.map(item => item.value);
+    desenharAvisoUso();
     nomear(origem, 'Participantes: ' + estado.participantes.map(nomeIa).join(' e ') + '. A primeira começa');
     origem.classList.add('ix-alterado'); caixa.close();
   }));
@@ -79,6 +80,7 @@ function selecionarModo(id) {
   const descricao = (modo?.chamadas ?? 1) + ((modo?.chamadas ?? 1) === 1 ? ' chamada' : ' chamadas');
   contador.setAttribute('aria-label', descricao); contador.dataset.dica = descricao; contador.tabIndex = 0;
   participantes.hidden = !['comparar', 'revisar'].includes(id);
+  desenharAvisoUso();
 }
 grupoModos.addEventListener('keydown', evento => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return;
@@ -168,7 +170,7 @@ async function conversas(origem) {
     const linha = nodo('li');
     const abrir = textoBotao(registro.titulo, async () => { exigirLivre(); estado.conversa = await api('conversas/' + registro.id); renderizar(); erro.hidden = true; mostrarAviso(''); caixa.close(); });
     abrir.className = 'ix-conversa-nome'; abrir.setAttribute('aria-current', String(estado.conversa?.id === registro.id));
-    const renomear = botao('Renomear conversa ' + registro.titulo, 'ajustes', origemNome => {
+    const renomear = botao('Renomear conversa ' + registro.titulo, 'lapis', origemNome => {
       exigirLivre(); const { caixa: editar, corpo: formularioNome } = dialogo('Renomear conversa', origemNome);
       const titulo = campo('Novo nome', 'text', registro.titulo); titulo.controle.maxLength = 100;
       formularioNome.append(titulo.grupo, textoBotao('Renomear', async () => {
@@ -238,9 +240,58 @@ function desenharUso() {
   for (const antigo of trilho.querySelectorAll('.ix-uso-icone')) antigo.remove();
   const ajustes = trilho.querySelector('[aria-label="Configurações"]');
   for (const conector of estado.conectores) trilho.insertBefore(anel(conector), ajustes);
-  const baixos = estado.conectores.filter(conector => ['atencao', 'perto', 'esgotado'].includes(usoDe(conector.id).nivel));
-  const elemento = document.getElementById('uso-baixo'); elemento.replaceChildren(...baixos.map(anel)); elemento.hidden = !baixos.length;
+  desenharAvisoUso();
   const painel = document.querySelector('dialog[data-painel="uso"] .ix-pilha > div'); if (painel) painel.replaceChildren(tabelaUso());
+}
+// IAs que o modo atual pode usar. No Automático, qualquer uma pode ser escolhida pelas regras.
+function iasDoModo() {
+  if (estado.modo.startsWith('ia:')) return [estado.modo.slice(3)];
+  if (['comparar', 'revisar'].includes(estado.modo)) return estado.participantes;
+  return estado.conectores.map(conector => conector.id);
+}
+const baixo = id => ['atencao', 'perto', 'esgotado'].includes(usoDe(id).nivel);
+function alternativa(id) {
+  return estado.conectores.find(outra => outra.id !== id && usoDe(outra.id).nivel === 'normal') ?? estado.conectores.find(outra => outra.id !== id && !baixo(outra.id)) ?? null;
+}
+function situacaoCurta(conector) {
+  const uso = usoDe(conector.id);
+  const volta = textoQuando(uso.janelas.find(janela => janela.minutos === uso.apertada)?.renovaEm);
+  const estadoTexto = uso.nivel === 'esgotado' ? 'esgotado' : uso.nivel === 'perto' ? 'perto do fim (' + uso.restantePercentual + '% livre)' : 'com ' + uso.restantePercentual + '% livre';
+  return conector.nome + ' ' + estadoTexto + (volta ? ', volta ' + volta : '');
+}
+// Uma linha curta perto do campo, só abaixo de 20% e só para IAs que o modo atual pode usar, com o botão para trocar de modo.
+function desenharAvisoUso() {
+  const elemento = document.getElementById('uso-baixo');
+  if (!elemento) return;
+  const usadas = iasDoModo();
+  const linhas = estado.conectores.filter(conector => baixo(conector.id) && usadas.includes(conector.id)).map(conector => {
+    const linha = nodo('p', 'ix-aviso-uso'); linha.dataset.nivel = usoDe(conector.id).nivel; linha.setAttribute('role', 'status');
+    linha.append(nodo('span', '', situacaoCurta(conector)));
+    const outra = alternativa(conector.id);
+    if (outra) {
+      const trocarModo = nodo('button', '', 'Usar ' + outra.nome); trocarModo.type = 'button';
+      trocarModo.addEventListener('click', () => { selecionarModo('ia:' + outra.id); avisar('Modo ' + outra.nome + ' selecionado.'); pedido.focus(); });
+      linha.append(nodo('span', '', '·'), trocarModo);
+    }
+    return linha;
+  });
+  elemento.replaceChildren(...linhas); elemento.hidden = !linhas.length;
+}
+// No Automático, avisa antes de enviar se as regras apontarem para uma IA esgotada. Nunca troca sozinho.
+async function conferirEsgotada(texto) {
+  let previsao;
+  try { previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id, agente: estado.agente }); } catch { return false; }
+  if (usoDe(previsao.ia).nivel !== 'esgotado') return false;
+  const escolhida = estado.conectores.find(conector => conector.id === previsao.ia);
+  const outra = alternativa(previsao.ia);
+  const { caixa, corpo } = dialogo('IA sem limite');
+  corpo.append(nodo('p', '', 'O Automático escolheria ' + (escolhida?.nome ?? 'uma IA') + ' (' + previsao.motivo + '), mas ' + situacaoCurta(escolhida ?? { id: previsao.ia, nome: 'ela' }) + '.'));
+  const opcoes = nodo('div', 'ix-pilha');
+  if (outra) opcoes.append(textoBotao('Enviar para ' + outra.nome, () => { caixa.close(); return enviar({ modo: 'ia:' + outra.id }, { semAviso: true }); }));
+  opcoes.append(textoBotao('Enviar para ' + (escolhida?.nome ?? 'ela') + ' mesmo assim', () => { caixa.close(); return enviar({}, { semAviso: true }); }), textoBotao('Cancelar', () => caixa.close()));
+  corpo.append(opcoes);
+  caixa.dataset.aviso = 'esgotada';
+  return true;
 }
 async function atualizarUso(consultar = false) {
   try { estado.uso = await api('uso', consultar ? 'POST' : 'GET', consultar ? {} : undefined); }
@@ -284,7 +335,7 @@ async function situacaoIas() {
   } catch { mostrarErro('Não foi possível conferir as IAs. Abra Configurações e tente Conferir situação.'); }
 }
 
-async function enviar(extra = {}) {
+async function enviar(extra = {}, { semAviso = false } = {}) {
   if (estado.ocupado) {
     if (estado.pedidoId) await api('cancelar', 'POST', { id: estado.pedidoId });
     else estado.controlador?.abort();
@@ -293,6 +344,7 @@ async function enviar(extra = {}) {
   const texto = pedido.value;
   if (!extra.refazerRespostaId && !texto.trim()) { mostrarErro('Escreva um pedido antes de enviar.'); pedido.focus(); return; }
   if (!estado.codigo || !estado.configuracoes) { mostrarErro('A abertura ainda não terminou. Aguarde e tente novamente.'); return; }
+  if (!semAviso && !extra.refazerRespostaId && !extra.modo && estado.modo === 'automatico' && estado.conectores.some(conector => usoDe(conector.id).nivel === 'esgotado') && await conferirEsgotada(texto)) return;
   estado.ocupado = true; estado.pedidoId = null; estado.controlador = new AbortController();
   erro.hidden = true; mostrarAviso(''); avisar('');
   nomear(envio, 'Cancelar pedido'); envio.replaceChildren(icone('fechar')); espera.hidden = false;
@@ -359,7 +411,7 @@ async function iniciar() {
     controle.append(nodo('span', 'ix-nome-modo', modo.nome)); grupoModos.append(controle);
   }
   trilho.append(botao('Abrir conversas', 'menu', conversas), botao('Nova conversa', 'mais', novaConversa), nodo('span', 'ix-folga'), botao('Configurações', 'ajustes', configuracoes));
-  const usoBaixo = nodo('div', 'ix-linha'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
+  const usoBaixo = nodo('div'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
   selecionarModo('automatico'); pedido.focus();
   void situacaoIas(); void manterPresenca();
   // Mostra o uso já lido na hora e depois aguarda a leitura que o servidor começou ao abrir (cache de 1 minuto, sem leitura extra).

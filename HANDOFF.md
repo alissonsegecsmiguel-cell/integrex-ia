@@ -4,7 +4,7 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 ## Em andamento
 
-Tarefas **01 a 05, 02a, 03a e 04a concluídas** em 24/12/2026. **Parado após a 05**, como pedido na rodada autorizada. As tarefas 06 em diante só com aviso do Alisson. Pendente: teste real do ChatGPT na tela (limite de 5 horas do plano esgotado até as 14:37 durante toda a rodada).
+Tarefas **01 a 05, 02a, 03a, 04a e 05a concluídas** em 24/12/2026. Tarefa **08** pedida pelo Alisson em seguida, com autorização para o agente Dev criar projetos e fazer commit dentro dos limites da tarefa. Pendente: teste real do ChatGPT na tela (limite de 5 horas do plano esgotado até as 14:37 durante toda a rodada).
 
 **Aprovação registrada:** em 24/12/2026, o Alisson aprovou expressamente a composição de `referencias/visual-2026-12-24/prototipo-minimalista.html`. A 03a usa essa referência de organização, espaços e leveza, reconstruída com o design system. Essa aprovação é do protótipo; a composição do catálogo reconstruído também foi aprovada expressamente em 24/12/2026, no pedido de execução da 04.
 
@@ -65,6 +65,8 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - Prova final: com o sistema fechado, o comando do Win + R (`integrex`) abriu a janela, a página carregou, as duas IAs apareceram prontas e o Claude respondeu "ok" em 3,1 s (conversa de teste apagada em seguida). Abrir de novo com `ia` e com `integrex` não criou outro servidor. Depois de fechar a janela, o servidor encerrou sozinho em cerca de 2 minutos, sem processos restantes. Print da janela em `relatorios/fila/prints/05/`.
 - Revisão final: tabela "Item | Feito? | Prova" do `docs/PRODUTO.md` em `relatorios/fila/05-revisao-produto.md`. Busca no histórico inteiro do Git: só o endereço `noreply` do GitHub como autor e e-mails fictícios de teste; nenhum caminho de usuário real, telefone, chave ou arquivo de `dados/`, `relatorios/` ou `referencias/`.
 - Validação da 05: **95 testes passaram** (4 novos de presença e fechamento). `verificar:app`, `verificar:uso` (agora com a mensagem de sistema fechado) e `verificar:catalogo` aprovados.
+- Tarefa 05a: campo com foco tem uma borda só (a de fora fica mais forte, o texto sem caixa própria), igual ao protótipo em 1440 e 390 px nos dois temas. O anel solto perto do campo virou a linha `.ix-aviso-uso` ("ChatGPT esgotado, volta às 14:37 · Usar Claude"), na cor do nível, só para IAs que o modo atual pode usar. No Automático, se a regra apontar para uma IA esgotada, o sistema pergunta antes de enviar (rota local `/api/previsao`, sem chamar IA) e nunca troca sozinho. Ícones novos: lápis para renomear e ordem para participantes, no lugar do de duas colunas repetido. README com o aviso do botão laranja: vem da extensão LanguageTool instalada no Edge (confirmado pelos arquivos dela), com o passo a passo para desligar só no INTEGREX.IA; nenhuma configuração do navegador foi alterada.
+- Validação da 05a: **96 testes passaram**. `verificar:uso` com campo em foco, linha de uso por modo, nenhum anel fora da lateral e do painel e aviso antes de enviar; prints `campo-foco-*` e `prototipo-campo-foco-*` em `relatorios/fila/prints/04a/`. `verificar:app` e `verificar:catalogo` aprovados. Nenhuma chamada real.
 
 ## Decisões registradas
 
@@ -96,6 +98,7 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 | 24/12/2026 | Ícone sem terminal: o atalho chama `powershell.exe -WindowStyle Hidden -Command` com o Node e o `abrir.mjs`, atalho minimizado. Sem VBScript, sem arquivo `.ps1` e sem mudar a política de execução. Pode piscar minimizado na barra por menos de 1 s. O atalho é criado pelo objeto COM `WScript.Shell` do Windows (não é VBScript), com roteiro fixo em `-EncodedCommand`, porque `-Command -` ignora blocos de várias linhas. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Win + R: `App Paths` de `integrex.exe` e `ia.exe` apontam para um atalho na pasta `integrex-ia` dentro de `%LOCALAPPDATA%`, com o valor `IntegrexIA` marcando o dono. Trazer a janela usa `AppActivate` pelo título "INTEGREX.IA". **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Fechamento automático só quando aberto pelo ícone (`--janela`); também encerra se nenhuma janela conectar em 2 minutos. Ao abrir, a página mostra o uso já lido e espera a primeira leitura do servidor. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Na 05a, no Automático a linha de uso baixo aparece para qualquer IA abaixo de 20%, porque as regras podem escolher qualquer uma; o aviso antes de enviar vale só para IA esgotada. "Usar …" oferece a primeira IA em nível normal. **(decidido sem o Alisson, revisar)** |
 
 ## Quem pode o quê
 

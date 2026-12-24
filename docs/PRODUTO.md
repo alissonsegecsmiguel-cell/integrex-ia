@@ -66,7 +66,7 @@ Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentad
 - Dica sempre no formato: nome da IA, depois "5 horas: 62% livre, volta às 14:30" e "Semana: 59% livre, volta domingo às 23:20". Hoje mostra só a hora; nos próximos 6 dias, o dia da semana; depois, a data. Horário do computador.
 - O clique abre um painel único com todas as IAs, colunas alinhadas (IA, 5 horas, Semana, Leitura) e um botão que atualiza todas.
 - Níveis iguais para todas, pela janela mais apertada: 20% ou mais na cor da IA; 10% a 19% âmbar; menos de 10% vermelho, com "perto do fim"; 0% vermelho com o símbolo riscado e "esgotado". Anel e símbolo mudam de cor; na dica e no painel, só a linha da janela apertada. Sem animação.
-- Abaixo de 20%, o anel também aparece perto do campo de mensagem, com a mesma cor. A troca de IA nunca é automática.
+- Abaixo de 20%, perto do campo aparece uma linha curta (por exemplo "ChatGPT esgotado, volta às 14:37 · Usar Claude"), na cor do nível, só para IAs que o modo atual pode usar; o final é um botão que troca o modo. Anéis só na lateral e no painel. No Automático, se as regras escolherem uma IA esgotada, o sistema pergunta antes de enviar e oferece a outra; nunca troca sozinho.
 - Sem dado: anel tracejado e "não informado" na janela que faltar, nunca 0% nem 100%. Leitura vencida: "atualize para ver".
 - Atualiza ao abrir, depois de cada resposta e no botão Atualizar uso. Nada roda em segundo plano; no máximo uma leitura por minuto, com prazo de 10 segundos.
 - O limite é o do plano inteiro, então inclui o que foi gasto fora do INTEGREX.IA.

@@ -1,6 +1,6 @@
 // Verifica anel, dica e painel de uso na tela real, com três IAs simuladas em níveis diferentes. Nenhuma IA real é chamada.
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { comNavegador } from './apoio/navegador.mjs';
@@ -20,6 +20,7 @@ await comPastaVazia(async pastaDados => {
     conectorSimulado('terceira', 'IA de teste', [[300, 100, 2.5], [10_080, 52, 100]])
   ];
   const sistema = await criarServidor({ porta: 0, pastaDados, conectores });
+  await writeFile(join(pastaDados, 'regras.json'), JSON.stringify([{ nome: 'Planilhas', ia: 'terceira', palavras: ['planilha'], peso: 3 }]));
   try {
     await comNavegador(async browser => {
       for (const tema of ['claro', 'escuro']) {
@@ -44,7 +45,23 @@ await comPastaVazia(async pastaDados => {
           assert.deepEqual(aneis.map(anel => anel.progresso), ['59 100', '9 100', null]);
           assert.equal(aneis[1].cor, aneis[2].cor, 'Perto do fim e esgotado usam o mesmo vermelho.');
           assert.notEqual(aneis[0].cor, aneis[1].cor);
-          assert.equal(await browser.avaliar("document.querySelectorAll('#uso-baixo .ix-uso-icone').length"), 2, 'Aviso perto do campo mostra as duas IAs abaixo de 20%.');
+          // Nenhum anel fora da lateral e do painel; perto do campo, uma linha curta por IA abaixo de 20% que o modo pode usar.
+          assert.equal(await browser.avaliar("[...document.querySelectorAll('.ix-uso-icone')].filter(anel => !anel.closest('.ix-trilho, dialog')).length"), 0);
+          const linhas = () => browser.avaliar("[...document.querySelectorAll('#uso-baixo .ix-aviso-uso')].map(linha => [linha.dataset.nivel, linha.textContent])");
+          assert.deepEqual((await linhas()).map(([nivel]) => nivel), ['perto', 'esgotado']);
+          assert.match((await linhas())[1][1], /^IA de teste esgotado, volta às \d\d:\d\d·Usar Claude$/);
+          await browser.avaliar("document.querySelector('[data-modo=\"ia:claude\"]').click()");
+          assert.deepEqual(await linhas(), [], 'Some quando a IA com problema não vai ser usada.');
+          await browser.avaliar("document.querySelector('[data-modo=\"ia:codex\"]').click()");
+          assert.equal((await linhas()).length, 1);
+          await browser.avaliar("document.querySelector('#uso-baixo button').click()");
+          assert.equal(await browser.avaliar("document.querySelector('[data-modo=\"ia:claude\"]').getAttribute('aria-pressed')"), 'true');
+          await browser.avaliar("document.querySelector('[data-modo=automatico]').click()");
+          // Campo com foco: uma borda só, a de fora mais forte; o texto não ganha caixa própria.
+          await browser.avaliar("document.getElementById('pedido').focus()");
+          const foco = await browser.avaliar("(() => { const campo = getComputedStyle(document.getElementById('pedido')); const editor = getComputedStyle(document.querySelector('.ix-editor')); return { contorno: campo.outlineStyle, sombra: editor.boxShadow, borda: editor.borderTopColor }; })()");
+          assert.equal(foco.contorno, 'none'); assert.notEqual(foco.sombra, 'none');
+          await browser.capturar(join(pasta, `campo-foco-${tema}-${largura}.png`)); resultado.prints++;
           await browser.capturar(join(pasta, `aneis-${tema}-${largura}.png`)); resultado.prints++;
           // Dica de cada anel pelo teclado, sempre dentro da tela e com a linha apertada colorida.
           for (const indice of [0, 1, 2]) {
@@ -76,6 +93,30 @@ await comPastaVazia(async pastaDados => {
           await browser.tecla('Escape', 'Escape', 27);
           resultado.cenarios++;
         }
+      }
+      // Automático com regra apontando para IA esgotada: pergunta antes de enviar e nunca troca sozinho.
+      await browser.tema('claro'); await browser.tamanho(1440, 1000);
+      await browser.abrir(sistema.endereco + '/');
+      await browser.avaliar(esperarAbertura);
+      await browser.avaliar("new Promise(concluir => { (function ver() { if (document.querySelector('.ix-trilho [data-uso=terceira]')?.dataset.nivel === 'esgotado') return concluir(); setTimeout(ver, 50); })(); })");
+      await browser.avaliar("document.getElementById('pedido').value = 'Monte uma planilha simples'; document.querySelector('form').requestSubmit(); new Promise(concluir => setTimeout(concluir, 400))");
+      const aviso = await browser.avaliar("(() => { const caixa = document.querySelector('dialog[data-aviso=esgotada]'); return caixa ? { texto: caixa.textContent, botoes: [...caixa.querySelectorAll('.ix-pilha button')].map(botao => botao.textContent), respostas: document.querySelectorAll('#mensagens .ix-resposta').length } : null; })()");
+      assert.ok(aviso, 'O aviso antes de enviar não apareceu.');
+      assert.match(aviso.texto, /IA de teste .*esgotado/);
+      assert.deepEqual(aviso.botoes.filter(texto => texto !== 'Fechar ia sem limite'), ['Enviar para Claude', 'Enviar para IA de teste mesmo assim', 'Cancelar']);
+      assert.equal(aviso.respostas, 0, 'Nada foi enviado antes da escolha.');
+      await browser.capturar(join(pasta, 'aviso-antes-de-enviar-claro.png')); resultado.prints++;
+      await browser.avaliar("[...document.querySelectorAll('dialog[data-aviso=esgotada] button')].find(botao => botao.textContent === 'Enviar para Claude').click()");
+      await browser.avaliar("new Promise(concluir => { (function ver() { if (document.querySelector('#mensagens .ix-resposta')) return concluir(); setTimeout(ver, 50); })(); })");
+      assert.match(await browser.avaliar("document.querySelector('#mensagens .ix-resposta button').getAttribute('aria-label')"), /^Claude/);
+      assert.equal(await browser.avaliar("document.querySelector('[data-modo=automatico]').getAttribute('aria-pressed')"), 'true', 'O modo continua Automático.');
+      // Protótipo aprovado com o campo em foco, para comparar com os prints campo-foco-*.
+      const prototipo = join(raiz, 'referencias/visual-2026-12-24/prototipo-minimalista.html');
+      for (const tema of ['claro', 'escuro']) for (const largura of [1440, 390]) {
+        await browser.tema(tema); await browser.tamanho(largura, largura === 390 ? 844 : 1000, largura === 390);
+        await browser.abrir(prototipo);
+        await browser.avaliar("document.getElementById('msg').focus()");
+        await browser.capturar(join(pasta, `prototipo-campo-foco-${tema}-${largura}.png`)); resultado.prints++;
       }
       // Sistema fechado com a janela aberta: a página explica como reabrir.
       await browser.tema('claro'); await browser.tamanho(1440, 1000);
