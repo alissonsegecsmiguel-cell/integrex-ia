@@ -46,7 +46,7 @@ test('Catálogo é único, autossuficiente, leve e preserva os estilos de refer�
 
 test('Minimalismo mantém símbolos locais, dicas acessíveis e componentes novos no catálogo', () => {
   assert.equal(catalogo.match(/<defs>([\s\S]*?)<\/defs>/)[1], icones.match(/<defs>([\s\S]*?)<\/defs>/)[1]);
-  assert.equal((icones.match(/<symbol /g) ?? []).length, 32);
+  assert.equal((icones.match(/<symbol /g) ?? []).length, 33);
   for (let indice = 1; indice <= 6; indice++) assert.match(icones, new RegExp('id="ix-ia-' + indice + '"'));
   assert.match(catalogo, /role="tooltip"/);
   assert.match(catalogo, /aria-haspopup/);

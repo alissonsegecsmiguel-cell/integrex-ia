@@ -100,6 +100,7 @@ a { color: var(--ix-acao); }
 .ix-campo-linha { display: flex; align-items: center; gap: var(--ix-espaco-2); min-height: var(--ix-alvo); overflow-wrap: anywhere; }
 .ix-campo-linha input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--ix-acao); }
 @media (max-width: 560px) { .ix-plano { grid-template-columns: 1fr; } }
+.ix-email-item { padding: var(--ix-espaco-3) 0; border-bottom: 1px solid var(--ix-linha); overflow-wrap: anywhere; }
 .ix-aviso-uso { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ix-espaco-1); margin-top: var(--ix-espaco-1); padding: 0 calc(var(--ix-espaco-3) / 2); font-size: var(--ix-texto-sm); line-height: 1.4; }
 .ix-aviso-uso[data-nivel="atencao"] { color: var(--ix-aviso); }
 .ix-aviso-uso[data-nivel="perto"], .ix-aviso-uso[data-nivel="esgotado"] { color: var(--ix-erro); }

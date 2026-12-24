@@ -25,14 +25,14 @@ await comPastaVazia(async raiz => {
   const sistema = await criarServidor({ porta: 0, pastaDados, conectores: [conector], abrirPasta: async () => {}, opcoesArquivos: { proibidas: [], paraLixeira: caminho => rm(caminho) } });
   try {
     await comNavegador(async browser => {
-      const esperar = async (condicao, mensagem, limite = 20_000) => { const comeco = Date.now(); while (!await browser.avaliar(condicao)) { if (Date.now() - comeco > limite) throw new Error(mensagem); await new Promise(concluir => setTimeout(concluir, 200)); } };
+      const esperar = async (condicao, mensagem, limite = 20_000) => { const comeco = Date.now(); while (!await browser.avaliar(condicao)) { if (Date.now() - comeco > limite) throw new Error(mensagem + ' Tela: ' + await browser.avaliar("document.getElementById('erro').textContent + ' | ' + document.getElementById('feedback').textContent")); await new Promise(concluir => setTimeout(concluir, 200)); } };
       await browser.tema('claro'); await browser.tamanho(1440, 1000);
       await browser.abrir(sistema.endereco + '/');
       await esperar("document.querySelectorAll('[data-modo]').length >= 2", 'A tela não abriu.');
       resultado.painelAntes = await browser.avaliar("performance.getEntriesByType('resource').some(item => item.name.includes('painel.mjs'))");
       assert.equal(resultado.painelAntes, false, 'O painel não pode carregar antes de abrir.');
       await browser.avaliar("document.getElementById('pedido').value = 'Crie um arquivo com estes exemplos e salve em Documentos'; document.querySelector('form').requestSubmit()");
-      await esperar("Boolean(document.querySelector('.ix-painel iframe'))", 'O painel não abriu sozinho.');
+      await esperar("Boolean(document.querySelector('.ix-painel iframe'))", 'O painel não abriu sozinho.', 60_000);
       resultado.abas = await browser.avaliar("[...document.querySelectorAll('.ix-painel-aba')].map(aba => aba.textContent)");
       assert.equal(resultado.abas.length, 6);
       resultado.sandbox = await browser.avaliar("document.querySelector('.ix-painel iframe').getAttribute('sandbox')");

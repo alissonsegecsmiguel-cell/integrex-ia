@@ -528,12 +528,14 @@ async function iniciar() {
     if (modo.id.startsWith('ia:')) controle.dataset.cor = cor(modo.id.slice(3));
     controle.append(nodo('span', 'ix-nome-modo', modo.nome)); grupoModos.append(controle);
   }
-  trilho.append(botao('Abrir conversas', 'menu', conversas), botao('Nova conversa', 'mais', novaConversa), nodo('span', 'ix-folga'), botao('Configurações', 'ajustes', configuracoes));
+  trilho.append(botao('Abrir conversas', 'menu', conversas), botao('Nova conversa', 'mais', novaConversa), botao('E-mail', 'email', origem => import('./email.mjs').then(modulo => modulo.abrirEmail({ api, origem })).catch(problema => mostrarErro(problema.message))), nodo('span', 'ix-folga'), botao('Configurações', 'ajustes', configuracoes));
   const usoBaixo = nodo('div'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
   selecionarModo('automatico'); pedido.focus();
   void situacaoIas(); void manterPresenca();
   void api('dev').then(valor => { estado.dev = valor; }).catch(() => {});
   void arquivosTela.aoAbrir();
+  // E-mail: lê ao abrir só se o Alisson ligou essa opção; nada em segundo plano.
+  void api('email').then(estadoEmail => { if (estadoEmail.ligado && estadoEmail.lerAoAbrir) return api('email/atualizar', 'POST', {}).then(novo => avisar(novo.novos + ' e-mails novos. Abra o ícone de e-mail para ver.')); }).catch(() => {});
   // Mostra o uso já lido na hora e depois aguarda a leitura que o servidor começou ao abrir (cache de 1 minuto, sem leitura extra).
   void atualizarUso().then(() => atualizarUso(true));
 }

@@ -25,6 +25,7 @@
 <symbol id="ix-expandir" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="ix-computador" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></symbol>
 <symbol id="ix-celular" viewBox="0 0 24 24"><path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/></symbol>
+<symbol id="ix-email" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></symbol>
 <symbol id="ix-ia-1" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
 <symbol id="ix-ia-2" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
 <symbol id="ix-ia-3" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 4 8 15H4z"/></symbol>

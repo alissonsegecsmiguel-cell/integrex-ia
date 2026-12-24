@@ -127,6 +127,15 @@ Cria arquivos e organiza pastas do computador, igual para qualquer IA. A IA só 
 - **Segurança:** cada prévia tem um código aleatório, vale só para aquele arquivo ou pasta e expira ao fechar; `.env`, `.git` e chaves nunca são servidos. Site em `iframe` com `sandbox="allow-scripts"`, sem `allow-same-origin`, e resposta com CSP isolada, sem conexões e sem internet (um botão libera só naquela visualização). PDF como `application/pdf` com `nosniff`; SVG só em `<img>`.
 - **Leveza:** o painel e cada leitor só carregam ao abrir e são descartados ao fechar; a página inicial não muda.
 
+## Agente de E-mail
+
+Mostra num lugar só o que precisa de atenção nas quatro contas, sem entrar nelas. Nasce desligado: o Alisson liga seguindo `docs/LIGAR-EMAIL.md`.
+
+- As contas reais encaminham uma cópia para um Gmail novo, usado só pelo sistema, que entra nele por IMAP com senha de app (confirmado na ajuda do Google em 24/12/2026). A senha é digitada na tela e guardada cifrada pela proteção do Windows; botão para desligar e apagar.
+- Leitura só ao clicar em Atualizar (ou ao abrir, se ligado), só mensagens novas, no máximo 60 por vez, com aviso se houver mais. Sem imagens, links ou anexos.
+- Propaganda e newsletter (pelos cabeçalhos) e remetentes marcados "sempre ignorar" vão para Ignorar sem IA. Para a IA vai um lote com remetente, assunto, data e até 300 caracteres limpos; a resposta tem formato fixo e item inventado é descartado.
+- Tela com Responder, Pagar ou resolver, Só saber e Ignorar, contador, conta de origem, "Desconfie" com motivo, hora da última leitura e tokens. Cada item: Abrir e-mail, Já resolvi, Sempre importante e Sempre ignorar.
+
 ## Agentes
 
 Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.
