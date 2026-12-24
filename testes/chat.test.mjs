@@ -178,7 +178,7 @@ test('Planos recusam participantes repetidos, inexistentes e conector pago', () 
 });
 
 test('Página inicial fica abaixo de 100 KB, usa só módulos locais e não interpreta HTML nem repete consulta em repouso', async () => {
-  const arquivos = ['index.html', 'app.mjs', 'ui.mjs', 'formatar.mjs', 'uso-texto.mjs', 'dev.mjs', 'design-system/tokens.css', 'design-system/componentes.css', 'design-system/icones.svg'];
+  const arquivos = ['index.html', 'app.mjs', 'ui.mjs', 'formatar.mjs', 'uso-texto.mjs', 'dev.mjs', 'arquivos.mjs', 'design-system/tokens.css', 'design-system/componentes.css', 'design-system/icones.svg'];
   const conteudos = await Promise.all(arquivos.map(arquivo => readFile(new URL('../publico/' + arquivo, import.meta.url), 'utf8')));
   assert.ok(conteudos.reduce((total, texto) => total + Buffer.byteLength(texto), 0) <= 100_000);
   assert.doesNotMatch(conteudos.join('\n'), /innerHTML|outerHTML|insertAdjacentHTML|setInterval\s*\(|eval\s*\(/);

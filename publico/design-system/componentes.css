@@ -93,6 +93,13 @@ a { color: var(--ix-acao); }
 .ix-dev-info [data-nivel="atencao"] { color: var(--ix-aviso); }
 .ix-dev-info [data-nivel="erro"] { color: var(--ix-erro); }
 .ix-dev-acoes { display: flex; flex-wrap: wrap; gap: var(--ix-espaco-2); margin-top: var(--ix-espaco-3); }
+/* Arquivos: antes e depois de organizar, lado a lado (empilhado no estreito); linha com caixa de marcação. */
+.ix-plano { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ix-espaco-4); font-size: var(--ix-texto-sm); }
+.ix-plano h3 { margin: 0 0 var(--ix-espaco-2); color: var(--ix-texto-secundario); font-size: var(--ix-texto-sm); }
+.ix-plano ul { margin: 0; padding-left: var(--ix-espaco-4); max-height: 40dvh; overflow: auto; overflow-wrap: anywhere; }
+.ix-campo-linha { display: flex; align-items: center; gap: var(--ix-espaco-2); min-height: var(--ix-alvo); overflow-wrap: anywhere; }
+.ix-campo-linha input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--ix-acao); }
+@media (max-width: 560px) { .ix-plano { grid-template-columns: 1fr; } }
 .ix-aviso-uso { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ix-espaco-1); margin-top: var(--ix-espaco-1); padding: 0 calc(var(--ix-espaco-3) / 2); font-size: var(--ix-texto-sm); line-height: 1.4; }
 .ix-aviso-uso[data-nivel="atencao"] { color: var(--ix-aviso); }
 .ix-aviso-uso[data-nivel="perto"], .ix-aviso-uso[data-nivel="esgotado"] { color: var(--ix-erro); }

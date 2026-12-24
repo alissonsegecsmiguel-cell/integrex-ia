@@ -110,6 +110,15 @@ Constrói e altera projetos de verdade, sem abrir o VS Code. É a única exceç�
 - **O que o sistema faz sozinho:** confere o Git antes (para se houver alteração de outra pessoa), roda `check`, `test` e `build` do projeto, confere a página no Edge sem janela em quatro larguras, faz commit arquivo por arquivo com o HANDOFF junto, procura chaves antes, envia sem força, avisa quando o projeto publica sozinho. Teste falhou: não envia. Desfazer cria um commit contrário. Dependência nova aparece com nome e motivo e é instalada com um clique.
 - **Tela:** uma linha por etapa, tempo e Cancelar (preserva o que foi feito e lista os arquivos). Fechar a janela não cancela: o servidor espera a tarefa terminar e o resultado fica na conversa. No fim, o relato em quatro partes, sem código, com Abrir (a página do projeto) e Abrir pasta.
 
+## Arquivos e pastas
+
+Cria arquivos e organiza pastas do computador, igual para qualquer IA. A IA só devolve conteúdo ou plano; quem grava, cria e move é o INTEGREX.IA.
+
+- **Pastas liberadas:** na primeira abertura, uma tela lista Documentos, Área de Trabalho, Downloads e `C:\projetos claude` (caminhos reais do Windows, inclusive OneDrive) e permite acrescentar outras pelo seletor do Windows. Depois disso não pergunta de novo; muda em Configurações → Pastas liberadas. Windows, programas, AppData, raiz de disco, senhas e chaves, perfis de navegador, a pasta do sistema e os dados do Claude e do Codex nunca são liberados.
+- **Criar pelo chat:** "salve isso em Documentos", "crie um arquivo com esta copy", "monte uma planilha". A mesma chamada recebe o formato combinado e o sistema grava direto, sem confirmação: .md, .txt, .html, .csv (ponto e vírgula, UTF-8 com BOM, sem virar fórmula) ou .json, até 20 por resposta, sem sobrescrever (nome repetido ganha número). Sem pasta citada, usa a última da conversa ou `Documentos\INTEGREX.IA`. A resposta mostra os arquivos com Abrir, Abrir pasta e Desfazer (que manda para a Lixeira).
+- **Organizar:** "organize a pasta Downloads". Só nomes, tipos, tamanhos e datas vão para a IA, até 500 itens. O sistema confere o plano (cada item existe, aparece uma vez, fica dentro da pasta, sem dois destinos iguais), mostra o antes e depois com o botão Organizar (dá para desligar nas configurações) e pula o que estiver aberto ou protegido. Pastas de projeto são movidas inteiras ou deixadas. Pasta sincronizada com a nuvem recebe aviso.
+- **Nunca apagar:** cada operação grava um registro em `dados/operacoes/` antes de começar; Desfazer devolve tudo ao lugar, mesmo depois de fechar o sistema, e só mexe no que não mudou. Operação interrompida: ao abrir, o sistema oferece terminar ou desfazer.
+
 ## Agentes
 
 Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.

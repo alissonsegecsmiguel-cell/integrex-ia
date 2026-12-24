@@ -9,8 +9,9 @@ import { ambienteSeguro } from './processos.mjs';
 import { conectores as listaPadrao, modosDisponiveis } from './conectores/lista.mjs';
 import { criarDados, lerAgente, validarId } from './dados.mjs';
 import { montarContexto } from './contexto.mjs';
-import { escolherConector, pedidoDeConstrucao, validarRegras } from './regras.mjs';
+import { escolherConector, pedidoDeArquivo, pedidoDeConstrucao, validarRegras } from './regras.mjs';
 import { criarRotasDev } from './dev/rotas.mjs';
+import { criarRotasArquivos, formatoCriar } from './arquivos/rotas.mjs';
 import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
 import { encerrarProcessos } from './processos.mjs';
@@ -65,7 +66,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const processo = spawn('explorer.exe', [pasta], { shell: false, windowsHide: true, env: ambienteSeguro(), stdio: 'ignore' });
   processo.once('error', rejeitar);
   processo.once('spawn', concluir);
-}), encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
+}), opcoesArquivos = {}, encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
   // Conferência da página do projeto no Edge sem janela, em quatro larguras, sem acesso à internet.
   const pasta = join(pastaDados, 'dev-prints', String(nome).replace(/[^a-z0-9-]/gi, '-').slice(0, 60), new Date().toISOString().replace(/[:.]/g, '-'));
   await mkdir(pasta, { recursive: true });
@@ -94,6 +95,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   }
   let endereco;
   let rotaDev;
+  let rotaArquivos;
   // Janelas abertas: cada página mantém uma conexão de presença. Sem nenhuma, um único temporizador encerra o servidor.
   const janelas = new Set();
   let temporizadorSaida = null;
@@ -144,6 +146,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         return;
       }
       if (rota.startsWith('/api/dev') && await rotaDev({ rota, metodo, pedido, resposta })) return;
+      if (rota.startsWith('/api/arquivos/') && await rotaArquivos({ rota, metodo, pedido, resposta })) return;
       if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca }) => ({ id, nome, tipo, cobranca })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
       if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
       if (rota === '/api/uso' && metodo === 'GET') return json(resposta, 200, conectores.map(conector => ({ id: conector.id, nome: conector.nome, ...conector.usoAtual() })));
@@ -235,8 +238,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         const conversa = corpo.conversaId ? await dados.ler('conversas', validarId(corpo.conversaId)) : null;
         const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
         const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
-        const escolha = agente ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
-        return json(resposta, 200, { ia: escolha.id, motivo: escolha.motivo, dev: pedidoDeConstrucao(corpo.pedido) });
+        const escolha = agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
+        return json(resposta, 200, { ia: escolha.id, motivo: escolha.motivo, dev: pedidoDeConstrucao(corpo.pedido), arquivo: pedidoDeArquivo(corpo.pedido) });
       }
       if (rota === '/api/enviar' && metodo === 'POST') {
         await exclusivo(async () => {
@@ -259,7 +262,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
           const contexto = montarContexto({ mensagens, pedido: pedidoTexto, semHistorico: corpo.semHistorico === true, quantidade: configuracoes.historico, limite: configuracoes.limiteContexto });
           const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
           const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
-          const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : agente ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(pedidoTexto, await dados.ler('regras'), conectores, ultimaIa);
+          const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(pedidoTexto, await dados.ler('regras'), conectores, ultimaIa);
           const plano = planejarModo(corpo, conectores, escolha);
           if (refeita && (plano.participantes.length !== 1 || plano.participantes[0].id === refeita.ia)) throw problema(400, 'Escolha outra IA para refazer a resposta.');
           const esforco = corpo.esforco ?? configuracoes.esforco;
@@ -290,7 +293,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
               return gravacao;
             };
             emitir({ tipo: 'inicio', id, conversaId: conversa.id, conector: plano.participantes[0].id, nome: plano.participantes[0].nome, motivo: plano.motivo, contextoCortado: contexto.cortado, chamadas: plano.chamadas, modo: plano.modo, participantes: plano.participantes.map(item => item.id), grupo: id });
-            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: agente?.instrucoes ?? '', configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
+            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, corpo.formatoArquivos === true && plano.participantes.length === 1 ? formatoCriar : null].filter(Boolean).join('\n\n'), configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
             if (plano.participantes.length > 1) emitir({ tipo: 'conversa', conversa });
           } finally {
             pedidos.delete(id);
@@ -309,6 +312,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/ui.mjs', ['ui.mjs', 'text/javascript']],
         ['/uso-texto.mjs', ['uso-texto.mjs', 'text/javascript']],
         ['/dev.mjs', ['dev.mjs', 'text/javascript']],
+        ['/arquivos.mjs', ['arquivos.mjs', 'text/javascript']],
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
         ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']],
@@ -328,6 +332,21 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     }
   });
   rotaDev = criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, ...(programaGit !== undefined ? { programaGit } : {}), aoTerminar: () => agendarSaida() });
+  // Plano de organização: uma chamada, com só nomes, tipos, tamanhos e datas dos itens.
+  async function responderIa({ pedido: texto, material, agente: idAgente }) {
+    const agente = idAgente ? await dados.ler('agentes', idAgente).catch(() => null) : null;
+    const lista = conectores.filter(conector => conector.tipo !== 'api');
+    const escolha = escolherConector(texto, await dados.ler('regras'), lista, null);
+    const conector = lista.find(item => item.id === escolha.id) ?? lista[0];
+    let final = null; let falha = null;
+    for await (const evento of conector.responder({ instrucoes: agente?.instrucoes ?? '', mensagens: [{ papel: 'usuario', texto: texto + '\n\n' + material }], esforco: 'economico', sinal: AbortSignal.timeout(300_000) })) {
+      if (evento.tipo === 'final') final = evento.texto;
+      if (evento.tipo === 'erro') falha = evento.erro;
+    }
+    if (!final) throw problema(502, (falha?.mensagem ?? 'A IA não respondeu.') + ' Tente de novo.');
+    return final;
+  }
+  rotaArquivos = criarRotasArquivos({ dados, conectores, problema, lerCorpo, json, abrirPasta, responderIa, ...opcoesArquivos });
   servidor.requestTimeout = 310_000;
   servidor.headersTimeout = 10_000;
   servidor.maxHeadersCount = 40;

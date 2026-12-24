@@ -19,6 +19,8 @@ await comPastaVazia(async pastaDados => {
     conectorSimulado('codex', 'ChatGPT', [[300, 91, 1], [10_080, 30, 90]]),
     conectorSimulado('terceira', 'IA de teste', [[300, 100, 2.5], [10_080, 52, 100]])
   ];
+  // Pastas de arquivos já escolhidas (nenhuma): a tela de primeira abertura não entra no caminho do teste.
+  await (await import('node:fs/promises')).writeFile((await import('node:path')).join(pastaDados, 'arquivos-config.json'), JSON.stringify({ liberadas: [], mostrarAntes: true })).catch(() => {});
   const sistema = await criarServidor({ porta: 0, pastaDados, conectores });
   await writeFile(join(pastaDados, 'regras.json'), JSON.stringify([{ nome: 'Planilhas', ia: 'terceira', palavras: ['planilha'], peso: 3 }]));
   try {

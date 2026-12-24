@@ -30,6 +30,8 @@ const conectores = real ? reais : ['claude', 'codex'].map(id => criarSimulado({ 
   return { texto: '**O que ficou pronto**\nJogo da cobrinha.\n\n**O que ficou para trás**\nNada.\n\n**O que você precisa decidir**\nNada.\n\n**O que testar**\n1. Abrir e usar as setas.', tokens: { entrada: 3000, saida: 900 } };
 } }));
 const resultado = { real, area: base };
+// Pastas de arquivos já escolhidas (nenhuma): a tela de primeira abertura não entra no caminho do teste.
+await (await import('node:fs/promises')).writeFile((await import('node:path')).join(pastaDados, 'arquivos-config.json'), JSON.stringify({ liberadas: [], mostrarAntes: true })).catch(() => {});
 const sistema = await criarServidor({ porta: 0, pastaDados, conectores, programaGit, abrirPasta: async caminho => { resultado.aberto = caminho; } });
 try {
   await comNavegador(async browser => {

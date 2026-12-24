@@ -2,6 +2,7 @@ import { nodo, svg, icone, botao, textoBotao, nomear, avisar, copiar, dialogo, c
 import { formatar } from './formatar.mjs';
 import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada, textoQuando } from './uso-texto.mjs';
 import { criarDev } from './dev.mjs';
+import { criarArquivosTela } from './arquivos.mjs';
 
 const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [], dev: { disponivel: false }, ofertaDev: null };
 const pedido = document.getElementById('pedido');
@@ -73,6 +74,7 @@ const participantes = botao('Escolher participantes e quem começa', 'ordem', or
 });
 opcoes.append(escolherAgente, esforco, historico, participantes);
 const dev = criarDev({ estado, api, nomeIa });
+const arquivosTela = criarArquivosTela({ estado, api });
 // Com o agente Dev escolhido: botão do projeto e chamadas previstas no lugar das do modo.
 const projetoDev = botao('Projeto do Dev: projeto novo', 'pasta', origem => dev.escolherProjeto(origem, atualizarDev));
 projetoDev.hidden = true;
@@ -135,6 +137,7 @@ function resposta(mensagem, origemId) {
   autor.dataset.cor = cor(mensagem.ia);
   const corpo = nodo('div', 'ix-resposta-corpo'); corpo.append(formatar(mensagem.texto));
   if (mensagem.dev) corpo.append(dev.detalhes(mensagem));
+  if (mensagem.arquivos) corpo.append(arquivosTela.detalhes(mensagem));
   const acoes = nodo('div', 'ix-resposta-acoes');
   if (mensagem.modo === 'comparar') {
     artigo.dataset.preferida = String(!mensagem.descartada);
@@ -341,6 +344,7 @@ async function configuracoes(origem) {
     estado.configuracoes = await api('configuracoes', 'PUT', { ...config, historico: Number(quantidade.controle.value), tempoLimiteMs: Number(tempo.controle.value) * 1000, tema: escolhaTema.controle.value, modelos: nomes });
     tema(estado.configuracoes.tema); caixa.close(); avisar('Configurações salvas.');
   }));
+  corpo.append(textoBotao('Pastas liberadas para arquivos', alvo => arquivosTela.configurarPastas(alvo)));
   corpo.append(nodo('h3', '', 'Situação das IAs'));
   for (const item of estado.situacoes) corpo.append(nodo('p', '', item.nome + ': ' + (item.situacao.pronta ? 'pronta' : item.situacao.erro?.mensagem ?? 'Confira o programa oficial.')));
   corpo.append(textoBotao('Conferir situação', async () => { await situacaoIas(); caixa.close(); return configuracoes(origem); }));
@@ -413,10 +417,14 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
   if (!estado.codigo || !estado.configuracoes) { mostrarErro('A abertura ainda não terminou. Aguarde e tente novamente.'); return; }
   // Agente Dev: escolhido no seletor, ou reconhecido no Automático por regras locais (sem gastar IA).
   estado.ofertaDev = null; desenharOfertaDev();
+  let criarArquivos = false;
   if (!semAviso && !extra.refazerRespostaId && !extra.modo) {
     if (dev.agenteDev()) return executarDev(texto, dev.escolha.projeto, dev.escolha.ritmo);
-    if (estado.modo === 'automatico' && !estado.agente && estado.dev.disponivel) {
-      const previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id }).catch(() => null);
+    // Previsão local, sem IA: construção (Dev), criar arquivo ou organizar pasta. Só a mensagem do Alisson dispara.
+    const previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id }).catch(() => null);
+    if (previsao?.arquivo === 'organizar') return arquivosTela.organizarPasta(texto).catch(problema => mostrarErro(problema.message));
+    if (previsao?.arquivo === 'criar' && !['comparar', 'revisar'].includes(estado.modo)) criarArquivos = true;
+    if (!criarArquivos && estado.modo === 'automatico' && !estado.agente && estado.dev.disponivel) {
       if (previsao?.dev === 'sim') {
         const alvo = await api('dev/previsao', 'POST', { pedido: texto }).catch(() => ({}));
         let projeto = alvo.projeto ?? null;
@@ -434,7 +442,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
   const contar = () => { espera.textContent = etapaAtual + ' — ' + Math.floor((Date.now() - inicio) / 1000) + ' s'; timer = setTimeout(contar, 1000); }; contar();
   let textoResposta = new Map(); const emAndamento = new Map(); let finalRecebido = false;
   try {
-    const respostaHttp = await fetch('/api/enviar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ix-sessao': estado.codigo }, body: JSON.stringify({ pedido: texto, conversaId: estado.conversa?.id, modo: estado.modo, participantes: estado.participantes, agente: estado.agente, esforco: estado.esforco, semHistorico: estado.semHistorico, ...extra }), signal: estado.controlador.signal });
+    const respostaHttp = await fetch('/api/enviar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ix-sessao': estado.codigo }, body: JSON.stringify({ pedido: texto, conversaId: estado.conversa?.id, modo: estado.modo, participantes: estado.participantes, agente: estado.agente, esforco: estado.esforco, semHistorico: estado.semHistorico, ...(criarArquivos ? { formatoArquivos: true } : {}), ...extra }), signal: estado.controlador.signal });
     if (!respostaHttp.ok) throw new Error((await respostaHttp.json()).erro);
     const leitor = respostaHttp.body.getReader(); const decodificador = new TextDecoder(); let pendente = '';
     function receber(evento) {
@@ -466,6 +474,11 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
       if (parte.done) break;
     }
     if (pendente.trim()) receber(JSON.parse(pendente));
+    // Arquivo pedido pelo Alisson: o sistema grava o que a resposta trouxe no formato combinado, sem segunda chamada.
+    if (criarArquivos && finalRecebido) {
+      const ultima = estado.conversa.mensagens.findLast(mensagem => mensagem.papel === 'assistente');
+      try { await arquivosTela.criarDaResposta(ultima.texto, ultima, estado.conversa.id); } catch (problema) { mostrarErro(problema.message); }
+    }
     if (estado.conversa?.id) estado.conversa = await api('conversas/' + estado.conversa.id);
     if (!finalRecebido && erro.hidden) mostrarErro('A resposta terminou sem texto. Tente novamente ou confira a situação da IA.');
   } catch (problema) { mostrarErro(problema.name === 'AbortError' ? 'Pedido cancelado. Você pode enviar outro pedido.' : problema.message ?? 'A conexão foi interrompida. Reabra a conversa para conferir o que foi salvo.'); }
@@ -497,6 +510,7 @@ async function iniciar() {
   selecionarModo('automatico'); pedido.focus();
   void situacaoIas(); void manterPresenca();
   void api('dev').then(valor => { estado.dev = valor; }).catch(() => {});
+  void arquivosTela.aoAbrir();
   // Mostra o uso já lido na hora e depois aguarda a leitura que o servidor começou ao abrir (cache de 1 minuto, sem leitura extra).
   void atualizarUso().then(() => atualizarUso(true));
 }

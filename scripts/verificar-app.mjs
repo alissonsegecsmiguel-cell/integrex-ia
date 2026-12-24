@@ -61,6 +61,8 @@ async function verificar() {
 await mkdir(pastaPrints, { recursive: true });
 const resultado = { cenarios: 0, menorContraste: Infinity, prints: 0 };
 await comPastaVazia(async pastaDados => {
+  // Pastas de arquivos já escolhidas (nenhuma): a tela de primeira abertura não entra no caminho do teste.
+  await (await import('node:fs/promises')).writeFile((await import('node:path')).join(pastaDados, 'arquivos-config.json'), JSON.stringify({ liberadas: [], mostrarAntes: true })).catch(() => {});
   const sistema = await criarServidor({ porta: 0, pastaDados, conectores: [conectorSimulado('claude', 'Claude', [[300, 36, 2], [10_080, 41, 80]]), conectorSimulado('codex', 'ChatGPT', [[300, 85, 1], [10_080, 30, 90]])], abrirPasta: async () => { resultado.pastaAberta = true; } });
   try {
     await comNavegador(async browser => {
