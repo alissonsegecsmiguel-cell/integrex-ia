@@ -1,0 +1,90 @@
+# INTEGREX.IA: o que o sistema faz
+
+Chat local, só para o Alisson, no Windows. Ele escreve um pedido e o sistema escolhe entre o Claude (pelo Claude Code) e o ChatGPT (pelo Codex).
+
+**Prioridades, nesta ordem:** ser leve, gastar poucos tokens e aceitar outras IAs e agentes de fora com facilidade.
+
+## Modos
+
+| Modo | O que acontece | Chamadas |
+|---|---|---|
+| **Automático** (padrão) | As regras escolhem um dos dois | 1 |
+| **Claude** | Vai direto para o Claude | 1 |
+| **ChatGPT** | Vai direto para o Codex | 1 |
+| **Os dois** | Respostas lado a lado, com o botão "Preferi esta" | 2 |
+| **Um faz, o outro revisa** | A primeira IA responde, a segunda critica e a primeira entrega a versão final | 3 |
+
+A tela mostra o número de chamadas antes do envio e, depois, quem respondeu e por quê.
+
+## Regras da escolha automática
+
+- Ficam em `dados/regras.json`. O arquivo é criado na primeira abertura a partir de `exemplos/regras.json`.
+- A comparação ignora acentos e maiúsculas e só vale para palavra ou expressão inteira.
+- Cada regra tem nome, IA, palavras e peso. Vence a maior soma. Empate ou nenhuma regra: Claude.
+
+Exemplos que precisam passar no teste:
+
+| Pedido | Vai para |
+|---|---|
+| Escreva a copy da página de vendas | Claude |
+| Revise este e-mail de lançamento | Claude |
+| Crie um roteiro para o YouTube | Claude |
+| Analise este depoimento | Claude |
+| Corrija o CSS desta página | ChatGPT |
+| Deu erro no npm install | ChatGPT |
+| Crie uma função em JavaScript | ChatGPT |
+| Por que o commit falhou? | ChatGPT |
+| Qual é a capital da Austrália? | Claude (sem regra) |
+
+## Conversa
+
+- Envia só as últimas 6 mensagens (editável), mesmo quando a IA muda no meio.
+- Botões: Nova conversa, Copiar, Cancelar e Refazer com a outra IA.
+- Conversa longa mostra uma sugestão para começar outra.
+- Limite de 5 minutos por chamada, com o tempo de espera visível.
+- Mostra os tokens usados quando o programa informar. Sem informação, mostra "não informado", nunca zero.
+
+## Uso restante dos planos
+
+- Duas linhas discretas no rodapé da lateral, uma por IA. Exemplo: "Claude: 62% livre, volta às 14:30".
+- Quando o plano tem mais de um limite (o de algumas horas e o da semana), a linha mostra o mais apertado. Um clique abre os dois, com a hora de renovação.
+- Atualiza ao abrir, depois de cada resposta e no botão Atualizar. Nada roda em segundo plano.
+- Abaixo de 20%, aparece um aviso curto perto do campo de mensagem, com a opção de usar a outra IA. A troca nunca é automática.
+- Mostra a hora da última leitura. Sem informação do programa, aparece "não informado", nunca 0% nem 100%.
+- O limite é o do plano inteiro, então inclui o que foi gasto fora do INTEGREX.IA.
+
+## Economia de tokens
+
+- Chamada enxuta: a IA recebe só uma instrução curta, o contexto escolhido e o pedido, sem as instruções e ferramentas de programação dos dois programas.
+- Contexto: últimas 6 mensagens, com teto de 12.000 caracteres. O que passar é cortado por mensagens inteiras, da mais antiga para a mais nova, e a tela avisa. O pedido atual nunca é cortado.
+- Botão **Sem histórico**, para pergunta solta.
+- Esforço: **Econômico** (padrão) ou **Caprichado**, por pedido.
+- Resposta direta por padrão, porque o texto que a IA escreve também gasta limite.
+- Revisão: a crítica tem no máximo 8 pontos curtos, e a etapa final recebe só o pedido, a primeira resposta e a crítica.
+- O modelo de cada IA pode ser trocado nas configurações.
+
+## Outras IAs e agentes de fora
+
+- **IAs (tarefa 06):** qualquer serviço com API no formato da OpenAI e modelos instalados no computador, por um arquivo de configuração. Claude e ChatGPT continuam pelo plano.
+- **Agentes de fora (tarefa 07):** outro programa deste computador pode mandar um pedido para o INTEGREX.IA e receber a resposta. Nasce desligado, com senha própria e limite diário.
+
+## Agentes
+
+Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.
+
+## O que fica onde
+
+| O que | Onde | Vai para o GitHub? |
+|---|---|---|
+| Código, design system, exemplos, HANDOFF | pasta do projeto | sim, público |
+| Conversas, preferências, regras e agentes pessoais | `dados/` | não |
+| Fila, relatórios e prints | `referencias/` e `relatorios/` | não |
+| Texto de cada pedido | enviado à Anthropic, à OpenAI ou às duas | não |
+
+## Fora da primeira versão
+
+Anexos, pesquisa na internet, geração de imagens, criação de arquivos e acesso pelo celular. Anexos são os primeiros da lista para depois.
+
+## Pronto quando
+
+O Alisson usar no dia a dia por uma semana.

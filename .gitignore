@@ -1,0 +1,22 @@
+# Dados locais (o repositório é público)
+dados/
+
+# Pastas locais do método
+referencias/
+relatorios/
+_to_delete/
+
+# Variáveis de ambiente e chaves
+.env
+.env.*
+*.pem
+*.key
+
+# Dependências, sistema e editores
+node_modules/
+*.log
+*.lnk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

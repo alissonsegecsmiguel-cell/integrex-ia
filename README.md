@@ -1,0 +1,16 @@
+# INTEGREX.IA
+
+Chat local para Windows que reúne o Claude Code e o Codex em uma janela só e escolhe qual dos dois responde cada pedido.
+
+- Usa os programas `claude` e `codex` já instalados e logados no seu plano. Não usa chave de API.
+- Roda só no seu computador (`127.0.0.1`). As perguntas vão para a Anthropic e a OpenAI, como nos programas oficiais.
+- Mostra quanto resta do limite de cada plano, quando o programa informa.
+- Node.js puro, sem dependências externas.
+
+Projeto pessoal e independente, sem ligação com a Anthropic ou a OpenAI. Cada pessoa usa a própria conta e segue os termos de cada serviço.
+
+**Situação:** em construção. O estado atual está no [`HANDOFF.md`](HANDOFF.md) e o que o sistema faz está em [`docs/PRODUTO.md`](docs/PRODUTO.md).
+
+Requer Node.js 22 ou mais recente. Não precisa de `npm install`.
+
+Para conferir a instalação e o login dos programas, abra `CONFERIR-MOTORES.bat` ou execute `node scripts/conferir-motores.mjs`. A conferência faz uma chamada real curta por IA, somente quando o login é pelo plano. O diagnóstico mostra os caminhos locais; não publique sua saída sem revisá-la.
