@@ -6,6 +6,8 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 Tarefas **01 a 03 concluídas** em 24/12/2026. **Parado após a 03**, aguardando aprovação do catálogo. Não iniciar a 04 ou outras tarefas sem novo pedido.
 
+Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adicional, sem reescrever o histórico já enviado. A tarefa 02a e a interface real da 04 não foram iniciadas.
+
 ## Concluído
 
 - Base Node.js sem dependências. Git na branch `main`, remoto público e autor local com endereço `noreply`.
@@ -13,6 +15,8 @@ Tarefas **01 a 03 concluídas** em 24/12/2026. **Parado após a 03**, aguardando
 - Processos sem shell, texto por stdin, ambiente sem chaves de API e encerramento da árvore ao receber o resultado, cancelar ou esgotar o prazo.
 - Na conferência da tarefa 01, login dos dois programas classificado como **plano**; as chamadas não retornaram a resposta curta esperada. O resultado posterior está nos itens da tarefa 02. Registro local em `relatorios/fila/01-relatorio.md`.
 - Tarefa 02: servidor em `127.0.0.1:5190`, proteção de Host, Origin e sessão, resposta por NDJSON, cancelamento e rotas de dados. Persistência atômica sem sobrescrever exemplos já copiados.
+- Complemento da 02: cada conversa é um JSON em `dados/conversas/`, criado apenas no primeiro envio válido e atualizado a cada resposta final, antes de confirmar o resultado à tela. Nome com data e início do pedido sem acentos ou caracteres especiais; criação exclusiva com sufixo em colisões, sem sobrescrever outra conversa. Erro ou cancelamento preserva o pedido, sem gravar resposta parcial como final.
+- A lista de conversas usa somente nomes e datas dos arquivos, sem abrir seus JSONs; o conteúdo é carregado apenas ao selecionar uma conversa. Exclusão exige confirmação explícita e apaga só o arquivo indicado; alteração ou exclusão durante a resposta é bloqueada. O diálogo de confirmação na tela pertence à 04, ainda não implementada. Contrato documentado em `docs/CONVERSAS.md`.
 - Contrato de conectores, regras locais, contexto limitado, modelos e esforço configuráveis. A terceira IA simulada aparece em regras, modos e uso apenas por entrar na lista de teste.
 - `npm test`: 33 testes passaram, incluindo texto de 50 mil caracteres, UTF-8 dividido, erros, bloqueio de login, cancelamento da árvore, prazo, contexto, dados, portas e captura local. A captura mede 2.229 caracteres no Claude e 4.105 no Codex, sem chamada externa nem uso de login.
 - Repouso medido com conectores simulados: 45,9 MB de memória e 0 ms de CPU no intervalo de um segundo. Sem temporizador repetido ou dependências.
@@ -21,6 +25,7 @@ Tarefas **01 a 03 concluídas** em 24/12/2026. **Parado após a 03**, aguardando
 - Tarefa 03: tokens `--ix-`, componentes reutilizáveis, documentação e catálogo HTML independente em `docs/catalogo/design-system__integrex-ia.html`. Abre com dois cliques, sem servidor ou recursos externos; temas claro e escuro e cinco modos com conversas fictícias.
 - Validação final: **35 testes passaram**. Catálogo de aproximadamente 78 KB. Navegador conferiu **40 cenários** (dois temas, quatro larguras e cinco modos), texto longo e código largo sem transbordamento, contraste mínimo observado de **4,98:1**, 68 controles por Tab, foco visível e interações. Sem erros de JavaScript ou pedidos externos. 24 prints e resultados detalhados somente em `relatorios/fila/`.
 - A limpeza de uma pasta temporária do primeiro teste visual foi bloqueada pela revisão automática. Ficou fora do projeto, sem login ou dados pessoais. Os navegadores de teste foram encerrados; o diagnóstico passou a aguardar o fechamento antes da limpeza normal.
+- Validação do complemento da 02: **39 testes passaram**, incluindo criação somente no envio, atualização do mesmo arquivo, colisões simultâneas, lista sem ler conteúdo e exclusão confirmada e isolada. Captura local: 2.229 caracteres no Claude e 3.946 no Codex. Sem novas chamadas reais às IAs; confirmação na interface não testada porque a 04 não foi autorizada. Relatório local em `relatorios/fila/02-complemento-relatorio.md`.
 
 ## Decisões registradas
 
@@ -37,6 +42,7 @@ Tarefas **01 a 03 concluídas** em 24/12/2026. **Parado após a 03**, aguardando
 | 24/12/2026 | Claude usa `--system-prompt-file` para a instrução base estática; instruções do agente e pedidos continuam por stdin. `--tools` vazio, `--restricted` e `dontAsk` retiram ferramentas e negam permissões. O prompt vazio da 01 foi substituído após a captura mostrar o envio das instruções padrão. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Codex recebe `service_tier="fast"` apenas no diagnóstico de login e app-server, pois a versão instalada rejeita `default` global. O envio ignora a configuração global e não força prioridade. Nenhuma configuração global foi alterada. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Rotas de envio da 02 executam uma IA; comparação e revisão ficam para a tarefa 04, conforme o limite desta rodada. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Arquivo de conversa usa data de São Paulo, até 40 caracteres normalizados do início do pedido e sufixos `--2`, `--3` em colisões. Sem índice adicional: título resumido da lista vem do nome do arquivo e data vem dos metadados; título completo fica no JSON selecionado. A atualização mantém o nome inicial. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Proposta visual em tons frios discretos, ação azul e seis cores de IA sem relação com marcas; fonte do sistema. HTML do catálogo incorpora os estilos de referência para funcionar sozinho, com teste de consistência. QA usa navegador instalado e perfil temporário, sem bibliotecas. **(decidido sem o Alisson, revisar)** |
 
 ## Quem pode o quê

@@ -58,6 +58,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
   const codigoSessao = randomBytes(32).toString('hex');
   const pedidos = new Map();
+  const conversasAtivas = new Set();
   const leiturasUso = new Set();
   let fechando = false;
   let endereco;
@@ -107,14 +108,19 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
           return json(resposta, 200, { regras });
         }
       }
-      if (rota === '/api/conversas' && metodo === 'GET') return json(resposta, 200, (await dados.listar('conversas')).map(({ id, titulo, atualizadaEm }) => ({ id, titulo, atualizadaEm })));
+      if (rota === '/api/conversas' && metodo === 'GET') return json(resposta, 200, await dados.listar('conversas'));
       if (rota === '/api/agentes' && metodo === 'GET') return json(resposta, 200, await dados.listar('agentes'));
       const recurso = /^\/api\/(conversas|agentes)\/([^/]+)$/.exec(rota);
       if (recurso) {
         const [, tipo, nome] = recurso;
         const id = validarId(decodeURIComponent(nome));
         if (metodo === 'GET') return json(resposta, 200, await dados.ler(tipo, id));
-        if (metodo === 'DELETE') { await dados.excluir(tipo, id); return json(resposta, 200, { excluido: true }); }
+        if (tipo === 'conversas' && ['PUT', 'DELETE'].includes(metodo) && conversasAtivas.has(id)) throw problema(409, 'Essa conversa está recebendo uma resposta. Aguarde ou cancele antes de alterá-la.');
+        if (metodo === 'DELETE') {
+          if (tipo === 'conversas' && (await lerCorpo(pedido)).confirmado !== true) throw problema(400, 'Confirme a exclusão desta conversa antes de continuar.');
+          await dados.excluir(tipo, id);
+          return json(resposta, 200, { excluido: true });
+        }
         if (metodo === 'PUT') {
           const corpo = await lerCorpo(pedido);
           if (tipo === 'agentes') {
@@ -125,7 +131,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
             return json(resposta, 200, agente);
           }
           if (typeof corpo.titulo !== 'string' || corpo.titulo.length > 100) throw problema(400, 'Título inválido. Use até 100 caracteres.');
-          const conversa = { id, titulo: corpo.titulo, atualizadaEm: new Date().toISOString(), mensagens: validarMensagens(corpo.mensagens) };
+          const existente = await dados.ler(tipo, id);
+          const conversa = { ...existente, id, titulo: corpo.titulo, atualizadaEm: new Date().toISOString(), mensagens: validarMensagens(corpo.mensagens) };
           await dados.gravar(tipo, id, conversa);
           return json(resposta, 200, conversa);
         }
@@ -141,7 +148,9 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         if (pedidos.size) throw problema(409, 'Já há um pedido em andamento. Aguarde ou cancele antes de enviar outro.');
         const corpo = await lerCorpo(pedido);
         const configuracoes = await dados.ler('configuracoes');
-        const mensagens = validarMensagens(corpo.mensagens ?? []);
+        const conversaId = corpo.conversaId == null ? null : validarId(corpo.conversaId);
+        let conversa = conversaId ? { ...await dados.ler('conversas', conversaId), id: conversaId } : null;
+        const mensagens = validarMensagens(conversa?.mensagens ?? corpo.mensagens ?? []);
         const contexto = montarContexto({ mensagens, pedido: corpo.pedido, semHistorico: corpo.semHistorico === true, quantidade: configuracoes.historico, limite: configuracoes.limiteContexto });
         const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores);
         const conector = conectores.find(item => item.id === escolha.id);
@@ -154,14 +163,32 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         const id = randomUUID();
         const controlador = new AbortController();
         pedidos.set(id, controlador);
+        if (conversa) conversasAtivas.add(conversa.id);
+        try {
+          if (conversa) {
+            conversa.mensagens.push({ papel: 'usuario', texto: corpo.pedido });
+            conversa.atualizadaEm = new Date().toISOString();
+            await dados.gravar('conversas', conversa.id, conversa);
+          } else conversa = await dados.iniciarConversa(corpo.pedido, mensagens);
+          conversasAtivas.add(conversa.id);
+        } catch (erro) { pedidos.delete(id); if (conversa) conversasAtivas.delete(conversa.id); throw erro; }
         resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
         const escrever = evento => { if (!resposta.destroyed) resposta.write(JSON.stringify(evento) + '\n'); };
         resposta.once('close', () => { if (!resposta.writableEnded) controlador.abort(); });
         try {
-          escrever({ tipo: 'inicio', id, conector: conector.id, nome: conector.nome, motivo: escolha.motivo, contextoCortado: contexto.cortado, chamadas: 1 });
-          for await (const evento of conector.responder({ instrucoes: agente?.instrucoes ?? '', mensagens: contexto.mensagens, modelo: configuracoes.modelos?.[conector.id] ?? undefined, esforco, sinal: controlador.signal })) escrever(evento);
+          escrever({ tipo: 'inicio', id, conversaId: conversa.id, conector: conector.id, nome: conector.nome, motivo: escolha.motivo, contextoCortado: contexto.cortado, chamadas: 1 });
+          for await (const evento of conector.responder({ instrucoes: agente?.instrucoes ?? '', mensagens: contexto.mensagens, modelo: configuracoes.modelos?.[conector.id] ?? undefined, esforco, sinal: controlador.signal })) {
+            if (evento.tipo === 'final') {
+              conversa.mensagens.push({ papel: 'assistente', texto: evento.texto, ia: conector.id, motivo: escolha.motivo, tokens: evento.tokens ?? null });
+              conversa.atualizadaEm = new Date().toISOString();
+              try { await dados.gravar('conversas', conversa.id, conversa); }
+              catch { escrever({ tipo: 'erro', erro: erroPadrao('falha_gravacao') }); return; }
+            }
+            escrever(evento);
+          }
         } finally {
           pedidos.delete(id);
+          conversasAtivas.delete(conversa.id);
           resposta.end();
           void consultarUso(conector).catch(() => {});
         }

@@ -43,6 +43,8 @@ Exemplos que precisam passar no teste:
 - Conversa longa mostra uma sugestão para começar outra.
 - Limite de 5 minutos por chamada, com o tempo de espera visível.
 - Mostra os tokens usados quando o programa informar. Sem informação, mostra "não informado", nunca zero.
+- Cada conversa fica em um JSON em `dados/conversas/`, criado só no envio da primeira mensagem e atualizado a cada resposta final. O nome usa a data e o início do pedido, sem acentos nem caracteres especiais; um nome repetido nunca sobrescreve outro arquivo.
+- A lista lateral usa somente nomes e datas dos arquivos. O conteúdo é carregado apenas ao selecionar uma conversa. Excluir exige confirmação na tela e apaga somente o arquivo daquela conversa.
 
 ## Uso restante dos planos
 

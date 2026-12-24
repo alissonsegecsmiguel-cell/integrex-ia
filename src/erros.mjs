@@ -7,6 +7,7 @@ const mensagens = {
   tempo_esgotado: 'O tempo de espera terminou. Tente um pedido menor ou escolha outra IA.',
   cancelado: 'Pedido cancelado. Você pode enviar outro pedido.',
   resposta_vazia: 'O programa não devolveu texto. Tente novamente ou confira o programa oficial.',
+  falha_gravacao: 'Não foi possível salvar a resposta. Confira o espaço livre e copie o texto antes de fechar a janela.',
   saida_excessiva: 'A resposta passou do limite de tamanho. Peça uma resposta menor.',
   saida_invalida: 'O programa devolveu um formato inesperado. Confira a versão do programa oficial.',
   falha_processo: 'O programa não conseguiu responder. Confira o programa oficial e tente novamente.',

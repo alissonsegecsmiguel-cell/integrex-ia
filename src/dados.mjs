@@ -1,10 +1,17 @@
-import { link, mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { link, mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export function validarId(id) {
   if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) throw new Error('Nome inválido. Use letras minúsculas, números, hífen ou sublinhado.');
   return id;
+}
+
+export function nomeConversa(pedido, instante = new Date()) {
+  const partes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instante);
+  const data = Object.fromEntries(partes.map(parte => [parte.type, parte.value]));
+  const inicio = pedido.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'conversa';
+  return `${data.year}-${data.month}-${data.day}-${inicio}`;
 }
 
 export async function gravarAtomico(caminho, conteudo, exclusivo = false) {
@@ -46,12 +53,37 @@ export async function criarDados(pasta, exemplos, lista) {
   const caminho = (tipo, id) => tipo === 'conversas' || tipo === 'agentes' ? join(pasta, tipo, `${validarId(id)}.${tipo === 'agentes' ? 'md' : 'json'}`) : join(pasta, `${validarId(tipo)}.json`);
   return {
     async ler(tipo, id) { const texto = await readFile(caminho(tipo, id), 'utf8'); return tipo === 'agentes' ? lerAgente(texto, id) : JSON.parse(texto); },
-    async gravar(tipo, id, valor) { await gravarAtomico(caminho(tipo, id), tipo === 'agentes' ? valor : JSON.stringify(valor, null, 2)); },
+    async iniciarConversa(pedido, anteriores = []) {
+      if (typeof pedido !== 'string' || !pedido.trim() || pedido.length > 50_000) throw new Error('Pedido deve ter entre 1 e 50.000 caracteres.');
+      const instante = new Date();
+      const base = nomeConversa(pedido, instante);
+      for (let tentativa = 1; tentativa <= 10_000; tentativa++) {
+        const id = tentativa === 1 ? base : `${base}--${tentativa}`;
+        const conversa = { id, titulo: pedido.trim().slice(0, 100), criadaEm: instante.toISOString(), atualizadaEm: instante.toISOString(), mensagens: [...anteriores, { papel: 'usuario', texto: pedido }] };
+        try { await gravarAtomico(caminho('conversas', id), JSON.stringify(conversa, null, 2), true); return conversa; }
+        catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
+      }
+      throw new Error('Não foi possível escolher um nome livre para a conversa.');
+    },
+    async gravar(tipo, id, valor) {
+      if (tipo === 'conversas') await stat(caminho(tipo, id));
+      await gravarAtomico(caminho(tipo, id), tipo === 'agentes' ? valor : JSON.stringify(valor, null, 2));
+    },
     async excluir(tipo, id) { if (!['conversas', 'agentes'].includes(tipo)) throw new Error('Tipo inválido.'); await rm(caminho(tipo, id)); },
     async listar(tipo) {
       if (!['conversas', 'agentes'].includes(tipo)) throw new Error('Tipo inválido.');
       const extensao = tipo === 'agentes' ? '.md' : '.json';
-      const nomes = (await readdir(join(pasta, tipo))).filter(nome => nome.endsWith(extensao) && /^[a-z0-9][a-z0-9_-]{0,63}\.(json|md)$/.test(nome));
+      const nomes = (await readdir(join(pasta, tipo), { withFileTypes: true })).filter(entrada => entrada.isFile() && entrada.name.endsWith(extensao) && /^[a-z0-9][a-z0-9_-]{0,63}\.(json|md)$/.test(entrada.name)).map(entrada => entrada.name);
+      if (tipo === 'conversas') {
+        const resumos = await Promise.all(nomes.map(async nome => {
+          try {
+            const id = nome.slice(0, -extensao.length);
+            const informacoes = await stat(caminho(tipo, id));
+            return { id, titulo: id.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/--\d+$/, '').replace(/[-_]+/g, ' '), atualizadaEm: informacoes.mtime.toISOString() };
+          } catch (erro) { if (erro.code === 'ENOENT') return null; throw erro; }
+        }));
+        return resumos.filter(Boolean).sort((anterior, atual) => atual.atualizadaEm.localeCompare(anterior.atualizadaEm) || anterior.id.localeCompare(atual.id));
+      }
       return Promise.all(nomes.map(nome => this.ler(tipo, nome.slice(0, -extensao.length))));
     }
   };
