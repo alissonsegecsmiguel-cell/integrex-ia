@@ -8,7 +8,7 @@ export function validarRegras(regras, conectores) {
   return regras.map(({ nome, ia, palavras, peso }) => ({ nome, ia, palavras, peso }));
 }
 
-export function escolherConector(texto, regras, conectores) {
+export function escolherConector(texto, regras, conectores, ultimaIa) {
   if (!conectores.length) throw new Error('Nenhuma IA configurada.');
   const pedido = normalizar(texto);
   const pontos = new Map(conectores.map(conector => [conector.id, 0]));
@@ -24,6 +24,10 @@ export function escolherConector(texto, regras, conectores) {
   }
   const maior = Math.max(...pontos.values());
   const vencedores = conectores.filter(conector => pontos.get(conector.id) === maior);
-  const escolhido = maior === 0 || vencedores.length !== 1 ? conectores[0] : vencedores[0];
-  return { id: escolhido.id, motivo: maior === 0 ? 'Nenhuma regra encontrada; IA padrão.' : vencedores.length > 1 ? 'Empate nas regras; IA padrão.' : `Regras: ${motivos.get(escolhido.id).join(', ')}.`, pontos: pontos.get(escolhido.id) };
+  const anterior = conectores.find(conector => conector.id === ultimaIa);
+  const continuar = maior === 0 || vencedores.length !== 1;
+  if (continuar && ultimaIa && !anterior) throw new Error('IA anterior inválida. Escolha uma IA disponível.');
+  const escolhido = continuar ? anterior ?? conectores[0] : vencedores[0];
+  const motivo = continuar && anterior ? 'continuando a conversa' : maior === 0 ? 'Nenhuma regra encontrada; IA padrão.' : vencedores.length > 1 ? 'Empate nas regras; IA padrão.' : `Regras: ${motivos.get(escolhido.id).join(', ')}.`;
+  return { id: escolhido.id, motivo, pontos: pontos.get(escolhido.id) };
 }

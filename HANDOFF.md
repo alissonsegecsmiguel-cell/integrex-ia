@@ -10,6 +10,8 @@ Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adic
 
 Correção de prioridade da **tarefa 02 concluída** em 24/12/2026: nenhuma chamada do Codex força `service_tier="fast"`. Teste específico protege o `exec`, incluindo modelos e esforços diferentes.
 
+Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou com empate, o Automático mantém a IA da última resposta final; regra vencedora pode trocar levando o contexto recente. Sem mudanças visuais e sem iniciar 02a ou 04.
+
 ## Concluído
 
 - Base Node.js sem dependências. Git na branch `main`, remoto público e autor local com endereço `noreply`.
@@ -29,6 +31,8 @@ Correção de prioridade da **tarefa 02 concluída** em 24/12/2026: nenhuma cham
 - A limpeza de uma pasta temporária do primeiro teste visual foi bloqueada pela revisão automática. Ficou fora do projeto, sem login ou dados pessoais. Os navegadores de teste foram encerrados; o diagnóstico passou a aguardar o fechamento antes da limpeza normal.
 - Validação do complemento da 02: **39 testes passaram**, incluindo criação somente no envio, atualização do mesmo arquivo, colisões simultâneas, lista sem ler conteúdo e exclusão confirmada e isolada. Captura local: 2.229 caracteres no Claude e 3.946 no Codex. Sem novas chamadas reais às IAs; confirmação na interface não testada porque a 04 não foi autorizada. Relatório local em `relatorios/fila/02-complemento-relatorio.md`.
 - Correção de prioridade da 02: o `exec` já estava sem `service_tier`; acrescentado teste que exige sua ausência, preserva `--ignore-user-config` e confere esforço padrão `low`. Removido o ajuste de `login status` e `app-server`: a conferência do login funcionou sem ele, e a consulta de uso retornou dois limites sem deixar processos rastreados. Economia de tokens tem prioridade sobre velocidade. **40 testes passaram**; nenhuma nova geração real foi solicitada. Relatório local em `relatorios/fila/02-prioridade-relatorio.md`.
+- Continuidade do Automático: consulta a última resposta final útil no JSON selecionado; erro, parcial, descarte e etapa de revisão não mudam a referência. Empate ou ausência de regra mantém essa IA e informa exatamente "continuando a conversa". Regra vencedora troca normalmente, enviando o contexto recente com os limites existentes. Conversa nova usa a primeira IA da lista, Claude na configuração atual. A atualização da conversa preserva o identificador de quem respondeu.
+- Validação da continuidade: **44 testes passaram**, incluindo a sequência código → seguimento no ChatGPT → copy no Claude com histórico e outra conversa nova no Claude. Empate, terceira IA, escolha manual, erro, etapas descartadas e pedido sem histórico também cobertos. Sem nova geração real; motivo validado no evento da API e no JSON salvo, não na interface real ainda não autorizada. Relatório local em `relatorios/fila/02-continuidade-relatorio.md`.
 
 ## Decisões registradas
 
@@ -42,6 +46,8 @@ Correção de prioridade da **tarefa 02 concluída** em 24/12/2026: nenhuma cham
 | 24/12/2026 | Uso consultado ao abrir, após a resposta e por botão, sem consulta periódica. |
 | 24/12/2026 | Git comum com repositório já criado, sem precisar do `gh`. |
 | 24/12/2026 | Esforço Econômico como padrão; até seis mensagens e 12.000 caracteres de contexto. |
+| 24/12/2026 | Ajuste solicitado: Automático mantém a IA da última resposta final quando não há regra ou há empate; só uma vencedora clara troca a IA. Sem referência anterior, usa a primeira IA da lista, atualmente Claude. A referência pertence ao JSON da conversa, não ao último pedido global do servidor. |
+| 24/12/2026 | Se a IA anterior tiver sido removida da lista e não houver regra vencedora, pedir escolha explícita em vez de trocar silenciosamente para o padrão. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Claude usa `--system-prompt-file` para a instrução base estática; instruções do agente e pedidos continuam por stdin. `--tools` vazio, `--restricted` e `dontAsk` retiram ferramentas e negam permissões. O prompt vazio da 01 foi substituído após a captura mostrar o envio das instruções padrão. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Decisão inicial, substituída pela correção abaixo: Codex recebia `service_tier="fast"` no diagnóstico de login e app-server por rejeição da configuração global naquele momento. O envio já ignorava a configuração global sem forçar prioridade. Nenhuma configuração global foi alterada. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Correção solicitada: `codex exec` com `--ignore-user-config` nunca força prioridade rápida. Removido o ajuste também do login e app-server, pois ambos funcionaram sem ele nesta verificação. Só reconsiderar no `login status` se comprovadamente indispensável; nunca no `exec`. Configurações globais e arquivos de login não foram abertos nem alterados. |

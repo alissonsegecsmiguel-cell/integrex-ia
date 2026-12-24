@@ -38,7 +38,7 @@ function validarMensagens(mensagens) {
   if (!Array.isArray(mensagens) || mensagens.length > 500) throw problema(400, 'Conversa inválida. Use até 500 mensagens.');
   return mensagens.map(mensagem => {
     if (!mensagem || !['usuario', 'assistente'].includes(mensagem.papel) || typeof mensagem.texto !== 'string' || mensagem.texto.length > 50_000) throw problema(400, 'Mensagem inválida. Confira o texto e tente novamente.');
-    return { papel: mensagem.papel, texto: mensagem.texto, ...(mensagem.final === false ? { final: false } : {}), ...(mensagem.descartada ? { descartada: true } : {}), ...(mensagem.etapa ? { etapa: true } : {}) };
+    return { papel: mensagem.papel, texto: mensagem.texto, ...(mensagem.ia == null ? {} : { ia: validarId(mensagem.ia) }), ...(mensagem.final === false ? { final: false } : {}), ...(mensagem.descartada ? { descartada: true } : {}), ...(mensagem.etapa ? { etapa: true } : {}) };
   });
 }
 
@@ -152,7 +152,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         let conversa = conversaId ? { ...await dados.ler('conversas', conversaId), id: conversaId } : null;
         const mensagens = validarMensagens(conversa?.mensagens ?? corpo.mensagens ?? []);
         const contexto = montarContexto({ mensagens, pedido: corpo.pedido, semHistorico: corpo.semHistorico === true, quantidade: configuracoes.historico, limite: configuracoes.limiteContexto });
-        const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores);
+        const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
+        const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
         const conector = conectores.find(item => item.id === escolha.id);
         if (!conector) throw problema(400, 'IA não encontrada. Escolha uma IA disponível.');
         if (conector.tipo === 'api') throw problema(403, 'Conector pago desligado. Aceite o aviso de custo nas configurações antes de ligar.');

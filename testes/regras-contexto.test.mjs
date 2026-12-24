@@ -20,6 +20,29 @@ test('Regras ignoram acentos e caixa, respeitam expressões inteiras, somam peso
   assert.throws(() => validarRegras([{ nome: 'Falha', ia: '../arquivo', peso: 1, palavras: ['x'] }], conectores));
 });
 
+test('Sem regra ou com empate, continua na última IA, mesmo fora das regras empatadas', () => {
+  const empate = [{ nome: 'Uma', ia: 'claude', peso: 1, palavras: ['ajuste'] }, { nome: 'Outra', ia: 'codex', peso: 1, palavras: ['ajuste'] }];
+  for (const ultimaIa of ['claude', 'codex', 'terceira-ia']) {
+    for (const [pedido, configuradas] of [['agora muda isso', regras], ['ajuste', empate]]) {
+      const escolha = escolherConector(pedido, configuradas, conectores, ultimaIa);
+      assert.equal(escolha.id, ultimaIa);
+      assert.equal(escolha.motivo, 'continuando a conversa');
+    }
+  }
+  assert.equal(escolherConector('quero fazer isso', regras, conectores).id, 'claude');
+  assert.equal(escolherConector('ajuste', empate, conectores).id, 'claude');
+  assert.throws(() => escolherConector('quero fazer isso', regras, conectores, 'ia-removida'), /IA anterior inválida/);
+  assert.throws(() => escolherConector('ajuste', empate, conectores, 'ia-removida'), /IA anterior inválida/);
+});
+
+test('Regra vencedora troca a IA anterior sem depender do nome do conector', () => {
+  assert.equal(escolherConector('escreva a copy da página', regras, conectores, 'codex').id, 'claude');
+  assert.equal(escolherConector('escreva a copy da página', regras, conectores, 'ia-removida').id, 'claude');
+  assert.equal(escolherConector('crie um código', regras, conectores, 'claude').id, 'codex');
+  const terceira = [{ nome: 'Exemplo', ia: 'terceira-ia', palavras: ['teste'], peso: 1 }];
+  assert.equal(escolherConector('teste', terceira, conectores, 'codex').id, 'terceira-ia');
+});
+
 test('Contexto guarda só mensagens finais úteis; corta por mensagem inteira, sem cortar o pedido', () => {
   const mensagens = [
     { papel: 'usuario', texto: 'antiga' }, { papel: 'assistente', texto: 'descartada', descartada: true },

@@ -20,7 +20,9 @@ A tela mostra o número de chamadas antes do envio e, depois, quem respondeu e p
 
 - Ficam em `dados/regras.json`. O arquivo é criado na primeira abertura a partir de `exemplos/regras.json`.
 - A comparação ignora acentos e maiúsculas e só vale para palavra ou expressão inteira.
-- Cada regra tem nome, IA, palavras e peso. Vence a maior soma. Empate ou nenhuma regra: Claude.
+- Cada regra tem nome, IA, palavras e peso. Vence a maior soma. Uma vencedora clara pode trocar a IA; a nova IA recebe o contexto recente, com os mesmos limites da conversa.
+- Empate ou nenhuma regra: mantém a IA que entregou a última resposta final da conversa. O motivo mostrado é "continuando a conversa". Erro, resposta parcial, resposta descartada e etapa de revisão não mudam essa referência.
+- Em conversa nova, sem uma IA anterior, o padrão é Claude. A escolha é local, sem chamar uma IA para decidir.
 
 Exemplos que precisam passar no teste:
 
@@ -34,7 +36,9 @@ Exemplos que precisam passar no teste:
 | Deu erro no npm install | ChatGPT |
 | Crie uma função em JavaScript | ChatGPT |
 | Por que o commit falhou? | ChatGPT |
-| Qual é a capital da Austrália? | Claude (sem regra) |
+| Qual é a capital da Austrália? | Claude (conversa nova, sem regra) |
+
+Sequência obrigatória na mesma conversa: pedido de código vai para ChatGPT; "agora muda isso" continua no ChatGPT, com motivo "continuando a conversa"; "escreva a copy da página" troca para Claude levando o contexto recente. Em outra conversa nova, "quero fazer isso" vai para Claude. Escolher uma IA manualmente continua respeitando essa escolha.
 
 ## Conversa
 

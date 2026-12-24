@@ -59,6 +59,81 @@ test('Terceira IA acrescentada só à lista aparece em regras, modos, uso e resp
   assert.equal(eventos.at(-1).tipo, 'final');
 });
 
+test('Automático mantém ChatGPT no seguimento, troca para Claude por regra e não herda IA em conversa nova', async contexto => {
+  const recebidas = [];
+  const conectores = ['claude', 'codex'].map(id => {
+    const conector = criarSimulado({ id, texto: `Resposta fictícia de ${id}.` });
+    const responder = conector.responder;
+    conector.responder = opcoes => { recebidas.push({ id, mensagens: opcoes.mensagens }); return responder(opcoes); };
+    return conector;
+  });
+  const sistema = await preparar(contexto, conectores);
+  const enviar = async corpo => {
+    const resposta = await fetch(`${sistema.endereco}/api/enviar`, { method: 'POST', headers: sistema.cabecalhos, body: JSON.stringify(corpo) });
+    assert.equal(resposta.status, 200);
+    const eventos = (await resposta.text()).trim().split('\n').map(linha => JSON.parse(linha));
+    assert.equal(eventos.at(-1).tipo, 'final');
+    return eventos[0];
+  };
+  const primeira = await enviar({ pedido: 'Crie um código em JavaScript' });
+  assert.equal(primeira.conector, 'codex');
+  const caminho = join(sistema.pasta, 'conversas', `${primeira.conversaId}.json`);
+  const salva = JSON.parse(await readFile(caminho, 'utf8'));
+  const atualizar = await fetch(`${sistema.endereco}/api/conversas/${primeira.conversaId}`, { method: 'PUT', headers: sistema.cabecalhos, body: JSON.stringify({ titulo: salva.titulo, mensagens: salva.mensagens }) });
+  assert.equal(atualizar.status, 200);
+  const segunda = await enviar({ conversaId: primeira.conversaId, pedido: 'agora muda isso' });
+  assert.equal(segunda.conector, 'codex');
+  assert.equal(segunda.motivo, 'continuando a conversa');
+  assert.deepEqual(recebidas[1].mensagens, [
+    { papel: 'usuario', texto: 'Crie um código em JavaScript' },
+    { papel: 'assistente', texto: 'Resposta fictícia de codex.' },
+    { papel: 'usuario', texto: 'agora muda isso' }
+  ]);
+  const terceira = await enviar({ conversaId: primeira.conversaId, pedido: 'escreva a copy da página' });
+  assert.equal(terceira.conector, 'claude');
+  assert.match(terceira.motivo, /^Regras:/);
+  assert.equal(recebidas[2].mensagens.length, 5);
+  assert.deepEqual(recebidas[2].mensagens.slice(0, 3), recebidas[1].mensagens);
+  assert.equal(recebidas[2].mensagens.at(-1).texto, 'escreva a copy da página');
+  const atualizada = JSON.parse(await readFile(caminho, 'utf8'));
+  assert.deepEqual(atualizada.mensagens.filter(mensagem => mensagem.papel === 'assistente').map(mensagem => mensagem.ia), ['codex', 'codex', 'claude']);
+  assert.equal(atualizada.mensagens[3].motivo, 'continuando a conversa');
+  const nova = await enviar({ pedido: 'quero fazer isso' });
+  assert.equal(nova.conector, 'claude');
+  assert.notEqual(nova.conversaId, primeira.conversaId);
+  assert.deepEqual(recebidas[3].mensagens, [{ papel: 'usuario', texto: 'quero fazer isso' }]);
+});
+
+test('Empate e pedido sem histórico preservam a última resposta final, não uma IA com erro ou etapa descartada', async contexto => {
+  const sistema = await preparar(contexto, [criarSimulado({ id: 'claude', erro: 'resposta_vazia' }), criarSimulado({ id: 'codex' }), criarSimulado()]);
+  const enviar = async corpo => {
+    const resposta = await fetch(`${sistema.endereco}/api/enviar`, { method: 'POST', headers: sistema.cabecalhos, body: JSON.stringify(corpo) });
+    assert.equal(resposta.status, 200);
+    return (await resposta.text()).trim().split('\n').map(linha => JSON.parse(linha));
+  };
+  const primeira = await enviar({ pedido: 'Início fictício', conector: 'terceira-ia' });
+  const conversaId = primeira[0].conversaId;
+  const regras = [{ nome: 'Uma', ia: 'claude', peso: 1, palavras: ['ajuste'] }, { nome: 'Outra', ia: 'codex', peso: 1, palavras: ['ajuste'] }];
+  assert.equal((await fetch(`${sistema.endereco}/api/regras`, { method: 'PUT', headers: sistema.cabecalhos, body: JSON.stringify({ regras }) })).status, 200);
+  const empate = await enviar({ conversaId, pedido: 'ajuste' });
+  assert.equal(empate[0].conector, 'terceira-ia');
+  assert.equal(empate[0].motivo, 'continuando a conversa');
+  const falha = await enviar({ conversaId, pedido: 'Tentativa fictícia', conector: 'claude' });
+  assert.equal(falha.at(-1).tipo, 'erro');
+  const caminho = join(sistema.pasta, 'conversas', `${conversaId}.json`);
+  const salva = JSON.parse(await readFile(caminho, 'utf8'));
+  salva.mensagens.push(
+    { papel: 'assistente', ia: 'codex', texto: 'Parcial fictícia', final: false },
+    { papel: 'assistente', ia: 'codex', texto: 'Descartada fictícia', descartada: true },
+    { papel: 'assistente', ia: 'codex', texto: 'Etapa fictícia', etapa: true }
+  );
+  assert.equal((await fetch(`${sistema.endereco}/api/conversas/${conversaId}`, { method: 'PUT', headers: sistema.cabecalhos, body: JSON.stringify({ titulo: salva.titulo, mensagens: salva.mensagens }) })).status, 200);
+  const seguinte = await enviar({ conversaId, pedido: 'agora muda isso', semHistorico: true });
+  assert.equal(seguinte[0].conector, 'terceira-ia');
+  assert.equal(seguinte[0].motivo, 'continuando a conversa');
+  assert.equal(seguinte.at(-1).tipo, 'final');
+});
+
 test('Conversa, agente e configuração persistem; nome malicioso e envio grande são recusados', async contexto => {
   const sistema = await preparar(contexto);
   const mensagem = 'ação "aspas" & 100%\n'.padEnd(50_000, 'á');
