@@ -356,6 +356,7 @@ async function configuracoes(origem) {
     tema(estado.configuracoes.tema); caixa.close(); avisar('Configurações salvas.');
   }));
   corpo.append(textoBotao('Pastas liberadas para arquivos', alvo => arquivosTela.configurarPastas(alvo)));
+  corpo.append(textoBotao('Outras IAs', alvo => import('./ias.mjs').then(modulo => modulo.abrirIas({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
   corpo.append(nodo('h3', '', 'Situação das IAs'));
   for (const item of estado.situacoes) corpo.append(nodo('p', '', item.nome + ': ' + (item.situacao.pronta ? 'pronta' : item.situacao.erro?.mensagem ?? 'Confira o programa oficial.')));
   corpo.append(textoBotao('Conferir situação', async () => { await situacaoIas(); caixa.close(); return configuracoes(origem); }));

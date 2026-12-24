@@ -14,6 +14,7 @@ import { criarRotasDev } from './dev/rotas.mjs';
 import { criarRotasArquivos, formatoCriar } from './arquivos/rotas.mjs';
 import { criarPrevias } from './visualizar/previa.mjs';
 import { criarEmail } from './email/servico.mjs';
+import { criarIasExtras } from './conectores/ias-extras.mjs';
 import { lerXlsx } from './visualizar/xlsx.mjs';
 import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
@@ -69,7 +70,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const processo = spawn('explorer.exe', [pasta], { shell: false, windowsHide: true, env: ambienteSeguro(), stdio: 'ignore' });
   processo.once('error', rejeitar);
   processo.once('spawn', concluir);
-}), opcoesArquivos = {}, opcoesEmail = {}, encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
+}), opcoesArquivos = {}, opcoesEmail = {}, buscarIa = fetch, encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
   // Conferência da página do projeto no Edge sem janela, em quatro larguras, sem acesso à internet.
   const pasta = join(pastaDados, 'dev-prints', String(nome).replace(/[^a-z0-9-]/gi, '-').slice(0, 60), new Date().toISOString().replace(/[:.]/g, '-'));
   await mkdir(pasta, { recursive: true });
@@ -84,6 +85,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
 } } = {}) {
   if (!conectores.length || new Set(conectores.map(conector => conector.id)).size !== conectores.length) throw new Error('A lista de IAs está vazia ou contém identificadores repetidos.');
   for (const conector of conectores) validarId(conector.id);
+  // Lista própria deste servidor: as IAs extras ligadas entram nela, sem mexer na lista padrão.
+  conectores = [...conectores];
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
   const codigoSessao = randomBytes(32).toString('hex');
   const pedidos = new Map();
@@ -156,6 +159,9 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       if (rota.startsWith('/api/dev') && await rotaDev({ rota, metodo, pedido, resposta })) return;
       if (rota.startsWith('/api/arquivos/') && await rotaArquivos({ rota, metodo, pedido, resposta })) return;
       // Agente de E-mail: só leitura da caixa do agente; nada aqui envia, apaga, move ou marca mensagem.
+      if (rota === '/api/ias' && metodo === 'GET') return json(resposta, 200, await iasExtras.listar());
+      const acaoIa = /^\/api\/ias\/(ligar|desligar|testar)$/.exec(rota);
+      if (acaoIa && metodo === 'POST') return json(resposta, 200, await iasExtras[acaoIa[1]](await lerCorpo(pedido)));
       if (rota === '/api/email' && metodo === 'GET') return json(resposta, 200, await email.estado());
       if (rota.startsWith('/api/email/') && metodo === 'POST') {
         const corpo = await lerCorpo(pedido);
@@ -341,6 +347,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/arquivos.mjs', ['arquivos.mjs', 'text/javascript']],
         ['/painel.mjs', ['painel.mjs', 'text/javascript']],
         ['/email.mjs', ['email.mjs', 'text/javascript']],
+        ['/ias.mjs', ['ias.mjs', 'text/javascript']],
 
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
@@ -390,6 +397,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     return { texto: final, tokens };
   }
   email = criarEmail({ pastaDados, responderIa: responderEmail, ...opcoesEmail });
+  const iasExtras = criarIasExtras({ pastaDados, conectores, buscar: buscarIa, problema, ocupado: () => pedidos.size > 0 });
+  await iasExtras.carregar();
   rotaArquivos = criarRotasArquivos({ dados, conectores, problema, lerCorpo, json, abrirPasta, responderIa, previas, ...opcoesArquivos });
   servidor.requestTimeout = 310_000;
   servidor.headersTimeout = 10_000;

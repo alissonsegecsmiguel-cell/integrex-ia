@@ -1,0 +1,17 @@
+[
+  {
+    "id": "modelo-local",
+    "nome": "Modelo local",
+    "endereco": "http://127.0.0.1:11434/v1",
+    "modelo": "llama3.2",
+    "ligado": false
+  },
+  {
+    "id": "servico-pago",
+    "nome": "Serviço pago",
+    "endereco": "https://api.exemplo.com/v1",
+    "modelo": "nome-do-modelo",
+    "variavelChave": "INTEGREX_CHAVE_SERVICO",
+    "ligado": false
+  }
+]

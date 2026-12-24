@@ -37,3 +37,23 @@ Falhas de modelo indisponível no plano e programa desatualizado têm mensagens 
 Uso do Codex segue a inicialização e a leitura `account/rateLimits/read` descritas na [documentação oficial do app-server](https://developers.openai.com/codex/app-server/). Toda leitura é descartada após o prazo e o processo é encerrado. No Claude, `/usage` sem limites estruturados resulta em “não informado”.
 
 Uso do Claude (tarefa 04a): `claude -p --input-format stream-json --output-format stream-json` com as mesmas proteções dos pedidos e sem ferramentas. Pelo stdin vão só `initialize` e `get_usage` com `skip_behaviors: true`, sem nenhuma mensagem de usuário; o processo é encerrado ao receber a resposta. `rate_limits.five_hour` e `.seven_day` trazem `utilization` de 0 a 100 (usado) e `resets_at` ISO ou nulo; `rate_limits_available: false` ou valores nulos viram "não informado". O `rate_limit_event` das respostas traz um limite por vez (`rateLimitType`, `utilization` de 0 a 1, `resetsAt` em segundos), conferido no Claude Code 2.1.296. A consulta é experimental e pode mudar com novas versões.
+
+## Acrescentar uma IA pelo arquivo (tarefa 06)
+
+Serve para qualquer serviço ou programa local que aceite o formato da API da OpenAI (`/chat/completions`).
+
+1. Abra `dados/ias.json` (criado na primeira abertura a partir de `exemplos/ias.json`).
+2. Acrescente um item com `id` (minúsculo, com hífen), `nome`, `endereco` (terminando em `/v1` ou equivalente), `modelo` e `"ligado": false`.
+3. **Modelo no computador** (por exemplo, Ollama): use `http://127.0.0.1:PORTA/v1` e não informe chave. Não cobra nada.
+4. **Serviço pago:** o endereço precisa ser `https`. Crie no Windows uma variável de ambiente do usuário com a chave (Configurações → Sistema → Sobre → Configurações avançadas do sistema → Variáveis de Ambiente → Nova) e escreva só o **nome** dela em `variavelChave` (por exemplo, `INTEGREX_CHAVE_SERVICO`). A chave nunca vai para o arquivo.
+5. Abra o INTEGREX.IA → Configurações → **Outras IAs**. Clique em **Testar** (a IA local responde à lista de modelos; a paga só tem a configuração conferida, sem chamada) e em **Ligar**. Serviço pago pede para aceitar o custo e um teto de pedidos por dia, contado no próprio computador.
+6. Ligada, a IA entra na mesma lista de conectores: aparece nos modos, em Comparar, na revisão e nas regras, sem código novo. O sistema nunca segue redirecionamento com a chave.
+
+## Criar um conector de programa
+
+Para uma IA que roda por um programa de linha de comando (como o Claude Code e o Codex):
+
+1. Crie `src/conectores/nome.mjs` exportando uma função que devolve um objeto com o contrato da tabela acima: `id`, `nome`, `tipo`, `cobranca`, `situacao()`, `responder()` (gerador com eventos `texto`, `final` e `erro`), `uso()` e `usoAtual()`.
+2. Rode o programa com `executar()` de `src/processos.mjs`: sem shell, texto por stdin, ambiente de `ambienteSeguro()`, prazo e cancelamento; nunca opções de pular permissão.
+3. Acrescente o conector em `src/conectores/lista.mjs`. Nenhuma outra parte do sistema precisa mudar.
+4. Escreva os testes com um programa simulado (veja `testes/processos.test.mjs`) e meça o pedido vazio com `npm run medir`: precisa ficar abaixo de 6.000 caracteres.

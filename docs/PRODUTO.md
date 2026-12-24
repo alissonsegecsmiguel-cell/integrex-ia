@@ -87,7 +87,7 @@ Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentad
 
 ## Outras IAs e agentes de fora
 
-- **IAs (tarefa 06):** qualquer serviço com API no formato da OpenAI e modelos instalados no computador, por um arquivo de configuração. Claude e ChatGPT continuam pelo plano.
+- **IAs (tarefa 06):** serviços e modelos locais no formato da API da OpenAI entram por `dados/ias.json` (exemplo em `exemplos/ias.json`) e pela tela Configurações → Outras IAs, com ligar, desligar e testar. Chave só em variável de ambiente do Windows (o arquivo guarda o nome); endereço de fora só com `https`, sem seguir redirecionamento com a chave; IA paga nasce desligada e ligar exige aceitar o custo e um teto de pedidos por dia. Ligada, funciona em todos os modos. Com tudo desligado, nada muda em memória nem no texto enviado. Claude e ChatGPT continuam pelo plano.
 - **Agentes de fora (tarefa 07):** outro programa deste computador pode mandar um pedido para o INTEGREX.IA e receber a resposta. Nasce desligado, com senha própria e limite diário.
 
 ## Abrir e fechar

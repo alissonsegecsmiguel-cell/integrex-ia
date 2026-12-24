@@ -51,7 +51,7 @@ export function lerAgente(texto, id) {
 export async function criarDados(pasta, exemplos, lista) {
   await mkdir(join(pasta, 'conversas'), { recursive: true });
   await mkdir(join(pasta, 'agentes'), { recursive: true });
-  for (const [origem, destino] of [['regras.json', 'regras.json'], ['agentes/copywriter.md', 'agentes/copywriter.md']]) {
+  for (const [origem, destino] of [['regras.json', 'regras.json'], ['agentes/copywriter.md', 'agentes/copywriter.md'], ['ias.json', 'ias.json']]) {
     try { await gravarAtomico(join(pasta, destino), await readFile(join(exemplos, origem), 'utf8'), true); }
     catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   }
