@@ -90,6 +90,14 @@ Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentad
 - **IAs (tarefa 06):** qualquer serviço com API no formato da OpenAI e modelos instalados no computador, por um arquivo de configuração. Claude e ChatGPT continuam pelo plano.
 - **Agentes de fora (tarefa 07):** outro programa deste computador pode mandar um pedido para o INTEGREX.IA e receber a resposta. Nasce desligado, com senha própria e limite diário.
 
+## Abrir e fechar
+
+- Ícone **INTEGREX.IA** na área de trabalho e Win + R com `integrex` ou `ia`, criados pelo `CRIAR-ATALHO.bat` só para o usuário atual, sem administrador. `REMOVER-ATALHO.bat` desfaz só o que ele criou. `ABRIR-INTEGREX.bat` faz o mesmo que o ícone.
+- Abre numa janela própria do Edge (`--app`); sem Edge, no navegador padrão. Sem terminal na tela.
+- Se já estiver aberto, traz a janela e nunca inicia um segundo servidor.
+- Fechou a janela, o servidor encerra 2 minutos depois, nunca durante uma resposta. O sinal é a conexão aberta pela página, não o processo do navegador.
+- Se a conexão cair (computador que dormiu, sistema fechado), a página tenta de novo ao voltar à janela; se não der, explica como reabrir.
+
 ## Agentes
 
 Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.

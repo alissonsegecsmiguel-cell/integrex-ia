@@ -77,6 +77,14 @@ await comPastaVazia(async pastaDados => {
           resultado.cenarios++;
         }
       }
+      // Sistema fechado com a janela aberta: a página explica como reabrir.
+      await browser.tema('claro'); await browser.tamanho(1440, 1000);
+      await browser.abrir(sistema.endereco + '/');
+      await browser.avaliar(esperarAbertura);
+      await sistema.fechar();
+      const queda = await browser.avaliar("new Promise(concluir => { const inicio = Date.now(); (function ver() { const erro = document.getElementById('erro'); if (!erro.hidden || Date.now() - inicio > 5000) return concluir(erro.hidden ? '' : erro.textContent); setTimeout(ver, 100); })(); })");
+      assert.match(queda, /Abra de novo pelo ícone INTEGREX\.IA.*Win \+ R, digitando ia/);
+      await browser.capturar(join(pasta, 'sistema-fechado-claro.png')); resultado.prints++;
       // Catálogo: amostras dos níveis, dica e painel, nos dois temas.
       await browser.tamanho(1440, 1000);
       for (const tema of ['claro', 'escuro']) {

@@ -63,7 +63,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const processo = spawn('explorer.exe', [pasta], { shell: false, windowsHide: true, env: ambienteSeguro(), stdio: 'ignore' });
   processo.once('error', rejeitar);
   processo.once('spawn', concluir);
-}) } = {}) {
+}), encerrarSemJanela = null, aoEncerrar = null } = {}) {
   if (!conectores.length || new Set(conectores.map(conector => conector.id)).size !== conectores.length) throw new Error('A lista de IAs está vazia ou contém identificadores repetidos.');
   for (const conector of conectores) validarId(conector.id);
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
@@ -79,6 +79,21 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     try { return await acao(); } finally { alterando = false; }
   }
   let endereco;
+  // Janelas abertas: cada página mantém uma conexão de presença. Sem nenhuma, um único temporizador encerra o servidor.
+  const janelas = new Set();
+  let temporizadorSaida = null;
+  function agendarSaida() {
+    if (!encerrarSemJanela || fechando) return;
+    clearTimeout(temporizadorSaida);
+    temporizadorSaida = null;
+    if (janelas.size) return;
+    temporizadorSaida = setTimeout(() => {
+      temporizadorSaida = null;
+      // Nunca durante uma resposta: o fim do pedido agenda de novo.
+      if (!janelas.size && !pedidos.size && !fechando) void aoEncerrar?.();
+    }, encerrarSemJanela);
+    temporizadorSaida.unref?.();
+  }
   function consultarUso(conector) {
     if (fechando || conector.tipo === 'api') return Promise.resolve(conector.usoAtual());
     const leitura = Promise.resolve().then(() => conector.uso()).catch(() => conector.usoAtual());
@@ -102,9 +117,17 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       const metodo = pedido.method;
       const modifica = !['GET', 'HEAD'].includes(metodo);
       if (modifica && (pedido.headers.origin !== endereco || !compararCodigo(pedido.headers['x-ix-sessao'], codigoSessao))) throw problema(403, 'Código de sessão inválido. Reabra a janela do sistema.');
-      if (rota === '/api/identidade' && metodo === 'GET') return json(resposta, 200, { aplicativo: 'integrex-ia', versao: 1 });
+      if (rota === '/api/identidade' && metodo === 'GET') return json(resposta, 200, { aplicativo: 'integrex-ia', versao: 1, janelas: janelas.size });
       if (rota === '/api/sessao' && metodo === 'GET') return json(resposta, 200, { codigo: codigoSessao, aplicativo: 'integrex-ia' });
       if (rota.startsWith('/api/') && !compararCodigo(pedido.headers['x-ix-sessao'], codigoSessao)) throw problema(403, 'Código de sessão inválido. Reabra a janela do sistema.');
+      if (rota === '/api/presenca' && metodo === 'GET') {
+        resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
+        resposta.write(JSON.stringify({ tipo: 'conectado' }) + '\n');
+        janelas.add(resposta);
+        agendarSaida();
+        resposta.once('close', () => { janelas.delete(resposta); agendarSaida(); });
+        return;
+      }
       if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca }) => ({ id, nome, tipo, cobranca })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
       if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
       if (rota === '/api/uso' && metodo === 'GET') return json(resposta, 200, conectores.map(conector => ({ id: conector.id, nome: conector.nome, ...conector.usoAtual() })));
@@ -247,6 +270,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
             pedidos.delete(id);
             if (conversa) conversasAtivas.delete(conversa.id);
             resposta.end();
+            agendarSaida();
             for (const conector of plano.participantes) void consultarUso(conector).catch(() => {});
           }
         });
@@ -260,12 +284,13 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/uso-texto.mjs', ['uso-texto.mjs', 'text/javascript']],
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
-        ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']]
+        ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']],
+        ['/favicon.ico', ['integrex.ico', 'image/x-icon']]
       ]);
       if (metodo === 'GET' && arquivos.has(rota)) {
         const [arquivo, tipo] = arquivos.get(rota);
         const texto = await readFile(join(raiz, 'publico', arquivo));
-        resposta.writeHead(200, { 'content-type': tipo + '; charset=utf-8' });
+        resposta.writeHead(200, { 'content-type': tipo === 'image/x-icon' ? tipo : tipo + '; charset=utf-8' });
         return resposta.end(texto);
       }
       throw problema(404, 'Esse endereço não existe. Volte para a janela inicial.');
@@ -281,10 +306,12 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   await new Promise((concluir, rejeitar) => { servidor.once('error', rejeitar); servidor.listen(porta, '127.0.0.1', concluir); });
   endereco = `http://127.0.0.1:${servidor.address().port}`;
   for (const conector of conectores) void consultarUso(conector).catch(() => {});
+  agendarSaida();
   return {
     servidor, endereco,
     async fechar() {
       fechando = true;
+      clearTimeout(temporizadorSaida);
       for (const controlador of pedidos.values()) controlador.abort();
       await encerrarProcessos();
       await Promise.allSettled([...leiturasUso]);
@@ -309,7 +336,10 @@ export async function sistemaExistente(porta = 5190) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const sistema = await criarServidor();
+    // --janela: aberto pelo ícone; encerra sozinho 2 minutos depois de a última janela fechar.
+    const janela = process.argv.includes('--janela');
+    let sistema;
+    sistema = await criarServidor(janela ? { encerrarSemJanela: 120_000, aoEncerrar: async () => { await sistema.fechar(); process.exit(0); } } : {});
     console.log(`INTEGREX.IA disponível em ${sistema.endereco}`);
     for (const sinal of ['SIGINT', 'SIGTERM']) process.once(sinal, async () => { await sistema.fechar(); process.exit(0); });
   } catch (erro) {

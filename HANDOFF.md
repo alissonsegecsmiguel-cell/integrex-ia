@@ -4,7 +4,7 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 ## Em andamento
 
-Tarefas **01 a 04, 02a, 03a e 04a concluídas** em 24/12/2026. Rodada autorizada pelo Alisson: seguir para a **05** sem perguntar e parar depois dela. Pendente da 04: teste real do ChatGPT, bloqueado pelo limite de algumas horas do plano esgotado no momento do teste.
+Tarefas **01 a 05, 02a, 03a e 04a concluídas** em 24/12/2026. **Parado após a 05**, como pedido na rodada autorizada. As tarefas 06 em diante só com aviso do Alisson. Pendente: teste real do ChatGPT na tela (limite de 5 horas do plano esgotado até as 14:37 durante toda a rodada).
 
 **Aprovação registrada:** em 24/12/2026, o Alisson aprovou expressamente a composição de `referencias/visual-2026-12-24/prototipo-minimalista.html`. A 03a usa essa referência de organização, espaços e leveza, reconstruída com o design system. Essa aprovação é do protótipo; a composição do catálogo reconstruído também foi aprovada expressamente em 24/12/2026, no pedido de execução da 04.
 
@@ -58,6 +58,13 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - Corrigido o cache de uso, que devolvia vazio para leituras simultâneas.
 - Validação da 04a: **91 testes passaram** (dois limites, um só, nulos, indisponível, formato inesperado, demora, evento parcial, níveis em 20/19/10/9/0%, mesma entrada nas duas IAs com textos iguais, virada do dia, troca da janela apertada). `npm run verificar:uso` (novo): 16 cenários com três IAs simuladas, dica dentro da tela, contraste mínimo **5,44:1**, sem erros ou pedidos externos; 16 prints em `relatorios/fila/prints/04a/`. Tela (`verificar:app`) e catálogo continuam aprovados.
 - Uma consulta real do uso do Claude: **2,4 s**, as duas janelas informadas, sem resposta gerada e sem processo restante. Valores apenas no relatório local. Comparação visual com o `/usage` aberto no Claude Code: não feita pelo executor (comando interativo); fica para o Alisson conferir.
+- Tarefa 05: `ABRIR-INTEGREX.bat` e `scripts/abrir.mjs` abrem o sistema numa janela própria do Edge (`--app`), ou no navegador padrão sem Edge. Se o servidor já estiver aberto, não inicia outro: traz a janela pelo título ou abre uma nova. Erro (porta ocupada por outro programa, servidor sem resposta) aparece numa janela simples com o que fazer.
+- `CRIAR-ATALHO.bat` (`scripts/atalho.mjs`) cria o ícone "INTEGREX.IA" na área de trabalho, com imagem própria (`publico/integrex.ico`, gerada por `scripts/gerar-icone.mjs`), e registra `integrex` e `ia` no Win + R em `App Paths` do HKCU, só para o usuário atual, sem administrador, sem VBScript e sem mudar a política do PowerShell. Confere antes se o nome já existe e nunca sobrescreve o que não é do projeto. `REMOVER-ATALHO.bat` desfaz só o que aponta para esta pasta. Funcionou com a área de trabalho numa pasta acentuada do OneDrive.
+- Servidor aberto pelo ícone (`--janela`) encerra 2 minutos depois de a última janela fechar, nunca durante uma resposta. O sinal é a conexão de presença aberta pela página (`/api/presenca`), com um único temporizador. Sem janela nenhuma depois de abrir, também encerra em 2 minutos. `npm start` continua sem fechar sozinho. A página reconecta ao voltar (foco, rede, aba visível) ou explica como reabrir.
+- Medições reais (24/12/2026, sistema aberto pelo Win + R): servidor em repouso **46,4 MB** e **0 ms** de CPU em 10 s parado; pico do servidor durante um pedido ao Claude **52 MB**, processo do Claude Code **276,4 MB** (programa externo, encerrado ao fim). Página conectada **2,8 s** depois do comando (3,3 s na primeira abertura, com o Edge frio); servidor pronto em 0,4 s. Janela: Edge com 11 processos e **665,7 MB** no total, quase tudo a base do próprio navegador. Página inicial com cerca de 64 KB. Pedido ao ChatGPT não medido (limite do plano).
+- Prova final: com o sistema fechado, o comando do Win + R (`integrex`) abriu a janela, a página carregou, as duas IAs apareceram prontas e o Claude respondeu "ok" em 3,1 s (conversa de teste apagada em seguida). Abrir de novo com `ia` e com `integrex` não criou outro servidor. Depois de fechar a janela, o servidor encerrou sozinho em cerca de 2 minutos, sem processos restantes. Print da janela em `relatorios/fila/prints/05/`.
+- Revisão final: tabela "Item | Feito? | Prova" do `docs/PRODUTO.md` em `relatorios/fila/05-revisao-produto.md`. Busca no histórico inteiro do Git: só o endereço `noreply` do GitHub como autor e e-mails fictícios de teste; nenhum caminho de usuário real, telefone, chave ou arquivo de `dados/`, `relatorios/` ou `referencias/`.
+- Validação da 05: **95 testes passaram** (4 novos de presença e fechamento). `verificar:app`, `verificar:uso` (agora com a mensagem de sistema fechado) e `verificar:catalogo` aprovados.
 
 ## Decisões registradas
 
@@ -86,6 +93,9 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 | 24/12/2026 | Na 04, conversas e uso ficam no diálogo do trilho (lateral sobreposta), como no protótipo aprovado, em vez de uma coluna fixa. Tempo limite configurável até 300 s, o teto de 5 minutos do produto. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Processos filhos removem as variáveis de sessão do Claude Code (`CLAUDECODE`, `CLAUDE_CODE_SESSION_*` e parecidas), mantendo ajustes do usuário como `CLAUDE_CODE_GIT_BASH_PATH`. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Na 04a, só as janelas `five_hour` e `seven_day` do Claude entram na leitura; as semanais por modelo ficam de fora para manter as mesmas colunas em todas as IAs. Dica: "(perto do fim)" abaixo de 10% e "(esgotado)" em 0%. Janela vencida some do cálculo do anel em vez de bloquear a outra. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Ícone sem terminal: o atalho chama `powershell.exe -WindowStyle Hidden -Command` com o Node e o `abrir.mjs`, atalho minimizado. Sem VBScript, sem arquivo `.ps1` e sem mudar a política de execução. Pode piscar minimizado na barra por menos de 1 s. O atalho é criado pelo objeto COM `WScript.Shell` do Windows (não é VBScript), com roteiro fixo em `-EncodedCommand`, porque `-Command -` ignora blocos de várias linhas. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Win + R: `App Paths` de `integrex.exe` e `ia.exe` apontam para um atalho na pasta `integrex-ia` dentro de `%LOCALAPPDATA%`, com o valor `IntegrexIA` marcando o dono. Trazer a janela usa `AppActivate` pelo título "INTEGREX.IA". **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Fechamento automático só quando aberto pelo ícone (`--janela`); também encerra se nenhuma janela conectar em 2 minutos. Ao abrir, a página mostra o uso já lido e espera a primeira leitura do servidor. **(decidido sem o Alisson, revisar)** |
 
 ## Quem pode o quê
 
@@ -102,9 +112,20 @@ Não há login no sistema local. As IAs só respondem, sem criar, alterar ou apa
 
 ## Pendências
 
+- Teste real do ChatGPT na tela: ChatGPT sozinho, Os dois e Um faz, o outro revisa (não testado na rodada: limite de 5 horas esgotado até as 14:37).
 - Conferir se o anel do Claude bate com o `/usage` aberto no Claude Code (diferença só de arredondamento).
 - Repetir o teste real do ChatGPT na tela (uma pergunta no modo ChatGPT, uma em Os dois e uma revisão) quando o limite do plano renovar.
 - Confirmar a divisão entre as IAs e decisões marcadas para revisão.
+
+## Roteiro de teste do Alisson
+
+1. Abra com Win + R, digitando `ia`, e pergunte algo sobre copy. Veja se foi para o Claude.
+2. Peça uma correção de código. Veja se foi para o ChatGPT.
+3. Use "Um faz, o outro revisa" num texto real, sem dados de clientes.
+4. Envie um pedido e cancele no meio.
+5. Feche, abra de novo e veja se a conversa continua lá.
+6. Compare o uso restante com o que os aplicativos oficiais mostram.
+7. Use sem ler nada e anote onde travou.
 
 ## Backlog
 
@@ -114,6 +135,6 @@ Não há login no sistema local. As IAs só respondem, sem criar, alterar ou apa
 
 ## Roteiro de teste atual
 
-`npm test` usa conectores simulados, captura HTTP local com credenciais falsas e verificações do design system. `npm run medir` repete somente a captura local. `npm run verificar:catalogo` verifica o catálogo no navegador instalado e salva prints fora do Git. `npm run verificar:uso` confere anel, dica e painel de uso com três IAs simuladas. `npm run verificar:app` confere a tela real no navegador com IAs simuladas e salva prints fora do Git. `npm start` inicia o servidor e a tela em `http://127.0.0.1:5190`; `Ctrl+C` encerra o servidor e seus processos. O catálogo é aberto como arquivo, nunca por rota.
+`npm test` usa conectores simulados, captura HTTP local com credenciais falsas e verificações do design system. `npm run medir` repete somente a captura local. `npm run verificar:catalogo` verifica o catálogo no navegador instalado e salva prints fora do Git. `npm run verificar:uso` confere anel, dica e painel de uso com três IAs simuladas. `npm run verificar:app` confere a tela real no navegador com IAs simuladas e salva prints fora do Git. Abrir no dia a dia: ícone INTEGREX.IA, Win + R com `ia` ou `integrex`, ou `ABRIR-INTEGREX.bat`. `npm start` inicia o servidor e a tela em `http://127.0.0.1:5190` sem fechar sozinho; `Ctrl+C` encerra o servidor e seus processos. O catálogo é aberto como arquivo, nunca por rota.
 
 Conferência manual: dois cliques em `CONFERIR-MOTORES.bat` ou `npm run conferir`. Esse comando faz chamadas reais curtas.

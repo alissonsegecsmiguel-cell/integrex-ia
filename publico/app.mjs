@@ -361,6 +361,41 @@ async function iniciar() {
   trilho.append(botao('Abrir conversas', 'menu', conversas), botao('Nova conversa', 'mais', novaConversa), nodo('span', 'ix-folga'), botao('Configurações', 'ajustes', configuracoes));
   const usoBaixo = nodo('div', 'ix-linha'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
   selecionarModo('automatico'); pedido.focus();
-  void situacaoIas(); void atualizarUso();
+  void situacaoIas(); void manterPresenca();
+  // Mostra o uso já lido na hora e depois aguarda a leitura que o servidor começou ao abrir (cache de 1 minuto, sem leitura extra).
+  void atualizarUso().then(() => atualizarUso(true));
 }
+
+// Presença: enquanto esta conexão estiver aberta, o servidor aberto pelo ícone não encerra.
+// Se ela cair (sistema fechado ou computador que dormiu), tenta de novo ao voltar à janela, sem temporizador.
+const mensagemQueda = 'O INTEGREX.IA foi fechado ou o computador dormiu. Abra de novo pelo ícone INTEGREX.IA na área de trabalho ou pelo Win + R, digitando ia.';
+let presente = false;
+let reconectando = false;
+let acabouDeReconectar = false;
+async function manterPresenca() {
+  try {
+    const resposta = await fetch('/api/presenca', { headers: { 'x-ix-sessao': estado.codigo } });
+    if (!resposta.ok) throw new Error('presença recusada');
+    presente = true; acabouDeReconectar = false;
+    if (erro.textContent === mensagemQueda) { erro.hidden = true; avisar('Conexão com o INTEGREX.IA retomada.'); }
+    const leitor = resposta.body.getReader();
+    while (!(await leitor.read()).done);
+  } catch {}
+  presente = false;
+  if (acabouDeReconectar) { mostrarErro(mensagemQueda); return; }
+  void reconectar();
+}
+async function reconectar() {
+  if (reconectando || presente) return;
+  reconectando = true;
+  try {
+    estado.codigo = (await api('sessao')).codigo;
+    reconectando = false; acabouDeReconectar = true;
+    void manterPresenca();
+  } catch { reconectando = false; mostrarErro(mensagemQueda); }
+}
+const aoVoltar = () => { acabouDeReconectar = false; if (!presente && document.visibilityState === 'visible' && estado.conectores.length) void reconectar(); };
+window.addEventListener('focus', aoVoltar);
+window.addEventListener('online', aoVoltar);
+document.addEventListener('visibilitychange', aoVoltar);
 iniciar().catch(problema => mostrarErro('Não foi possível abrir o chat. Atualize a janela. ' + problema.message));
