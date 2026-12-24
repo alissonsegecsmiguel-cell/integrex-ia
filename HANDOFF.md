@@ -8,6 +8,8 @@ Tarefas **01 a 03 concluídas** em 24/12/2026. **Parado após a 03**, aguardando
 
 Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adicional, sem reescrever o histórico já enviado. A tarefa 02a e a interface real da 04 não foram iniciadas.
 
+Correção de prioridade da **tarefa 02 concluída** em 24/12/2026: nenhuma chamada do Codex força `service_tier="fast"`. Teste específico protege o `exec`, incluindo modelos e esforços diferentes.
+
 ## Concluído
 
 - Base Node.js sem dependências. Git na branch `main`, remoto público e autor local com endereço `noreply`.
@@ -26,6 +28,7 @@ Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adic
 - Validação final: **35 testes passaram**. Catálogo de aproximadamente 78 KB. Navegador conferiu **40 cenários** (dois temas, quatro larguras e cinco modos), texto longo e código largo sem transbordamento, contraste mínimo observado de **4,98:1**, 68 controles por Tab, foco visível e interações. Sem erros de JavaScript ou pedidos externos. 24 prints e resultados detalhados somente em `relatorios/fila/`.
 - A limpeza de uma pasta temporária do primeiro teste visual foi bloqueada pela revisão automática. Ficou fora do projeto, sem login ou dados pessoais. Os navegadores de teste foram encerrados; o diagnóstico passou a aguardar o fechamento antes da limpeza normal.
 - Validação do complemento da 02: **39 testes passaram**, incluindo criação somente no envio, atualização do mesmo arquivo, colisões simultâneas, lista sem ler conteúdo e exclusão confirmada e isolada. Captura local: 2.229 caracteres no Claude e 3.946 no Codex. Sem novas chamadas reais às IAs; confirmação na interface não testada porque a 04 não foi autorizada. Relatório local em `relatorios/fila/02-complemento-relatorio.md`.
+- Correção de prioridade da 02: o `exec` já estava sem `service_tier`; acrescentado teste que exige sua ausência, preserva `--ignore-user-config` e confere esforço padrão `low`. Removido o ajuste de `login status` e `app-server`: a conferência do login funcionou sem ele, e a consulta de uso retornou dois limites sem deixar processos rastreados. Economia de tokens tem prioridade sobre velocidade. **40 testes passaram**; nenhuma nova geração real foi solicitada. Relatório local em `relatorios/fila/02-prioridade-relatorio.md`.
 
 ## Decisões registradas
 
@@ -40,7 +43,8 @@ Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adic
 | 24/12/2026 | Git comum com repositório já criado, sem precisar do `gh`. |
 | 24/12/2026 | Esforço Econômico como padrão; até seis mensagens e 12.000 caracteres de contexto. |
 | 24/12/2026 | Claude usa `--system-prompt-file` para a instrução base estática; instruções do agente e pedidos continuam por stdin. `--tools` vazio, `--restricted` e `dontAsk` retiram ferramentas e negam permissões. O prompt vazio da 01 foi substituído após a captura mostrar o envio das instruções padrão. **(decidido sem o Alisson, revisar)** |
-| 24/12/2026 | Codex recebe `service_tier="fast"` apenas no diagnóstico de login e app-server, pois a versão instalada rejeita `default` global. O envio ignora a configuração global e não força prioridade. Nenhuma configuração global foi alterada. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Decisão inicial, substituída pela correção abaixo: Codex recebia `service_tier="fast"` no diagnóstico de login e app-server por rejeição da configuração global naquele momento. O envio já ignorava a configuração global sem forçar prioridade. Nenhuma configuração global foi alterada. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Correção solicitada: `codex exec` com `--ignore-user-config` nunca força prioridade rápida. Removido o ajuste também do login e app-server, pois ambos funcionaram sem ele nesta verificação. Só reconsiderar no `login status` se comprovadamente indispensável; nunca no `exec`. Configurações globais e arquivos de login não foram abertos nem alterados. |
 | 24/12/2026 | Rotas de envio da 02 executam uma IA; comparação e revisão ficam para a tarefa 04, conforme o limite desta rodada. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Arquivo de conversa usa data de São Paulo, até 40 caracteres normalizados do início do pedido e sufixos `--2`, `--3` em colisões. Sem índice adicional: título resumido da lista vem do nome do arquivo e data vem dos metadados; título completo fica no JSON selecionado. A atualização mantém o nome inicial. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Proposta visual em tons frios discretos, ação azul e seis cores de IA sem relação com marcas; fonte do sistema. HTML do catálogo incorpora os estilos de referência para funcionar sozinho, com teste de consistência. QA usa navegador instalado e perfil temporário, sem bibliotecas. **(decidido sem o Alisson, revisar)** |

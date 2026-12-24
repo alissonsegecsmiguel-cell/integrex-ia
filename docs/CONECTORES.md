@@ -22,6 +22,8 @@ Conectores de plano bloqueiam login por API ou ausente. Conectores `api` permane
 
 `contexto.mjs` seleciona mensagens finais e úteis; limite padrão de seis mensagens e 12.000 caracteres, cortando inteiras da mais antiga. O pedido atual, de até 50.000 caracteres, não é cortado. Instrução base única em `src/instrucao-base.md`. O Claude aceita `--system-prompt-file` na versão instalada; assim o texto base também não aparece nos argumentos.
 
+`codex exec` usa `--ignore-user-config` e não envia `service_tier` nem força prioridade rápida. Economia de tokens vale mais que velocidade; esforço Econômico continua `low`. Login e consulta de uso também não recebem ajuste de prioridade; só reconsiderar no `login status` se comprovadamente indispensável para ler a situação do plano.
+
 `npm run medir` captura somente pedidos locais com credenciais falsas e diretórios de configuração temporários. Não usa login nem chama um provedor externo. Mede o corpo HTTP completo do pedido curto e impõe 6.000 caracteres. Não é necessária atualização dos programas.
 
 Uso do Codex segue a inicialização e a leitura `account/rateLimits/read` descritas na [documentação oficial do app-server](https://developers.openai.com/codex/app-server/). Toda leitura é descartada após o prazo e o processo é encerrado. No Claude, `/usage` sem limites estruturados resulta em “não informado”.

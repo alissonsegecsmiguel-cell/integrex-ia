@@ -90,6 +90,16 @@ test('Argumentos preservam segurança, esforço e instruções fora da linha de 
   assert.ok(![...claude, ...codex].some(argumento => /bypass|dangerously|danger-full-access/.test(argumento)));
 });
 
+test('Codex exec ignora a configuração global e nunca força service_tier ou prioridade rápida', () => {
+  for (const opcoes of [undefined, { esforco: 'economico' }, { esforco: 'caprichado' }, { modelo: 'modelo-ficticio', esforco: 'caprichado' }]) {
+    const argumentos = argumentosCodex('pasta-vazia', opcoes);
+    assert.equal(argumentos[0], 'exec');
+    assert.ok(argumentos.includes('--ignore-user-config'));
+    assert.equal(argumentos.some(argumento => /service[_-]tier|^--fast(?:=|$)/i.test(argumento)), false);
+    assert.ok(argumentos.includes(`model_reasoning_effort="${opcoes?.esforco === 'caprichado' ? 'high' : 'low'}"`));
+  }
+});
+
 test('Login ausente, vencido ou por chave bloqueia o conector antes de qualquer geração', async () => {
   for (const [login, executavel, codigo] of [['não logado', null, 'programa_ausente'], ['não logado', programa, 'login_vencido'], ['chave de API', programa, 'chave_api']]) {
     let chamado = false;

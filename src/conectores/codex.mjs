@@ -15,7 +15,7 @@ export function argumentosCodex(pasta, { modelo, esforco = 'economico' } = {}) {
 }
 
 export async function loginCodex(programa = localizarPrograma('codex'), sinal) {
-  const resultado = await executar(programa, ['login', 'status', '-c', 'service_tier="fast"'], { tempoMs: 10_000, sinal });
+  const resultado = await executar(programa, ['login', 'status'], { tempoMs: 10_000, sinal });
   const texto = resultado.stdout + resultado.stderr;
   if (resultado.codigo === 0 && /logged in using chatgpt/i.test(texto)) return 'plano';
   if (/api key|api_key/i.test(texto)) return 'chave de API';
@@ -47,7 +47,7 @@ export function criarCodex() {
     if (!(await situacao(sinal)).pronta) return usoNaoInformado(new Date().toISOString());
     let entrada;
     let uso = usoNaoInformado(new Date().toISOString());
-    await executar(programa, ['app-server', '-c', 'service_tier="fast"', '--disable', 'apps', '--disable', 'plugins'], {
+    await executar(programa, ['app-server', '--disable', 'apps', '--disable', 'plugins'], {
       cwd: pasta, tempoMs: 10_000, sinal,
       iniciar(stdin) { entrada = stdin; stdin.write(JSON.stringify({ id: 0, method: 'initialize', params: { clientInfo: { name: 'integrex_ia', version: '0.1.0' } } }) + '\n'); },
       linha(linha) {
