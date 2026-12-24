@@ -1,0 +1,4 @@
+[
+  { "nome": "Textos e análise", "ia": "claude", "palavras": ["copy", "e-mail", "roteiro", "depoimento", "análise"], "peso": 2 },
+  { "nome": "Programação", "ia": "codex", "palavras": ["css", "npm install", "javascript", "commit", "código", "função"], "peso": 3 }
+]

@@ -80,6 +80,7 @@ export async function executar(programa, argumentos = [], opcoes = {}) {
   if (opcoes.sinal?.aborted) return { codigo: null, stdout: '', stderr: '', motivo: 'cancelado' };
   return new Promise(concluir => {
     let stdout = '';
+    const decoderSaida = new StringDecoder('utf8');
     let stderr = '';
     let motivo = null;
     let encerramento;
@@ -105,13 +106,14 @@ export async function executar(programa, argumentos = [], opcoes = {}) {
     opcoes.sinal?.addEventListener('abort', cancelar, { once: true });
     filho.stdout.on('data', pedaco => {
       if (stdout.length + pedaco.length > (opcoes.limiteSaida ?? 4_000_000)) return parar('saida_excessiva');
-      stdout += pedaco.toString('utf8');
+      stdout += decoderSaida.write(pedaco);
       try { linhas.escrever(pedaco); } catch { parar('saida_invalida'); }
     });
     filho.stderr.on('data', pedaco => { stderr = (stderr + pedaco.toString('utf8')).slice(-32_000); });
     filho.stdin.on('error', () => {});
     filho.once('error', erro => { motivo = erro.code === 'ENOENT' ? 'programa_ausente' : 'falha_processo'; });
     filho.once('close', async codigo => {
+      stdout += decoderSaida.end();
       clearTimeout(timer);
       opcoes.sinal?.removeEventListener('abort', cancelar);
       try { linhas.terminar(); } catch { motivo ??= 'saida_invalida'; }

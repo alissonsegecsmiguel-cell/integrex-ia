@@ -14,3 +14,7 @@ Projeto pessoal e independente, sem ligação com a Anthropic ou a OpenAI. Cada 
 Requer Node.js 22 ou mais recente. Não precisa de `npm install`.
 
 Para conferir a instalação e o login dos programas, abra `CONFERIR-MOTORES.bat` ou execute `node scripts/conferir-motores.mjs`. A conferência faz uma chamada real curta por IA, somente quando o login é pelo plano. O diagnóstico mostra os caminhos locais; não publique sua saída sem revisá-la.
+
+`npm test` executa testes simulados e captura de envio em servidor local com credenciais falsas. `npm run medir` repete apenas essa captura, sem chamar um provedor externo.
+
+`npm start` inicia o servidor em `http://127.0.0.1:5190`. A interface será montada após aprovação do catálogo. Encerre com `Ctrl+C`. Dados e configurações ficam em `dados/`, fora do Git. O contrato de integração está em [`docs/CONECTORES.md`](docs/CONECTORES.md).
