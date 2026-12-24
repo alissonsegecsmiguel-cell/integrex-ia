@@ -11,6 +11,8 @@ export function ambienteSeguro(original = process.env) {
       delete ambiente[chave];
     }
   }
+  // Marca de origem: um pedido que nasceu no INTEGREX.IA não pode entrar nele de novo pela entrada de agentes de fora.
+  ambiente.INTEGREX_ORIGEM = '1';
   return ambiente;
 }
 

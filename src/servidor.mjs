@@ -15,6 +15,7 @@ import { criarRotasArquivos, formatoCriar } from './arquivos/rotas.mjs';
 import { criarPrevias } from './visualizar/previa.mjs';
 import { criarEmail } from './email/servico.mjs';
 import { criarIasExtras } from './conectores/ias-extras.mjs';
+import { criarExternos } from './externos/externos.mjs';
 import { lerXlsx } from './visualizar/xlsx.mjs';
 import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
@@ -103,6 +104,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   let rotaDev;
   let rotaArquivos;
   let email;
+  let externos;
   const previas = criarPrevias();
   // Janelas abertas: cada página mantém uma conexão de presença. Sem nenhuma, um único temporizador encerra o servidor.
   const janelas = new Set();
@@ -138,6 +140,12 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       // Prévia do painel: o código aleatório é a autorização; conteúdo isolado (origem opaca), só leitura.
       const previa = /^\/previa\/([A-Za-z0-9_-]{24})(?:\/(.*))?$/.exec(pedido.url.split('?')[0]);
       if (previa) { if (pedido.method !== 'GET') throw problema(405, 'Só leitura.'); return await previas.servir(previa[1], previa[2] ?? '', resposta); }
+      // Agentes de fora: senha própria em vez do código da tela. Navegador não entra (nenhum site consegue usar esta porta).
+      if (pedido.url.split('?')[0] === '/api/v1/perguntar') {
+        if (pedido.method !== 'POST') throw problema(405, 'Use POST.');
+        if (pedido.headers.origin || pedido.headers['sec-fetch-site']) throw problema(403, 'Navegador não pode usar a entrada de agentes de fora.');
+        return json(resposta, 200, await externos.perguntar({ cabecalhos: pedido.headers, corpo: await lerCorpo(pedido) }));
+      }
       if (pedido.headers.origin && pedido.headers.origin !== endereco) throw problema(403, 'Origem recusada. Use a janela local do sistema.');
       if (pedido.headers['sec-fetch-site'] === 'cross-site') throw problema(403, 'Origem recusada. Use a janela local do sistema.');
       const url = new URL(pedido.url, endereco);
@@ -159,6 +167,13 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       if (rota.startsWith('/api/dev') && await rotaDev({ rota, metodo, pedido, resposta })) return;
       if (rota.startsWith('/api/arquivos/') && await rotaArquivos({ rota, metodo, pedido, resposta })) return;
       // Agente de E-mail: só leitura da caixa do agente; nada aqui envia, apaga, move ou marca mensagem.
+      if (rota === '/api/externos' && metodo === 'GET') return json(resposta, 200, await externos.estado());
+      if (rota.startsWith('/api/externos/') && metodo === 'POST') {
+        const corpo = await lerCorpo(pedido);
+        if (rota === '/api/externos/ligar') return json(resposta, 200, await externos.ligar(corpo.ligado));
+        if (rota === '/api/externos/agente') return json(resposta, 200, await externos.criarAgente(corpo));
+        if (rota === '/api/externos/remover') return json(resposta, 200, await externos.removerAgente(String(corpo.id ?? '')));
+      }
       if (rota === '/api/ias' && metodo === 'GET') return json(resposta, 200, await iasExtras.listar());
       const acaoIa = /^\/api\/ias\/(ligar|desligar|testar)$/.exec(rota);
       if (acaoIa && metodo === 'POST') return json(resposta, 200, await iasExtras[acaoIa[1]](await lerCorpo(pedido)));
@@ -348,6 +363,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/painel.mjs', ['painel.mjs', 'text/javascript']],
         ['/email.mjs', ['email.mjs', 'text/javascript']],
         ['/ias.mjs', ['ias.mjs', 'text/javascript']],
+        ['/externos.mjs', ['externos.mjs', 'text/javascript']],
 
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
@@ -399,6 +415,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   email = criarEmail({ pastaDados, responderIa: responderEmail, ...opcoesEmail });
   const iasExtras = criarIasExtras({ pastaDados, conectores, buscar: buscarIa, problema, ocupado: () => pedidos.size > 0 });
   await iasExtras.carregar();
+  externos = criarExternos({ pastaDados, dados, conectores, pedidos, problema });
   rotaArquivos = criarRotasArquivos({ dados, conectores, problema, lerCorpo, json, abrirPasta, responderIa, previas, ...opcoesArquivos });
   servidor.requestTimeout = 310_000;
   servidor.headersTimeout = 10_000;

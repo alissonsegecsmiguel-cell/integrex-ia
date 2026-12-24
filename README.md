@@ -62,6 +62,16 @@ As regras do Automático ficam em `dados/regras.json`, criado na primeira abertu
 
 Tudo fica em `dados/`, que nunca vai para o Git: conversas (`dados/conversas/`), agentes, regras, configurações, preferências e respostas salvas. Faça cópia dessa pasta se quiser backup. Configurações (mensagens enviadas, tempo limite, modelo de cada IA e tema) também podem ser mudadas no ícone de ajustes.
 
+## Usar a partir de outro programa (MCP)
+
+Claude Code, Codex e outros programas com MCP podem mandar pedidos ao INTEGREX.IA, só neste computador:
+
+1. No INTEGREX.IA, abra Configurações → **Agentes de fora**, clique em **Ligar a entrada** e em **Criar agente**. A senha aparece uma vez: copie.
+2. No Claude Code: `claude mcp add integrex --env INTEGREX_SENHA=<senha> -- node "C:\caminho\do\integrex-ia\scripts\mcp-integrex.mjs"`. Em outro programa, configure um servidor MCP por stdio com o comando `node`, o caminho de `scripts/mcp-integrex.mjs` e a variável `INTEGREX_SENHA`.
+3. O programa ganha a ferramenta `perguntar_integrex`. Também dá para chamar direto: `POST http://127.0.0.1:5190/api/v1/perguntar` com `Authorization: Bearer <senha>` e `{ "pedido": "...", "modo": "automatico" }`.
+
+Limites: 20 pedidos por dia por agente (muda ao criar), um pedido por vez, só modos de uma chamada e pausa quando o uso restante fica abaixo de 20% ou não pode ser lido. Uso pessoal: antes de deixar outra pessoa ou um serviço público usar seus planos por aqui, confira os termos da Anthropic e da OpenAI.
+
 ## Para desenvolver
 
 - `npm test`: testes com IAs simuladas e captura de envio local com credenciais falsas.

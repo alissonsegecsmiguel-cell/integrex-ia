@@ -36,6 +36,29 @@ await comPastaVazia(async raiz => {
         assert.deepEqual(cores.falhas, [], JSON.stringify(cores.falhas));
         await browser.capturar(join(prints, `outras-ias-${tema}-${largura}.png`)); resultado.prints++;
       }
+      // Agentes de fora (tarefa 07): ligar, criar agente, senha mostrada uma vez e some ao reabrir.
+      for (const [tema, largura] of [['claro', 1440], ['escuro', 390]]) {
+        await browser.tema(tema); await browser.tamanho(largura, largura === 390 ? 844 : 1000, largura === 390);
+        await browser.abrir(sistema.endereco + '/');
+        await esperar("document.querySelectorAll('[data-modo]').length >= 2", 'A tela não abriu.');
+        await browser.avaliar("document.querySelector('[aria-label=\"Configurações\"]').click()");
+        await esperar("Boolean([...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Agentes de fora'))", 'Sem botão Agentes de fora.');
+        await browser.avaliar("[...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Agentes de fora').click()");
+        await esperar("Boolean([...document.querySelectorAll('dialog[open] button')].find(b => /Ligar a entrada|Desligar tudo/.test(b.textContent)))", 'A tela de agentes não abriu.');
+        if (tema === 'claro') {
+          await browser.avaliar("[...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Ligar a entrada').click()");
+          await esperar("Boolean([...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Desligar tudo'))", 'Não ligou.');
+          await browser.avaliar("const campo = [...document.querySelectorAll('dialog[open] input')].find(i => i.closest('label')?.textContent.startsWith('Nome do agente')); campo.value = 'Agente de teste'; [...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Criar agente').click()");
+          await esperar("Boolean([...document.querySelectorAll('dialog[open] pre')].find(p => p.textContent.startsWith('ix_')))", 'A senha não apareceu.');
+          resultado.senhaMostrada = true;
+        } else {
+          resultado.senhaSumiu = !(await browser.avaliar("[...document.querySelectorAll('dialog[open] pre')].some(p => p.textContent.startsWith('ix_'))"));
+          assert.equal(resultado.senhaSumiu, true, 'A senha só aparece uma vez.');
+        }
+        const cores = await browser.avaliar(contraste);
+        assert.deepEqual(cores.falhas, [], JSON.stringify(cores.falhas));
+        await browser.capturar(join(prints, `agentes-de-fora-${tema}-${largura}.png`)); resultado.prints++;
+      }
       resultado.errosJavaScript = browser.erros.length;
       assert.deepEqual(browser.erros, []);
     }, { origemLocal: sistema.endereco });

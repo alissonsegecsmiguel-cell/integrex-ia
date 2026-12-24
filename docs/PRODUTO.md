@@ -88,7 +88,7 @@ Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentad
 ## Outras IAs e agentes de fora
 
 - **IAs (tarefa 06):** serviços e modelos locais no formato da API da OpenAI entram por `dados/ias.json` (exemplo em `exemplos/ias.json`) e pela tela Configurações → Outras IAs, com ligar, desligar e testar. Chave só em variável de ambiente do Windows (o arquivo guarda o nome); endereço de fora só com `https`, sem seguir redirecionamento com a chave; IA paga nasce desligada e ligar exige aceitar o custo e um teto de pedidos por dia. Ligada, funciona em todos os modos. Com tudo desligado, nada muda em memória nem no texto enviado. Claude e ChatGPT continuam pelo plano.
-- **Agentes de fora (tarefa 07):** outro programa deste computador pode mandar um pedido para o INTEGREX.IA e receber a resposta. Nasce desligado, com senha própria e limite diário.
+- **Agentes de fora (tarefa 07):** outro programa deste computador manda um pedido por `POST /api/v1/perguntar` ou pela ferramenta MCP `perguntar_integrex` (`scripts/mcp-integrex.mjs`, por stdio) e recebe resposta, IA usada, regra e tokens. Desligado por padrão; ao criar um agente, a senha aparece uma vez e fica guardada só como hash. Limite por dia (padrão 20), um pedido por vez, só modos de uma chamada, pausa com uso abaixo de 20% ou ilegível, sem volta infinita e só em `127.0.0.1`. Tela em Configurações → Agentes de fora, com quem pediu, quando, qual IA e quantos tokens, e um botão para desligar tudo. Uso pessoal.
 
 ## Abrir e fechar
 

@@ -4,7 +4,7 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 ## Em andamento
 
-Tarefas **01 a 06, 02a, 03a, 04a, 05a, 08, 08a, 08b e 09 concluídas** em 24/12/2026. Rodada em andamento autorizada pelo Alisson: falta a **07**, um commit e um push. O agente de E-mail e as IAs extras estão prontos e **desligados**, esperando o Alisson.
+Tarefas **01 a 09, 02a, 03a, 04a, 05a, 08a e 08b concluídas** em 24/12/2026. **Rodada encerrada**: a fila inicial terminou. Prontos e **desligados**, esperando o Alisson: agente de E-mail (`docs/LIGAR-EMAIL.md`), IAs extras (Configurações → Outras IAs) e entrada para agentes de fora (Configurações → Agentes de fora). Nenhuma pasta liberada para arquivos até ele escolher na primeira abertura.
 
 **Aprovação registrada:** em 24/12/2026, o Alisson aprovou expressamente a composição de `referencias/visual-2026-12-24/prototipo-minimalista.html`. A 03a usa essa referência de organização, espaços e leveza, reconstruída com o design system. Essa aprovação é do protótipo; a composição do catálogo reconstruído também foi aprovada expressamente em 24/12/2026, no pedido de execução da 04.
 
@@ -82,6 +82,9 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - Validação da 09: **129 testes passaram** (4 de e-mail com servidor IMAP simulado: quatro origens e conta não identificada, acentos, HTML malicioso, ordem escondida, item inventado, propaganda sem IA, senha errada, sem internet, caixa vazia, 200 mensagens com 60 lidas e aviso, nenhum comando de alteração). `npm run verificar:email` (novo): configurar, ligar, atualizar, categorias e Desconfie, senha fora da tela, contraste em 1440 claro e 390 escuro, 0 erros. Achado e corrigido: remetente com acento em UTF-8 direto no cabeçalho aparecia trocado. Teste real: não feito (depende do Alisson ligar a caixa). Página inicial: 98.316 bytes.
 - Tarefa 06 (outras IAs): conector genérico `api-compativel` (formato da API da OpenAI, `fetch` do Node) para serviços e modelos locais, em `dados/ias.json` (exemplo em `exemplos/ias.json`, copiado na primeira abertura, tudo desligado). Chave só em variável de ambiente do Windows: o arquivo guarda o nome; tela, relatório e HANDOFF nunca mostram o valor. Endereço de fora só com `https`, sem usuário ou senha no endereço; redirecionamento nunca seguido com a chave. Modelo no computador em `127.0.0.1`, sem chave. IA paga nasce desligada; ligar exige aceitar o custo e um teto de 1 a 1.000 pedidos por dia, contado no computador. IAs ligadas entram na mesma lista de conectores e funcionam em todos os modos ("Os dois" vira "Comparar" com três). Tela Configurações → Outras IAs (módulo carregado só ao abrir) com ligar, desligar e testar (teste da paga não chama o serviço). Passo a passo em `docs/CONECTORES.md`.
 - Validação da 06: **133 testes passaram** (4 novos: regras de endereço; tudo desligado igual; IA simulada só pela edição de `dados/ias.json` no modo dela, em Comparar e na revisão; IA paga com custo, teto, contagem, redirecionamento recusado, chave ausente e chave nunca exibida). Pedido vazio inalterado (2.229 / 5.005 / 5.903). `npm run verificar:ias` (novo) e `verificar:app` aprovados. Nenhuma chamada real a serviço pago. Página inicial: 98.491 bytes.
+- Tarefa 07 (agentes de fora): `POST /api/v1/perguntar` (pedido, modo e agente opcionais; devolve resposta, IA, regra e tokens) e servidor MCP por stdio sem biblioteca (`scripts/mcp-integrex.mjs`, ferramenta `perguntar_integrex`). Desligado por padrão, só em `127.0.0.1`; senha por agente mostrada uma vez e guardada como hash scrypt; navegador (com `Origin` ou `Sec-Fetch-Site`) recusado. Limites: pedidos por dia por agente (padrão 20), um pedido por vez, só modos de uma chamada, pausa com uso restante abaixo de 20% ou ilegível. Sem volta infinita: processos filhos levam `INTEGREX_ORIGEM`, e o MCP e a entrada recusam o pedido que nasce dentro do sistema. O agente de fora não lê conversas, configurações nem agentes pessoais. Tela em Configurações → Agentes de fora (módulo carregado só ao abrir) com quem pediu, quando, qual IA e tokens, e "Desligar tudo".
+- **Uso pessoal:** antes de deixar outra pessoa ou um serviço público usar os planos pela entrada de agentes de fora, é preciso conferir os termos da Anthropic e da OpenAI.
+- Validação da 07: **136 testes passaram** (3 novos: todas as recusas sem chamar IA; resposta, registro, um por vez com a tela funcionando e desligar tudo; MCP por stdio, inclusive recusa da volta infinita). `verificar:ias` (com a tela de agentes de fora) e `verificar:app` aprovados. Uma chamada real curta pelo MCP: o Claude respondeu "ok" (4 tokens de saída). Página inicial: 98.681 bytes.
 
 ## Decisões registradas
 
@@ -120,6 +123,7 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 | 24/12/2026 | Na 08b, fórmulas gravadas pelo sistema ficam sem valor salvo: o Excel calcula ao abrir e o painel mostra o aviso de fórmula. A edição do arquivo aberto vale para texto, CSV, HTML e planilha; PDF não é editado (pede-se um novo). Estilos do painel em arquivo separado para manter a página inicial abaixo de 100 KB. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Na 09, a tela de e-mail é um diálogo largo aberto pelo trilho; "Sempre importante" nunca deixa o remetente cair em Ignorar e o põe no topo; "Abrir e-mail" busca pelo identificador da mensagem na conta original quando ela é Gmail, senão na caixa do agente. A senha de app é guardada sem espaços. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Na 06, IA extra usa resposta sem streaming (mais simples e suficiente); a cor sai da posição na lista, não do arquivo; ao ligar ou desligar, a tela recarrega para atualizar os modos. A IA extra não participa das regras do Automático até o Alisson incluí-la em `dados/regras.json`. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Na 07, enquanto um agente de fora usa a entrada, a tela continua navegável, mas um envio da tela espera o pedido terminar (um pedido por vez no sistema inteiro). Pedido de agente de fora não vira conversa; fica só no registro (até 200 linhas). IA local não pausa por uso, porque não tem limite de plano. **(decidido sem o Alisson, revisar)** |
 
 ## Quem pode o quê
 
@@ -134,6 +138,7 @@ Não há login no sistema local. No chat e nos outros agentes, as IAs só respon
 | Arquivos (08a): IA escolhida | devolver conteúdo ou plano em formato fixo | acessar o disco, liberar pasta, disparar operação |
 | Arquivos (08a): o próprio sistema | criar arquivos (.md, .txt, .html, .csv, .json) e mover nas pastas liberadas, com registro e Desfazer | apagar arquivo do Alisson, tocar pasta proibida, sobrescrever sem pedido |
 | Agentes de fora e E-mail | — | usar arquivos e pastas |
+| Agente de fora (07) | pedir pela entrada local com senha própria, dentro dos limites | ler conversas, configurações, agentes pessoais, `dados/email/`; usar arquivos e pastas; modos de várias chamadas |
 | Agente de E-mail (09) | ler a caixa do agente em só leitura e resumir em lote | enviar, apagar, mover ou marcar e-mail; acessar as contas reais; ver `dados/email/` de outro agente |
 | O próprio sistema | criar pasta de projeto nova na área, Git, testes, prints, commit e push sem força, Desfazer por commit contrário | `git add .`, `git reset`, force push, alterar a pasta do INTEGREX.IA |
 
@@ -148,6 +153,7 @@ Não há login no sistema local. No chat e nos outros agentes, as IAs só respon
 
 ## Pendências
 
+- Agentes de fora: ligar só se quiser usar o INTEGREX.IA a partir de outro programa (README, seção MCP).
 - IAs extras: se quiser, acrescentar um serviço ou modelo local em `dados/ias.json` e ligar em Configurações → Outras IAs (serviço pago pede aceite de custo e teto diário).
 - Ligar o agente de E-mail: criar a caixa do agente, a senha de app e os encaminhamentos seguindo `docs/LIGAR-EMAIL.md`; depois, o teste real com o Alisson.
 - Teste real do ChatGPT na tela: ChatGPT sozinho, Os dois e Um faz, o outro revisa (não testado na rodada: limite de 5 horas esgotado até as 14:37).
