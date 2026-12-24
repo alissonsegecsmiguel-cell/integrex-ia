@@ -106,6 +106,7 @@ export function criarCodex({ programa = localizarPrograma('codex'), pastaDados =
   }));
   return {
     id: 'codex', nome: 'ChatGPT', apelidos: ['chat gpt', 'gpt', 'codex'], tipo: 'plano', cobranca: 'Incluído no plano', modelosPadrao: { ...modelosCodex },
+    modelosConhecidos: [{ id: 'gpt-6-luna', nome: 'Rápido' }, { id: 'gpt-6.2-sol', nome: 'Mais forte' }],
     situacao,
     async *responder(opcoes) {
       const modelos = modelosPorEsforco(opcoes.modelos);

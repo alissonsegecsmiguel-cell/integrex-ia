@@ -3,7 +3,7 @@ import { formatar } from './formatar.mjs';
 import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada, textoQuando } from './uso-texto.mjs';
 import { criarDev } from './dev.mjs';
 
-const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [], dev: { disponivel: false }, ofertaDev: null };
+const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'automatico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [], dev: { disponivel: false }, ofertaDev: null };
 const pedido = document.getElementById('pedido');
 const mensagens = document.getElementById('mensagens');
 const formulario = document.querySelector('form');
@@ -25,6 +25,10 @@ async function api(rota, metodo = 'GET', corpo) {
 }
 function mostrarErro(texto) { erro.textContent = texto; erro.hidden = false; }
 function mostrarAviso(texto) { aviso.textContent = texto; aviso.hidden = !texto; }
+function oferecerSugestao(sugestao) {
+  mostrarAviso(sugestao.texto + ' ');
+  aviso.append(textoBotao('Usar', async alvo => { alvo.disabled = true; await api('niveis/aprender', 'POST', { tipo: sugestao.tipoPedido, ia: sugestao.ia, nivel: sugestao.nivel }); mostrarAviso(''); avisar('Combinado. Dá para desfazer em Configurações.'); }), textoBotao('Agora não', () => mostrarAviso('')));
+}
 function cor(ia) { return String((estado.conectores.findIndex(item => item.id === ia) + 6) % 6 + 1); }
 function nomeIa(id) { return id === 'sistema' ? 'INTEGREX.IA' : estado.conectores.find(item => item.id === id)?.nome ?? 'IA indisponível'; }
 function tema(valor) {
@@ -47,10 +51,10 @@ const escolherAgente = botao('Escolher agente: sem agente', 'agente', origem => 
     atualizarDev();
   }));
 });
-const esforco = botao('Esforço: econômico. Usar caprichado', 'esforco', origem => {
-  estado.esforco = estado.esforco === 'economico' ? 'caprichado' : 'economico';
-  selecionado(origem, estado.esforco === 'caprichado', 'Esforço: ' + (estado.esforco === 'caprichado' ? 'caprichado. Usar econômico' : 'econômico. Usar caprichado'));
-});
+const proximoEsforco = { automatico: 'economico', economico: 'caprichado', caprichado: 'automatico' };
+const nomeEsforco = { automatico: 'automático (o sistema escolhe pelo pedido)', economico: 'econômico', caprichado: 'caprichado' };
+function marcarEsforco(alvo) { selecionado(alvo, estado.esforco !== 'automatico', 'Esforço: ' + nomeEsforco[estado.esforco] + '. Usar ' + nomeEsforco[proximoEsforco[estado.esforco]].split(' (')[0]); }
+const esforco = botao('Esforço: automático. Usar econômico', 'esforco', origem => { estado.esforco = proximoEsforco[estado.esforco] ?? 'automatico'; marcarEsforco(origem); });
 const historico = botao('Enviando com histórico. Enviar sem histórico', 'historico', origem => {
   estado.semHistorico = !estado.semHistorico;
   selecionado(origem, estado.semHistorico, estado.semHistorico ? 'Sem histórico. Usar histórico' : 'Enviando com histórico. Enviar sem histórico');
@@ -140,7 +144,8 @@ function dicaTokens(tokens) {
 }
 function resposta(mensagem, origemId) {
   const artigo = nodo('article', 'ix-resposta'); artigo.dataset.resposta = mensagem.id ?? '';
-  const descricao = nomeIa(mensagem.ia) + ', ' + (mensagem.motivo ?? 'resposta anterior') + '; ' + dicaTokens(mensagem.tokens);
+  const nivel = mensagem.nivel ? ', ' + (mensagem.nivel === 'caprichado' ? 'caprichado' : 'econômico') + (mensagem.nivelMotivo ? ': ' + mensagem.nivelMotivo : '') : '';
+  const descricao = nomeIa(mensagem.ia) + nivel + '. ' + (mensagem.motivo ?? 'resposta anterior') + '; ' + dicaTokens(mensagem.tokens);
   const autor = botao(descricao, 'ia-' + cor(mensagem.ia), () => {
     const { corpo } = dialogo(nomeIa(mensagem.ia)); corpo.append(nodo('p', '', descricao));
   });
@@ -166,6 +171,8 @@ function resposta(mensagem, origemId) {
     const { caixa, corpo: escolhas } = dialogo('Refazer com outra IA');
     for (const outra of outras) escolhas.append(textoBotao(outra.nome, () => { caixa.close(); return enviar({ refazerRespostaId: mensagem.id, modo: 'ia:' + outra.id }); }));
   }));
+  const jaRefeita = estado.conversa?.mensagens.some(item => item.refaz === mensagem.id && item.nivel === 'caprichado');
+  if (mensagem.nivel === 'economico' && mensagem.id && !mensagem.dev && !mensagem.sistema && !mensagem.etapa && mensagem.modo !== 'comparar' && !jaRefeita) acoes.append(botao('Refazer no caprichado (gasta mais uma chamada)', 'esforco', () => { exigirLivre(); return enviar({ refazerRespostaId: mensagem.id, modo: 'ia:' + mensagem.ia, esforco: 'caprichado' }); }));
   const etapas = estado.conversa?.mensagens.filter(item => item.grupo === mensagem.grupo && item.etapa) ?? [];
   if (mensagem.modo === 'revisar' && etapas.length) {
     const detalhes = nodo('details', 'ix-etapas');
@@ -345,9 +352,16 @@ async function configuracoes(origem) {
     const porEsforco = atual && typeof atual === 'object';
     const campos = {};
     for (const nivel of porEsforco ? ['economico', 'caprichado'] : ['padrao']) {
-      const item = campo('Modelo — ' + conector.nome + (nivel === 'padrao' ? '' : ' — ' + (nivel === 'economico' ? 'Econômico' : 'Caprichado')), 'text', (porEsforco ? atual[nivel] : atual) ?? '');
-      item.controle.placeholder = 'Padrão do conector'; item.controle.maxLength = 100;
-      campos[nivel] = item.controle; corpo.append(item.grupo);
+      const valor = (porEsforco ? atual[nivel] : atual) ?? '';
+      const conhecidos = conector.modelosConhecidos ?? [];
+      const lista = campo('Modelo — ' + conector.nome + (nivel === 'padrao' ? '' : ' — ' + (nivel === 'economico' ? 'Econômico' : 'Caprichado')), 'select');
+      for (const [id, nome] of [['', 'Padrão do conector'], ...conhecidos.map(item => [item.id, item.nome + ' (' + item.id + ')']), ['outro', 'Outro']]) { const opcao = nodo('option', '', nome); opcao.value = id; lista.controle.append(opcao); }
+      const outro = campo('Nome do modelo', 'text', valor); outro.controle.maxLength = 100;
+      lista.controle.value = !valor ? '' : conhecidos.some(item => item.id === valor) ? valor : 'outro';
+      const mostrar = () => { outro.grupo.hidden = lista.controle.value !== 'outro'; }; mostrar();
+      lista.controle.addEventListener('change', mostrar);
+      campos[nivel] = { get value() { return lista.controle.value === 'outro' ? outro.controle.value : lista.controle.value; } };
+      corpo.append(lista.grupo, outro.grupo);
     }
     modelos[conector.id] = campos;
   }
@@ -356,6 +370,15 @@ async function configuracoes(origem) {
     estado.configuracoes = await api('configuracoes', 'PUT', { ...config, historico: Number(quantidade.controle.value), tempoLimiteMs: Number(tempo.controle.value) * 1000, tema: escolhaTema.controle.value, modelos: nomes });
     tema(estado.configuracoes.tema); caixa.close(); avisar('Configurações salvas.');
   }));
+  const aprendidas = (await api('niveis').catch(() => ({ aprendidas: [] }))).aprendidas;
+  if (aprendidas.length) {
+    corpo.append(nodo('h3', '', 'Preferências aprendidas'));
+    for (const item of aprendidas) {
+      const linha = nodo('div', 'ix-dev-acoes');
+      linha.append(nodo('span', '', item.tipo + ': ' + [item.ia ? nomeIa(item.ia) : null, item.nivel ? (item.nivel === 'caprichado' ? 'caprichado' : 'econômico') : null].filter(Boolean).join(' ')), textoBotao('Desfazer', async alvo => { await api('niveis/desfazer', 'POST', { tipo: item.tipo }); linha.remove(); avisar('Preferência desfeita.'); alvo.disabled = true; }));
+      corpo.append(linha);
+    }
+  }
   corpo.append(textoBotao('Tom de voz', alvo => import('./tom.mjs').then(modulo => modulo.abrirTom({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
   corpo.append(textoBotao('Pastas liberadas para arquivos', alvo => arquivos().then(tela => tela.configurarPastas(alvo))));
   corpo.append(textoBotao('Agentes de fora', alvo => import('./externos.mjs').then(modulo => modulo.abrirExternos({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
@@ -464,7 +487,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
   nomear(envio, 'Cancelar pedido'); envio.replaceChildren(icone('fechar')); espera.hidden = false;
   const inicio = Date.now(); let etapaAtual = 'Preparando pedido'; let timer;
   const contar = () => { espera.textContent = etapaAtual + ' — ' + Math.floor((Date.now() - inicio) / 1000) + ' s'; timer = setTimeout(contar, 1000); }; contar();
-  let textoResposta = new Map(); const emAndamento = new Map(); let finalRecebido = false;
+  let textoResposta = new Map(); const emAndamento = new Map(); let finalRecebido = false; let sugestao = null;
   try {
     const respostaHttp = await fetch('/api/enviar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ix-sessao': estado.codigo }, body: JSON.stringify({ pedido: texto, conversaId: estado.conversa?.id, modo: estado.modo, participantes: estado.participantes, agente: estado.agente, esforco: estado.esforco, semHistorico: estado.semHistorico, ...(criarArquivos ? { formatoArquivos: true } : {}), ...(edicao ? { pedido: texto + '\n\nArquivo aberto para alterar (' + edicao.nome + '), conteúdo atual:\n' + edicao.conteudo.slice(0, 40_000) + '\n\nDevolva o arquivo completo, já alterado, num único bloco com o mesmo nome.' } : {}), ...extra }), signal: estado.controlador.signal });
     if (!respostaHttp.ok) throw new Error((await respostaHttp.json()).erro);
@@ -489,6 +512,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
       } else if (evento.tipo === 'erro') mostrarErro(nomeIa(evento.conector) + ': ' + evento.erro.mensagem);
       else if (evento.tipo === 'aviso') mostrarAviso(evento.mensagem);
       else if (evento.tipo === 'conversa') estado.conversa = evento.conversa;
+      else if (evento.tipo === 'sugestao') sugestao = evento;
     }
     for (;;) {
       const parte = await leitor.read();
@@ -508,6 +532,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
     }
     if (estado.conversa?.id) estado.conversa = await api('conversas/' + estado.conversa.id);
     if (!finalRecebido && erro.hidden) mostrarErro('A resposta terminou sem texto. Tente novamente ou confira a situação da IA.');
+    if (sugestao) oferecerSugestao(sugestao);
   } catch (problema) { mostrarErro(problema.name === 'AbortError' ? 'Pedido cancelado. Você pode enviar outro pedido.' : problema.message ?? 'A conexão foi interrompida. Reabra a conversa para conferir o que foi salvo.'); }
   finally {
     clearTimeout(timer); estado.ocupado = false; estado.pedidoId = null; espera.hidden = true;
@@ -524,9 +549,9 @@ async function iniciar() {
   estado.marca = (await api('identidade').catch(() => ({}))).marca ?? null;
   const [catalogo, config, agentes] = await Promise.all([api('catalogo'), api('configuracoes'), api('agentes')]);
   estado.conectores = catalogo.conectores; estado.modos = catalogo.modos; estado.configuracoes = config; estado.agentes = agentes;
-  estado.participantes = estado.conectores.slice(0, 2).map(item => item.id); estado.esforco = config.esforco;
+  estado.participantes = estado.conectores.slice(0, 2).map(item => item.id); estado.esforco = proximoEsforco[config.esforco] ? config.esforco : 'automatico';
   tema(config.tema);
-  selecionado(esforco, estado.esforco === 'caprichado', 'Esforço: ' + (estado.esforco === 'caprichado' ? 'caprichado. Usar econômico' : 'econômico. Usar caprichado'));
+  marcarEsforco(esforco);
   for (const modo of estado.modos) {
     const desenho = modo.id.startsWith('ia:') ? 'ia-' + cor(modo.id.slice(3)) : ({ automatico: 'auto', comparar: 'duas', revisar: 'revisar' })[modo.id];
     const controle = botao(modo.nome, desenho, () => selecionarModo(modo.id)); controle.dataset.modo = modo.id;

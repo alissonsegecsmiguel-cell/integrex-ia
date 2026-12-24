@@ -1,0 +1,215 @@
+{
+  "explicito": {
+    "caprichado": [
+      "capricha",
+      "caprichado",
+      "caprichada",
+      "pensa bem",
+      "pense bem",
+      "com calma",
+      "aprofunde",
+      "aprofundado",
+      "bem detalhado",
+      "bem feito",
+      "o melhor possível"
+    ],
+    "economico": [
+      "rapidinho",
+      "bem rápido",
+      "resposta rápida",
+      "resumido",
+      "bem curto",
+      "só uma linha",
+      "em uma frase"
+    ]
+  },
+  "economico": [
+    {
+      "tipo": "correção simples",
+      "palavras": [
+        "corrija",
+        "corrige",
+        "corrigir",
+        "revise a ortografia",
+        "vírgula",
+        "vírgulas",
+        "erros de português",
+        "ortografia",
+        "gramática"
+      ]
+    },
+    {
+      "tipo": "tradução",
+      "palavras": [
+        "traduza",
+        "traduz",
+        "traduzir",
+        "tradução",
+        "translate",
+        "em inglês",
+        "para o inglês",
+        "para o espanhol"
+      ]
+    },
+    {
+      "tipo": "resumo curto",
+      "palavras": [
+        "resuma",
+        "resume",
+        "resumir",
+        "resumo curto",
+        "tl;dr"
+      ]
+    },
+    {
+      "tipo": "WhatsApp",
+      "palavras": [
+        "whatsapp",
+        "zap",
+        "mensagem curta",
+        "responder o cliente",
+        "resposta curta"
+      ]
+    },
+    {
+      "tipo": "copy curta",
+      "palavras": [
+        "copy curta",
+        "post",
+        "legenda",
+        "headline",
+        "slogan",
+        "bio do instagram"
+      ]
+    },
+    {
+      "tipo": "planilha simples",
+      "palavras": [
+        "planilha",
+        "procv",
+        "fórmula",
+        "tabela simples"
+      ]
+    },
+    {
+      "tipo": "ajuste pequeno",
+      "palavras": [
+        "mude a cor",
+        "troque a cor",
+        "ajuste pequeno",
+        "pequeno ajuste",
+        "só mude",
+        "só troque",
+        "troque o título",
+        "mude o título",
+        "mude o texto do botão",
+        "aumente a fonte",
+        "diminua a fonte"
+      ]
+    },
+    {
+      "tipo": "conversa",
+      "palavras": [
+        "oi",
+        "olá",
+        "bom dia",
+        "boa tarde",
+        "boa noite",
+        "obrigado",
+        "obrigada",
+        "valeu",
+        "tudo bem"
+      ]
+    }
+  ],
+  "caprichado": [
+    {
+      "tipo": "página de venda",
+      "palavras": [
+        "página de venda",
+        "página de vendas",
+        "pagina de vendas",
+        "landing page",
+        "carta de vendas",
+        "copy completa",
+        "copy da página",
+        "sales page"
+      ]
+    },
+    {
+      "tipo": "roteiro completo",
+      "palavras": [
+        "roteiro completo",
+        "roteiro de vídeo",
+        "roteiro para vídeo",
+        "roteiro do vídeo",
+        "roteiro para o youtube",
+        "roteiro de youtube",
+        "roteiro de aula",
+        "roteiro"
+      ]
+    },
+    {
+      "tipo": "proposta completa",
+      "palavras": [
+        "proposta comercial",
+        "proposta completa",
+        "proposta de serviço",
+        "orçamento detalhado",
+        "plano de negócio",
+        "plano de negócios",
+        "business plan"
+      ]
+    },
+    {
+      "tipo": "estratégia ou análise",
+      "palavras": [
+        "estratégia",
+        "estratégico",
+        "análise",
+        "analise",
+        "analisar",
+        "diagnóstico",
+        "planejamento",
+        "plano de marketing",
+        "prós e contras",
+        "vale a pena"
+      ]
+    },
+    {
+      "tipo": "comparação com critérios",
+      "palavras": [
+        "compare",
+        "comparação",
+        "comparar",
+        "critérios",
+        "qual é melhor",
+        "qual o melhor",
+        "versus",
+        "vs"
+      ]
+    },
+    {
+      "tipo": "código",
+      "palavras": [
+        "código",
+        "codigo",
+        "função",
+        "script",
+        "programa",
+        "javascript",
+        "python",
+        "sql",
+        "html",
+        "css",
+        "regex",
+        "api",
+        "bug",
+        "algoritmo",
+        "macro",
+        "vba"
+      ]
+    }
+  ],
+  "aprendidas": []
+}

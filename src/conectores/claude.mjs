@@ -88,6 +88,9 @@ export function interpretarEventoClaude(evento) {
   return null;
 }
 
+// Modelo do nível: objeto { economico, caprichado } ou um nome só (digitado à mão, vale para os dois).
+const modeloDoNivel = (modelos, esforco = 'economico') => (modelos && typeof modelos === 'object' ? modelos[esforco] : modelos) ?? (esforco === 'caprichado' ? 'opus' : 'sonnet');
+
 export function criarClaude() {
   const programa = localizarPrograma('claude');
   const situacao = async sinal => situacaoLogin(await loginClaude(programa, sinal), programa);
@@ -97,10 +100,11 @@ export function criarClaude() {
     return lerUsoClaude({ programa, pasta, sinal });
   }));
   return {
-    id: 'claude', nome: 'Claude', tipo: 'plano', cobranca: 'Incluído no plano', modeloPadrao: 'sonnet',
+    id: 'claude', nome: 'Claude', tipo: 'plano', cobranca: 'Incluído no plano', modelosPadrao: { economico: 'sonnet', caprichado: 'opus' },
+    modelosConhecidos: [{ id: 'sonnet', nome: 'Rápido' }, { id: 'opus', nome: 'Mais forte' }],
     situacao,
-    responder(opcoes) { return respostaCli({ programa, argumentos: (pasta, parametros) => argumentosClaude(parametros), interpretar: interpretarEventoClaude, opcoes, situacao, guardarUso: cache.guardar }); },
-    trabalhar(opcoes) { return trabalharCli({ programa, argumentos: argumentosTrabalhoClaude(opcoes), interpretar: interpretarEventoClaude, situacao, ...opcoes }); },
+    responder(opcoes) { return respostaCli({ programa, argumentos: (pasta, parametros) => argumentosClaude({ ...parametros, modelo: parametros.modelo ?? modeloDoNivel(parametros.modelos, parametros.esforco) }), interpretar: interpretarEventoClaude, opcoes, situacao, guardarUso: cache.guardar }); },
+    trabalhar(opcoes) { return trabalharCli({ programa, argumentos: argumentosTrabalhoClaude({ ...opcoes, modelo: opcoes.modelo ?? modeloDoNivel(opcoes.modelos, opcoes.esforco) }), interpretar: interpretarEventoClaude, situacao, ...opcoes }); },
     papeis: ['planejar', 'executar', 'conferir'],
     uso: cache.ler, usoAtual: cache.ver,
     diagnostico: { programa, login: loginClaude, ajuda: ['--help'], obrigatorias: ['--safe-mode', '--tools', '--effort', '--system-prompt'] }

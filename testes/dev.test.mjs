@@ -36,7 +36,7 @@ async function preparar(acao, { trabalho = {}, protecao = null, esperaMs = 0, ve
     const conectores = ['claude', 'codex'].map(id => {
       const conector = criarSimulado({ id, nome: id === 'claude' ? 'Claude' : 'ChatGPT', esperaMs, trabalho: trabalho[id] });
       const original = conector.trabalhar;
-      conector.trabalhar = opcoes => { chamadas.push({ id, papel: opcoes.papel, pasta: opcoes.pasta, prompt: opcoes.prompt }); return original(opcoes); };
+      conector.trabalhar = opcoes => { chamadas.push({ id, papel: opcoes.papel, pasta: opcoes.pasta, prompt: opcoes.prompt, esforco: opcoes.esforco }); return original(opcoes); };
       if (id === 'codex' && protecao) conector.testarProtecao = protecao;
       return conector;
     });
@@ -258,4 +258,14 @@ test('Tom de voz só no relato do Dev: entra no pedido de execução, nunca no p
   const outros = chamadas.filter(item => item.papel !== 'executar');
   assert.ok(outros.some(item => item.papel === 'planejar'));
   for (const item of outros) assert.doesNotMatch(item.prompt, /Fale como amigo/);
+}));
+
+test('Nível no Dev: Automático deixa ajuste claro no econômico e código no caprichado; manual vence', () => preparar(async ({ area, tarefa, chamadas }) => {
+  await projetoComGit(area, 'com-nivel');
+  await tarefa({ pedido: 'Mude a cor do botão para azul', projeto: 'com-nivel', esforco: 'automatico' });
+  assert.equal(chamadas.at(-1).esforco, 'economico');
+  await tarefa({ pedido: 'Escreva uma função em JavaScript que valide o formulário', projeto: 'com-nivel', esforco: 'automatico' });
+  assert.equal(chamadas.at(-1).esforco, 'caprichado');
+  await tarefa({ pedido: 'Mude a cor do título para verde', projeto: 'com-nivel', esforco: 'caprichado' });
+  assert.equal(chamadas.at(-1).esforco, 'caprichado');
 }));

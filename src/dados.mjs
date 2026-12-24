@@ -51,13 +51,13 @@ export function lerAgente(texto, id) {
 export async function criarDados(pasta, exemplos, lista) {
   await mkdir(join(pasta, 'conversas'), { recursive: true });
   await mkdir(join(pasta, 'agentes'), { recursive: true });
-  for (const [origem, destino] of [['regras.json', 'regras.json'], ['agentes/copywriter.md', 'agentes/copywriter.md'], ['ias.json', 'ias.json'], ['tom.md', 'tom.md']]) {
+  for (const [origem, destino] of [['regras.json', 'regras.json'], ['agentes/copywriter.md', 'agentes/copywriter.md'], ['ias.json', 'ias.json'], ['tom.md', 'tom.md'], ['niveis.json', 'niveis.json']]) {
     try { await gravarAtomico(join(pasta, destino), await readFile(join(exemplos, origem), 'utf8'), true); }
     // O tom de voz é opcional: sem o exemplo, o sistema abre normalmente e responde sem tom.
-    catch (erro) { if (erro.code !== 'EEXIST' && !(erro.code === 'ENOENT' && origem === 'tom.md')) throw erro; }
+    catch (erro) { if (erro.code !== 'EEXIST' && !(erro.code === 'ENOENT' && ['tom.md', 'niveis.json'].includes(origem))) throw erro; }
   }
   await mkdir(join(pasta, 'salvos'), { recursive: true });
-  const configuracoes = { historico: 6, limiteContexto: 12_000, tempoLimiteMs: 300_000, esforco: 'economico', tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modelosPadrao ?? conector.modeloPadrao ?? null])) };
+  const configuracoes = { historico: 6, limiteContexto: 12_000, tempoLimiteMs: 300_000, esforco: 'automatico', versaoNivel: 1, tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modelosPadrao ?? conector.modeloPadrao ?? null])) };
   try { await gravarAtomico(join(pasta, 'configuracoes.json'), JSON.stringify(configuracoes, null, 2), true); }
   catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   try { await gravarAtomico(join(pasta, 'preferencias.json'), '[]', true); }

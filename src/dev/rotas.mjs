@@ -6,10 +6,13 @@ import { executar, localizarPrograma } from '../processos.mjs';
 import { listarProjetos, projetoCitado, validarProjeto } from './area.mjs';
 import { commitArquivos, desfazer, enviar, pendentes } from './git.mjs';
 import { chamadasPrevistas, conferirProjeto, decidirRitmo, escolherEquipe, executarTarefaDev } from './tarefa.mjs';
+import { decidirNivel, validarNiveis } from '../nivel.mjs';
 
 const existe = caminho => access(caminho).then(() => true, () => false);
 
 export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, previas, programaGit = localizarPrograma('git'), aoTerminar = () => {} }) {
+  // Nível no Dev: Automático decide pelas mesmas regras locais do chat.
+  const nivelDev = async (pedido, escolhido) => escolhido === 'automatico' || !escolhido ? decidirNivel(pedido, await dados.ler('niveis').then(validarNiveis).catch(() => validarNiveis({}))).nivel : escolhido;
   const protecoes = new Map();
   const protecao = conector => {
     if (testarProtecao) return testarProtecao(conector);
@@ -75,7 +78,7 @@ export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, pro
       const inicio = Date.now();
       let resultado;
       try {
-        resultado = await executarTarefaDev({ pedido: corpo.pedido, agente, projeto: corpo.projeto ?? null, ritmo: corpo.ritmo ?? null, conectores, usos: usos(), programaGit, emitir, sinal: controlador.signal, pastaDados: dados.pasta, testarProtecao: protecao, verPagina, esforco: corpo.esforco ?? configuracoes.esforco, modelos: configuracoes.modelos ?? {} });
+        resultado = await executarTarefaDev({ pedido: corpo.pedido, agente, projeto: corpo.projeto ?? null, ritmo: corpo.ritmo ?? null, conectores, usos: usos(), programaGit, emitir, sinal: controlador.signal, pastaDados: dados.pasta, testarProtecao: protecao, verPagina, esforco: await nivelDev(corpo.pedido, corpo.esforco ?? configuracoes.esforco), modelos: configuracoes.modelos ?? {} });
       } catch (erro) { resultado = { erro: erro.message }; }
       try {
         const dev = { pedido: corpo.pedido.slice(0, 4000), executor: resultado.executor ?? null, projeto: resultado.projeto ?? null, commit: resultado.commit ?? null, partida: resultado.partida ?? null, arquivos: resultado.arquivos ?? [], pagina: Boolean(resultado.pagina && !resultado.pagina.erro), ritmo: resultado.ritmo ?? null, tamanho: resultado.tamanho ?? null, testes: resultado.testes ?? [], envio: resultado.envio ?? null, bloqueio: resultado.bloqueio ?? null, avisos: resultado.avisos ?? [], dependencias: resultado.dependencias ?? [], prints: resultado.pagina?.pasta ?? null, tokens: resultado.tokens ?? [], segundos: Math.round((Date.now() - inicio) / 1000), cancelado: Boolean(resultado.cancelado), erro: resultado.erro ?? null };
@@ -126,7 +129,7 @@ export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, pro
       const id = randomUUID(); const controlador = new AbortController(); pedidos.set(id, controlador);
       try {
         const configuracoes = await dados.ler('configuracoes');
-        const resultado = await conferirProjeto({ agente, projeto: origem.dev.projeto, pedido: origem.dev.pedido ?? '', conectores, usos: usos(), executorAnterior: origem.dev.executor, sinal: controlador.signal, esforco: configuracoes.esforco, modelos: configuracoes.modelos ?? {} });
+        const resultado = await conferirProjeto({ agente, projeto: origem.dev.projeto, pedido: origem.dev.pedido ?? '', conectores, usos: usos(), executorAnterior: origem.dev.executor, sinal: controlador.signal, esforco: await nivelDev(origem.dev.pedido ?? '', configuracoes.esforco), modelos: configuracoes.modelos ?? {} });
         const mensagem = { id: randomUUID(), papel: 'assistente', agente: 'dev', ia: resultado.ia ?? null, motivo: 'conferência pedida', texto: resultado.erro ? 'A conferência não terminou: ' + resultado.erro : '**Conferência**\n\n' + resultado.texto, final: !resultado.erro, tokens: null, dev: { projeto: origem.dev.projeto, conferencia: true, tokens: resultado.tokens ?? [] } };
         conversa.mensagens.push(mensagem); conversa.atualizadaEm = new Date().toISOString();
         await dados.gravar('conversas', conversa.id, conversa);

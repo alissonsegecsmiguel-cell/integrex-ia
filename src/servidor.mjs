@@ -23,6 +23,8 @@ import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
 import { agenteTemTomProprio, gravarTom, lerTom, situacaoTom, voltarTom } from './tom.mjs';
 import { pedidoDeTroca } from './troca.mjs';
+import { decidirNivel, nomeNivel, pertoDoFim, validarNiveis, NIVEIS } from './nivel.mjs';
+import { aplicarAprendida, registrarCorrecao } from './correcoes.mjs';
 import { encerrarProcessos } from './processos.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,8 +64,21 @@ function validarMensagens(mensagens) {
   });
 }
 
+// Migração da 11h, uma vez: quem estava no padrão Econômico passa para Automático, e o modelo padrão antigo (um nome só)
+// vira um por nível. Modelo digitado à mão é mantido.
+export function migrarConfiguracoes(config, lista) {
+  if (!config || config.versaoNivel === 1) return null;
+  const modelos = { ...(config.modelos ?? {}) };
+  for (const conector of lista) {
+    const padrao = conector.modelosPadrao;
+    const atual = modelos[conector.id];
+    if (padrao && (atual == null || (typeof atual === 'string' && atual === padrao.economico))) modelos[conector.id] = { ...padrao };
+  }
+  return { ...config, esforco: config.esforco === 'economico' || !config.esforco ? 'automatico' : config.esforco, modelos, versaoNivel: 1 };
+}
+
 function validarConfiguracoes(valor, lista) {
-  if (!Number.isInteger(valor.historico) || valor.historico < 0 || valor.historico > 30 || !Number.isInteger(valor.limiteContexto) || valor.limiteContexto < 0 || valor.limiteContexto > 12_000 || !['economico', 'caprichado'].includes(valor.esforco) || !['claro', 'escuro', 'sistema'].includes(valor.tema)) throw problema(400, 'Configurações inválidas. Confira histórico, esforço e tema.');
+  if (!Number.isInteger(valor.historico) || valor.historico < 0 || valor.historico > 30 || !Number.isInteger(valor.limiteContexto) || valor.limiteContexto < 0 || valor.limiteContexto > 12_000 || !['automatico', 'economico', 'caprichado'].includes(valor.esforco) || !['claro', 'escuro', 'sistema'].includes(valor.tema)) throw problema(400, 'Configurações inválidas. Confira histórico, esforço e tema.');
   const modelos = Object.fromEntries(lista.map(conector => {
     const modelo = valor.modelos?.[conector.id] ?? null;
     const nomes = modelo && typeof modelo === 'object' && !Array.isArray(modelo) ? [modelo.economico ?? null, modelo.caprichado ?? null] : [modelo];
@@ -73,7 +88,7 @@ function validarConfiguracoes(valor, lista) {
   }));
   const tempoLimiteMs = valor.tempoLimiteMs ?? 300_000;
   if (!Number.isInteger(tempoLimiteMs) || tempoLimiteMs < 1000 || tempoLimiteMs > 300_000) throw problema(400, 'Tempo inválido. Use entre 1 e 300 segundos.');
-  return { historico: valor.historico, limiteContexto: valor.limiteContexto, tempoLimiteMs, esforco: valor.esforco, tema: valor.tema, modelos };
+  return { historico: valor.historico, limiteContexto: valor.limiteContexto, tempoLimiteMs, esforco: valor.esforco, versaoNivel: 1, tema: valor.tema, modelos };
 }
 
 export async function criarServidor({ porta = 5190, conectores = listaPadrao, pastaDados = join(raiz, 'dados'), pastaExemplos = join(raiz, 'exemplos'), abrirPasta = pasta => new Promise((concluir, rejeitar) => {
@@ -114,6 +129,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   let emAndamento = 0;
   const codigoAbridor = bytesAleatorios(32).toString('hex');
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
+  { const migrada = migrarConfiguracoes(await dados.ler('configuracoes').catch(() => null), conectores); if (migrada) await dados.gravar('configuracoes', null, migrada); }
+  const lerNiveis = async () => { try { return validarNiveis(await dados.ler('niveis')); } catch { return validarNiveis({}); } };
   await writeFile(join(pastaDados, 'abridor.json'), JSON.stringify({ codigo: codigoAbridor, pid: process.pid, marca: marcaVersao }));
   const codigoSessao = randomBytes(32).toString('hex');
   const pedidos = new Map();
@@ -230,8 +247,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         if (acao === 'internet' && metodo === 'POST') return json(resposta, 200, { liberada: previas.liberarInternet(token) });
         if (acao === 'planilha' && metodo === 'GET') { const { real } = await previas.caminho(token, url.searchParams.get('arquivo') ?? ''); return json(resposta, 200, lerXlsx(await readFile(real))); }
       }
-      if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca }) => ({ id, nome, tipo, cobranca })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
-      if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
+      if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca, modelosConhecidos }) => ({ id, nome, tipo, cobranca, modelosConhecidos: modelosConhecidos ?? [] })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
+      if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, modelosConhecidos: conector.modelosConhecidos ?? [], ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
       if (rota === '/api/uso' && metodo === 'GET') return json(resposta, 200, conectores.map(conector => ({ id: conector.id, nome: conector.nome, ...conector.usoAtual() })));
       if (rota === '/api/uso' && metodo === 'POST') {
         await lerCorpo(pedido);
@@ -241,6 +258,16 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       if (rota === '/api/tom' && metodo === 'GET') return json(resposta, 200, await situacaoTom(pastaDados));
       if (rota === '/api/tom' && metodo === 'PUT') return json(resposta, 200, await gravarTom(pastaDados, (await lerCorpo(pedido)).texto));
       if (rota === '/api/tom/voltar' && metodo === 'POST') { await lerCorpo(pedido); return json(resposta, 200, await voltarTom(pastaDados)); }
+      // Regras de nível aprendidas com as correções: aceitar a sugestão e desfazer nas Configurações.
+      if (rota === '/api/niveis' && metodo === 'GET') return json(resposta, 200, { aprendidas: (await lerNiveis()).aprendidas });
+      if ((rota === '/api/niveis/aprender' || rota === '/api/niveis/desfazer') && metodo === 'POST') {
+        const corpo = await lerCorpo(pedido);
+        if (typeof corpo.tipo !== 'string' || !corpo.tipo || corpo.tipo.length > 60 || (corpo.nivel != null && !NIVEIS.includes(corpo.nivel)) || (corpo.ia != null && !conectores.some(conector => conector.id === corpo.ia))) throw problema(400, 'Sugestão inválida. Atualize a tela.');
+        const atuais = await lerNiveis();
+        const regras = rota === '/api/niveis/aprender' ? aplicarAprendida(atuais, corpo) : { ...atuais, aprendidas: atuais.aprendidas.filter(item => item.tipo !== corpo.tipo) };
+        await dados.gravar('niveis', null, regras);
+        return json(resposta, 200, { aprendidas: regras.aprendidas });
+      }
       if (rota === '/api/configuracoes') {
         if (metodo === 'GET') return json(resposta, 200, await dados.ler('configuracoes'));
         if (metodo === 'PUT') { const valor = validarConfiguracoes(await lerCorpo(pedido), conectores); await dados.gravar('configuracoes', null, valor); return json(resposta, 200, valor); }
@@ -386,10 +413,37 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
           const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa && !mensagem.sistema)?.ia;
           const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
           const escolha = escolhaTroca ?? fixadaAgora ?? (corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : null) ?? (agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(pedidoTexto, await dados.ler('regras'), conectores, ultimaIa));
-          const plano = planejarModo(corpo, conectores, escolha);
-          if (refeita && (plano.participantes.length !== 1 || plano.participantes[0].id === refeita.ia)) throw problema(400, 'Escolha outra IA para refazer a resposta.');
-          const esforco = corpo.esforco ?? configuracoes.esforco;
-          if (!['economico', 'caprichado'].includes(esforco)) throw problema(400, 'Esforço inválido. Escolha Econômico ou Caprichado.');
+          // Nível (tarefa 11h): a escolha manual vence; no Automático, regras locais. Perto do fim do limite, não gasta no Caprichado.
+          const pedidoEsforco = corpo.esforco ?? configuracoes.esforco ?? 'automatico';
+          if (!['automatico', 'economico', 'caprichado'].includes(pedidoEsforco)) throw problema(400, 'Esforço inválido. Escolha Automático, Econômico ou Caprichado.');
+          const regrasNivel = await lerNiveis();
+          const decisao = decidirNivel(pedidoTexto, regrasNivel);
+          const escolhaLivre = !refeita && !escolhaTroca && !fixadaAgora && !corpo.conector && !(agente && conectores.some(conector => conector.id === agente.ia)) && (corpo.modo ?? 'automatico') === 'automatico';
+          const aprendidaIa = escolhaLivre ? regrasNivel.aprendidas.find(item => item.tipo === decisao.tipo && item.ia && conectores.some(conector => conector.id === item.ia)) : null;
+          let escolhaUsada = aprendidaIa ? { id: aprendidaIa.ia, motivo: 'você preferiu o ' + conectores.find(conector => conector.id === aprendidaIa.ia).nome + ' para ' + decisao.tipo } : escolha;
+          let nivel = pedidoEsforco; let nivelMotivo = refeita && pedidoEsforco === 'caprichado' && refeita.nivel === 'economico' ? 'refeito no caprichado por você' : 'escolhido por você';
+          if (pedidoEsforco === 'automatico') {
+            nivel = decisao.nivel; nivelMotivo = decisao.motivo;
+            const multiplo = ['comparar', 'revisar'].includes(corpo.modo);
+            const envolvidas = multiplo ? conectores.filter(conector => (corpo.participantes ?? []).includes(conector.id)) : [conectores.find(conector => conector.id === (String(corpo.modo ?? '').startsWith('ia:') ? corpo.modo.slice(3) : escolhaUsada.id))];
+            const apertada = nivel === 'caprichado' ? envolvidas.find(conector => conector && pertoDoFim(conector.usoAtual?.())) : null;
+            if (apertada) {
+              const outra = escolhaLivre ? conectores.find(conector => conector.id !== apertada.id && conector.tipo !== 'api' && !pertoDoFim(conector.usoAtual?.())) : null;
+              if (outra) escolhaUsada = { id: outra.id, motivo: apertada.nome + ' perto do fim do limite; ' + outra.nome + ' atende o caprichado' };
+              else { nivel = 'economico'; nivelMotivo = 'perto do fim do limite do plano, ficou no econômico'; }
+            }
+          }
+          const plano = planejarModo(corpo, conectores, escolhaUsada);
+          if (refeita && (plano.participantes.length !== 1 || (plano.participantes[0].id === refeita.ia && !(nivel === 'caprichado' && refeita.nivel === 'economico')))) throw problema(400, 'Escolha outra IA para refazer a resposta.');
+          if (refeita && nivel === 'caprichado' && plano.participantes[0].id === refeita.ia && conversa.mensagens.some(item => item.refaz === refeita.id && item.nivel === 'caprichado')) throw problema(400, 'Essa resposta já foi refeita no caprichado.');
+          const esforco = nivel;
+          // Correções do Alisson (sem o texto do pedido): trocar de IA, mudar o nível, refazer.
+          const ultimaResposta = conversa?.mensagens.findLast(item => item.papel === 'assistente' && !item.sistema && !item.etapa);
+          let correcao = null;
+          if (refeita) correcao = { tipo: refeita.tipoPedido ?? decisao.tipo, escolha: { ia: refeita.ia, nivel: refeita.nivel }, correcao: plano.participantes[0].id !== refeita.ia ? { ia: plano.participantes[0].id } : { nivel } };
+          else if (troca?.tipo === 'refazer' && escolhaTroca && ultimaResposta) correcao = { tipo: ultimaResposta.tipoPedido ?? decisao.tipo, escolha: { ia: ultimaResposta.ia, nivel: ultimaResposta.nivel }, correcao: { ia: escolhaTroca.id } };
+          else if (pedidoEsforco !== 'automatico' && configuracoes.esforco === 'automatico' && pedidoEsforco !== decisao.nivel) correcao = { tipo: decisao.tipo, escolha: { ia: plano.participantes[0].id, nivel: decisao.nivel }, correcao: { nivel: pedidoEsforco } };
+          const sugestao = correcao ? await registrarCorrecao(pastaDados, correcao, conectores).catch(() => null) : null;
           const id = randomUUID();
           const controlador = new AbortController();
           pedidos.set(id, controlador);
@@ -420,8 +474,9 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
               return gravacao;
             };
             emitir({ tipo: 'inicio', id, conversaId: conversa.id, conector: plano.participantes[0].id, nome: plano.participantes[0].nome, motivo: plano.motivo, contextoCortado: contexto.cortado, chamadas: plano.chamadas, modo: plano.modo, participantes: plano.participantes.map(item => item.id), grupo: id });
-            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, formatoFixo ? formatoCriar : null].filter(Boolean).join('\n\n'), tom: tomPedido, configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (pedidoGrupoTroca) mensagem.pedidoGrupo = pedidoGrupoTroca; if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
+            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, formatoFixo ? formatoCriar : null].filter(Boolean).join('\n\n'), tom: tomPedido, configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { mensagem.nivel = esforco; mensagem.nivelMotivo = mensagem.nivelAviso ? mensagem.nivelAviso : nivelMotivo; mensagem.tipoPedido = decisao.tipo; if (pedidoGrupoTroca) mensagem.pedidoGrupo = pedidoGrupoTroca; if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
             if (plano.participantes.length > 1) emitir({ tipo: 'conversa', conversa });
+            if (sugestao) emitir({ tipo: 'sugestao', texto: sugestao.texto, tipoPedido: sugestao.tipo, ia: sugestao.ia, nivel: sugestao.nivel });
           } finally {
             pedidos.delete(id);
             if (conversa) conversasAtivas.delete(conversa.id);

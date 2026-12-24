@@ -12,14 +12,19 @@ export function planejarModo(corpo, lista, escolha) {
 }
 
 // tom: bloco do tom de voz; vai na resposta do chat e na versão final da revisão, nunca na crítica.
+const modelosRecusado = modelos => modelos?.caprichado ?? 'modelo forte';
+
 export async function executarModo({ plano, contexto, pedido, instrucoes, tom = '', configuracoes, esforco, sinal, grupo, emitir, guardar, atualizar }) {
   const resultados = [];
-  async function chamar(conector, etapa, mensagens, instrucao = instrucoes, comTom = true) {
+  async function chamar(conector, etapa, mensagens, instrucao = instrucoes, comTom = true, recuo = null) {
     if (sinal.aborted) return null;
     const respostaId = randomUUID();
     emitir({ tipo: 'etapa', conector: conector.id, nome: conector.nome, etapa, respostaId, grupo });
     const modelos = configuracoes.modelos?.[conector.id];
-    const modelo = modelos && typeof modelos === 'object' ? modelos[esforco] : modelos;
+    const modelo = recuo ?? (modelos && typeof modelos === 'object' ? modelos[esforco] : modelos);
+    // Recuo possível só no Caprichado, com outro modelo para o Econômico e antes de chegar qualquer texto.
+    const reserva = !recuo && esforco === 'caprichado' && modelos && typeof modelos === 'object' && modelos.economico && modelos.economico !== modelo ? modelos.economico : null;
+    let recebeuTexto = false; let recuar = false;
     let final;
     let falhou = false;
     const controlador = new AbortController();
@@ -29,13 +34,16 @@ export async function executarModo({ plano, contexto, pedido, instrucoes, tom = 
       for await (const evento of conector.responder({ instrucoes: instrucao, ...(comTom && tom ? { tom } : {}), mensagens, modelo: modelo ?? undefined, modelos, esforco, sinal: sinalEtapa, tempoMs: configuracoes.tempoLimiteMs ?? 300_000 })) {
         if (evento.tipo === 'final') {
           if (sinalEtapa.aborted) break;
-          final = { id: respostaId, papel: 'assistente', texto: evento.texto, ia: conector.id, motivo: plano.motivo, tokens: evento.tokens ?? null, grupo, modo: plano.modo, fase: etapa, ...(plano.modo === 'comparar' ? { descartada: true } : {}), ...(plano.modo === 'revisar' ? { etapa: true } : {}) };
+          final = { id: respostaId, papel: 'assistente', texto: evento.texto, ia: conector.id, motivo: plano.motivo, tokens: evento.tokens ?? null, grupo, modo: plano.modo, fase: etapa, modelo: modelo ?? null, ...(recuo ? { nivelAviso: 'caprichado: ' + modelosRecusado(modelos) + ' indisponível, ' + recuo + ' com esforço alto' } : {}), ...(plano.modo === 'comparar' ? { descartada: true } : {}), ...(plano.modo === 'revisar' ? { etapa: true } : {}) };
           await guardar(final);
           resultados.push(final);
         }
+        if (evento.tipo === 'texto') recebeuTexto = true;
+        if (evento.tipo === 'erro' && reserva && !recebeuTexto && !sinal.aborted && !controlador.signal.aborted && ['modelo_indisponivel', 'falha_processo', 'resposta_vazia', 'desconhecido'].includes(evento.erro?.codigo)) { recuar = true; break; }
         if (evento.tipo === 'erro') falhou = true;
         emitir({ ...evento, ...(evento.tipo === 'erro' && controlador.signal.aborted && !sinal.aborted ? { erro: erroPadrao('tempo_esgotado') } : {}), conector: conector.id, etapa, respostaId, grupo });
       }
+      if (recuar) { clearTimeout(timer); return chamar(conector, etapa, mensagens, instrucao, comTom, reserva); }
       if (!final && !falhou) emitir({ tipo: 'erro', erro: erroPadrao(sinal.aborted ? 'cancelado' : controlador.signal.aborted ? 'tempo_esgotado' : 'resposta_vazia'), conector: conector.id, etapa, respostaId, grupo });
     } catch (erro) {
       emitir({ tipo: 'erro', erro: erroPadrao(erro.code === 'ENOSPC' ? 'falha_gravacao' : 'falha_processo'), conector: conector.id, etapa, respostaId, grupo });
