@@ -23,4 +23,6 @@ Use `CONFERIR-MOTORES.bat --ia codex` para conferir só ChatGPT ou acrescente `-
 
 `npm start` inicia o servidor em `http://127.0.0.1:5190`. A interface será montada após aprovação do catálogo. Encerre com `Ctrl+C`. Dados e configurações ficam em `dados/`, fora do Git. O contrato de integração está em [`docs/CONECTORES.md`](docs/CONECTORES.md).
 
-Para avaliar o visual, dê dois cliques em [`docs/catalogo/design-system__integrex-ia.html`](docs/catalogo/design-system__integrex-ia.html). O catálogo funciona sem servidor e sem internet, com dois temas e exemplos dos cinco modos. Não envia pedidos às IAs. Os padrões estão em [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md); `npm run verificar:catalogo` faz a verificação visual com Edge ou Chrome já instalado.
+Para avaliar o visual minimalista, dê dois cliques em [`docs/catalogo/design-system__integrex-ia.html`](docs/catalogo/design-system__integrex-ia.html). Ele abre direto na demonstração dos cinco modos, sem servidor, internet ou chamadas às IAs. No ícone de configurações, troque o tema ou abra o catálogo de componentes com índice numerado. Os padrões estão em [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md).
+
+`npm run verificar:catalogo` confere o visual com Edge ou Chrome instalado e perfil temporário sem login. Salva prints privados em `relatorios/fila/prints/03a/`; com o protótipo local em `referencias/visual-2026-12-24/`, também monta as comparações lado a lado. Essas pastas não vão para o Git.

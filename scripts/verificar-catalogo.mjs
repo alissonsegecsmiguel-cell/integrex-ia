@@ -1,222 +1,229 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ambienteSeguro, encerrarArvore } from '../src/processos.mjs';
-import { comPastaVazia } from '../src/conectores/comum.mjs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { comNavegador } from './apoio/navegador.mjs';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const arquivo = join(raiz, 'docs/catalogo/design-system__integrex-ia.html');
-const pastaPrints = join(raiz, 'relatorios/fila/prints');
-const navegador = [join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Microsoft/Edge/Application/msedge.exe'), join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Google/Chrome/Application/chrome.exe')].find(existsSync);
-if (!navegador) throw new Error('Navegador não encontrado. Instale Edge ou Chrome para verificar o catálogo.');
-
-function conectar(endereco) {
-  return new Promise((concluir, rejeitar) => {
-    const socket = new WebSocket(endereco);
-    socket.addEventListener('open', () => concluir(socket), { once: true });
-    socket.addEventListener('error', rejeitar, { once: true });
-  });
-}
-
-await comPastaVazia(async perfil => {
-  let socket;
-  const browser = spawn(navegador, ['--headless=new', '--disable-background-networking', '--disable-sync', '--no-first-run', '--no-default-browser-check', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, 'about:blank'], { shell: false, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], env: ambienteSeguro() });
-  const navegadorEncerrado = new Promise(concluir => browser.once('close', concluir));
-  try {
-    const endereco = await new Promise((concluir, rejeitar) => {
-      const timer = setTimeout(() => rejeitar(new Error('O navegador não iniciou em dez segundos.')), 10_000);
-      let saida = '';
-      browser.stderr.on('data', parte => { saida = (saida + parte).slice(-8000); const encontrado = /DevTools listening on (ws:\/\/[^\s]+)/.exec(saida); if (encontrado) { clearTimeout(timer); concluir(encontrado[1]); } });
-      browser.once('error', erro => { clearTimeout(timer); rejeitar(erro); });
-      browser.once('exit', () => { clearTimeout(timer); rejeitar(new Error('O navegador encerrou antes da verificação.')); });
-    });
-    socket = await conectar(endereco);
-    let sequencia = 0;
-    const pendentes = new Map();
-    const ouvintes = new Map();
-    const erros = [];
-    const externas = [];
-    socket.addEventListener('message', evento => {
-      const mensagem = JSON.parse(String(evento.data));
-      if (mensagem.id) {
-        const pendente = pendentes.get(mensagem.id);
-        if (!pendente) return;
-        pendentes.delete(mensagem.id);
-        clearTimeout(pendente.timer);
-        if (mensagem.error) pendente.rejeitar(new Error(mensagem.error.message));
-        else pendente.concluir(mensagem.result);
-      } else {
-        if (mensagem.method === 'Runtime.exceptionThrown') erros.push(mensagem.params.exceptionDetails.text);
-        if (mensagem.method === 'Network.requestWillBeSent' && /^https?:/.test(mensagem.params.request.url)) externas.push(mensagem.params.request.url);
-        ouvintes.get(mensagem.method)?.(mensagem.params);
-      }
-    });
-    function enviar(method, params = {}, sessionId) {
-      return new Promise((concluir, rejeitar) => {
-        const id = ++sequencia;
-        const timer = setTimeout(() => { pendentes.delete(id); rejeitar(new Error(`Tempo esgotado: ${method}`)); }, 10_000);
-        pendentes.set(id, { concluir, rejeitar, timer });
-        socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-      });
-    }
-    const alvo = await enviar('Target.createTarget', { url: 'about:blank' });
-    const { sessionId } = await enviar('Target.attachToTarget', { targetId: alvo.targetId, flatten: true });
-    const comando = (metodo, parametros) => enviar(metodo, parametros, sessionId);
-    const avaliar = async expressao => {
-      const resultado = await comando('Runtime.evaluate', { expression: expressao, returnByValue: true, awaitPromise: true });
-      if (resultado.exceptionDetails) throw new Error(resultado.exceptionDetails.exception?.description ?? 'Erro no JavaScript do catálogo.');
-      return resultado.result.value;
-    };
-    await comando('Page.enable');
-    await comando('Runtime.enable');
-    await comando('Network.enable');
-    await comando('Network.setBlockedURLs', { urls: ['http://*', 'https://*'] });
-    const carregado = new Promise(concluir => ouvintes.set('Page.loadEventFired', concluir));
-    await comando('Page.navigate', { url: pathToFileURL(arquivo).href });
-    await carregado;
-    await avaliar('document.fonts.ready.then(() => true)');
-    await avaliar("document.documentElement.style.overflowAnchor = 'none'");
-    await mkdir(pastaPrints, { recursive: true });
-    const contraste = String.raw`(() => {
-      function rgb(texto) { const numeros = texto.match(/[\d.]+/g)?.map(Number) ?? [0,0,0]; return [...numeros.slice(0,3), numeros[3] ?? 1]; }
-      function fundo(elemento) {
-        if (!elemento) return [255,255,255,1];
-        const cor = rgb(getComputedStyle(elemento).backgroundColor);
-        if (cor[3] === 1) return cor;
-        const anterior = fundo(elemento.parentElement);
-        return cor.slice(0,3).map((canal, indice) => canal * cor[3] + anterior[indice] * (1-cor[3])).concat(1);
-      }
-      function luminancia(cor) { return cor.slice(0,3).map(canal => { const valor = canal/255; return valor <= .04045 ? valor/12.92 : ((valor+.055)/1.055)**2.4; }).reduce((soma, canal, indice) => soma + canal * [.2126,.7152,.0722][indice], 0); }
-      const falhas = [];
-      let menor = Infinity;
-      const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (textos.nextNode()) {
-        const nodo = textos.currentNode;
-        const elemento = nodo.parentElement;
-        if (!nodo.textContent.trim() || !elemento || elemento.closest('script,style,[hidden],template') || !elemento.getClientRects().length) continue;
-        const estilo = getComputedStyle(elemento);
-        if (estilo.visibility !== 'visible') continue;
-        const frente = luminancia(rgb(estilo.color));
-        const atras = luminancia(fundo(elemento));
-        const razao = (Math.max(frente,atras)+.05)/(Math.min(frente,atras)+.05);
-        const tamanho = parseFloat(estilo.fontSize);
-        const minimo = tamanho >= 24 || (tamanho >= 18.66 && Number(estilo.fontWeight) >= 700) ? 3 : 4.5;
-        menor = Math.min(menor,razao);
-        if (razao + .01 < minimo) falhas.push({ texto:nodo.textContent.trim().slice(0,70), razao:Math.round(razao*100)/100, minimo });
-      }
-      return { menor:Math.round(menor*100)/100, falhas };
-    })()`;
-    const medidas = [];
-    const contrastes = [];
-    const modos = ['automatico', 'claude', 'chatgpt', 'comparar', 'revisar'];
-    async function capturar(nome, seletor) {
-      await avaliar("document.getElementById('retorno-catalogo').textContent = ''");
-      await avaliar('window.scrollTo(0,0)');
-      await avaliar('new Promise(concluir => requestAnimationFrame(() => requestAnimationFrame(concluir)))');
-      let clip;
-      if (seletor) clip = await avaliar(`(() => { const area = document.querySelector(${JSON.stringify(seletor)}).getBoundingClientRect(); return { x:Math.max(0,area.left+scrollX), y:Math.max(0,area.top+scrollY), width:area.width, height:area.height, scale:1 }; })()`);
-      else await avaliar('window.scrollTo(0,0)');
-      await avaliar('Promise.all(document.getAnimations().map(animacao => animacao.finished)).then(() => true)');
-      const captura = await comando('Page.captureScreenshot', { format: 'png', captureBeyondViewport: Boolean(clip), ...(clip ? { clip } : {}) });
-      await writeFile(join(pastaPrints, nome), Buffer.from(captura.data, 'base64'));
-    }
-    for (const tema of ['claro', 'escuro']) {
-      await avaliar(`if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) document.getElementById('trocar-tema').click()`);
-      assert.equal(await avaliar('document.documentElement.dataset.tema'), tema);
-      for (const largura of [1440, 1024, 760, 390]) {
-        await comando('Emulation.setDeviceMetricsOverride', { width: largura, height: 1000, deviceScaleFactor: 1, mobile: false });
-        await capturar(`visao-geral-${tema}-${largura}.png`);
-        for (const modo of modos) {
-          await avaliar(`selecionarModo(${JSON.stringify(modo)})`);
-          const medidasModo = await avaliar(String.raw`(() => {
-            const paragrafo = document.querySelector('[data-painel-modo]:not([hidden]) [data-texto-resposta]');
-            const original = paragrafo?.textContent;
-            if (paragrafo) paragrafo.textContent = 'Texto longo para leitura. '.repeat(80) + 'palavramuitolonga'.repeat(50);
-            const codigo = document.querySelector('.ix-codigo code');
-            const codigoOriginal = codigo.textContent;
-            codigo.textContent += '\n' + 'codigo_largo_'.repeat(100);
-            const fora = [...document.querySelectorAll('body *')].filter(elemento => {
-              if (!elemento.getClientRects().length || elemento.closest('pre,script,style,template,[hidden]') || elemento.classList.contains('ix-pular')) return false;
-              const area = elemento.getBoundingClientRect();
-              return area.width > 0 && (area.right > innerWidth+1 || area.left < -1);
-            }).slice(0,8).map(elemento => ({ tag:elemento.tagName,classe:elemento.className }));
-            const resultado = { largura:innerWidth, documento:document.documentElement.scrollWidth, fora };
-            if (paragrafo) paragrafo.textContent = original;
-            codigo.textContent = codigoOriginal;
-            return resultado;
-          })()`);
-          medidas.push({ tema, largura, modo, ...medidasModo });
-          assert.ok(medidasModo.documento <= largura, `Página alargada: ${JSON.stringify(medidas.at(-1))}`);
-          assert.deepEqual(medidasModo.fora, [], `Elemento fora da tela: ${JSON.stringify(medidas.at(-1))}`);
-          const contrasteModo = await avaliar(contraste);
-          assert.deepEqual(contrasteModo.falhas, [], `Contraste: ${JSON.stringify(contrasteModo.falhas)}`);
-          if (largura === 1440) contrastes.push({ tema, modo, ...contrasteModo });
-          if (modo === 'automatico' || largura === 1440) await capturar(`chat-${modo}-${tema}-${largura}.png`, `[data-painel-modo="${modo}"] .ix-app`);
+const prototipo = join(raiz, 'referencias/visual-2026-12-24/prototipo-minimalista.html');
+const pasta = join(raiz, 'relatorios/fila/prints/03a');
+await mkdir(pasta, { recursive: true });
+const modos = ['automatico', 'claude', 'chatgpt', 'comparar', 'revisar'];
+const chavesPrototipo = ['auto', 'claude', 'gpt', 'dois', 'rev'];
+const contraste = String.raw`(() => {
+  function rgb(texto) { const numeros = texto.match(/[\d.]+/g)?.map(Number) ?? [0,0,0]; return [...numeros.slice(0,3), numeros[3] ?? 1]; }
+  function fundo(elemento) {
+    if (!elemento) return [255,255,255,1];
+    const cor = rgb(getComputedStyle(elemento).backgroundColor);
+    if (cor[3] === 1) return cor;
+    const anterior = fundo(elemento.parentElement);
+    return cor.slice(0,3).map((canal, indice) => canal * cor[3] + anterior[indice] * (1-cor[3])).concat(1);
+  }
+  function luminancia(cor) { return cor.slice(0,3).map(canal => { const valor = canal/255; return valor <= .04045 ? valor/12.92 : ((valor+.055)/1.055)**2.4; }).reduce((soma, canal, indice) => soma + canal * [.2126,.7152,.0722][indice], 0); }
+  const falhas = [];
+  let menor = Infinity;
+  const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (textos.nextNode()) {
+    const nodo = textos.currentNode;
+    const elemento = nodo.parentElement;
+    if (!nodo.textContent.trim() || !elemento || elemento.closest('script,style,[hidden],dialog:not([open])') || !elemento.getClientRects().length) continue;
+    const estilo = getComputedStyle(elemento);
+    if (estilo.visibility !== 'visible') continue;
+    const frente = luminancia(rgb(estilo.color));
+    const atras = luminancia(fundo(elemento));
+    const razao = (Math.max(frente,atras)+.05)/(Math.min(frente,atras)+.05);
+    menor = Math.min(menor,razao);
+    if (razao + .01 < 4.5) falhas.push({ texto:nodo.textContent.trim().slice(0,70), razao:Math.round(razao*100)/100 });
+  }
+  return { menor:Math.round(menor*100)/100, falhas };
+})()`;
+const medidas = [];
+const referencias = [];
+const comparacoes = [];
+const contrastes = [];
+await comNavegador(async browser => {
+  for (const tema of ['claro', 'escuro']) {
+    await browser.tema(tema);
+    for (const largura of [1440, 1024, 760, 390]) {
+      const altura = largura === 390 ? 844 : 1000;
+      await browser.tamanho(largura, altura);
+      const originais = new Map();
+      if (existsSync(prototipo) && [1440, 390].includes(largura)) {
+        await browser.abrir(prototipo);
+        for (const [indice, modo] of modos.entries()) {
+          await browser.avaliar('ir(' + JSON.stringify(chavesPrototipo[indice]) + ')');
+          const metricas = await browser.avaliar("({editor:document.querySelector('.campo').getBoundingClientRect().toJSON(),trilho:document.querySelector('aside').getBoundingClientRect().width})");
+          referencias.push({ tema, largura, modo, ...metricas });
+          originais.set(modo, await browser.capturar(join(pasta, 'referencia-' + modo + '-' + tema + '-' + largura + '.png')));
         }
       }
+      await browser.abrir(arquivo);
+      await browser.avaliar('document.documentElement.dataset.tema = ' + JSON.stringify(tema));
+      const atuais = new Map();
+      for (const modo of modos) {
+        await browser.avaliar('document.activeElement.blur(); esconderDica(); selecionarModo(' + JSON.stringify(modo) + ')');
+        const medida = await browser.avaliar(String.raw`(() => {
+          const editor = document.querySelector('.ix-editor').getBoundingClientRect();
+          const trilho = document.querySelector('.ix-trilho').getBoundingClientRect();
+          const texto = document.querySelector('[data-painel-modo]:not([hidden]) [data-texto-resposta]');
+          const original = texto.textContent;
+          texto.textContent = 'Texto longo para leitura. '.repeat(80) + 'palavramuitolonga'.repeat(50);
+          const larguraDocumento = document.documentElement.scrollWidth;
+          const larguraConversa = document.querySelector('[data-conversa]').scrollWidth;
+          texto.textContent = original;
+          const fora = [...document.querySelectorAll('.ix-app button,.ix-app textarea,.ix-editor,.ix-mensagem')].filter(elemento => elemento.getClientRects().length).filter(elemento => { const area = elemento.getBoundingClientRect(); return area.left < -1 || area.right > innerWidth+1; }).map(elemento => elemento.className);
+          const pequenos = [...document.querySelectorAll('.ix-app button')].filter(elemento => elemento.getClientRects().length).filter(elemento => { const area = elemento.getBoundingClientRect(); return area.width < 35.9 || area.height < 35.9; }).map(elemento => elemento.getAttribute('aria-label'));
+          const semNome = [...document.querySelectorAll('button.ix-acao')].filter(elemento => !elemento.getAttribute('aria-label') || !elemento.dataset.dica).map(elemento => elemento.dataset.acao);
+          const textos = [];
+          const walker = document.createTreeWalker(document.querySelector('.ix-app'), NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const nodo = walker.currentNode;
+            if (nodo.textContent.trim() && !nodo.parentElement.closest('[data-conversa],[hidden]') && nodo.parentElement.getClientRects().length && getComputedStyle(nodo.parentElement).display !== 'none') textos.push(nodo.textContent.trim());
+          }
+          return { editor:editor.toJSON(), trilho:trilho.width, larguraDocumento, larguraConversa, fora, pequenos, semNome, textos };
+        })()`);
+        assert.ok(medida.larguraDocumento <= largura, 'Documento alargado');
+        assert.ok(medida.larguraConversa <= largura, 'Conversa alargada');
+        assert.deepEqual(medida.fora, []);
+        assert.deepEqual(medida.pequenos, []);
+        assert.deepEqual(medida.semNome, []);
+        assert.equal(medida.textos.length, 1, JSON.stringify(medida.textos));
+        assert.equal(Math.round(medida.editor.bottom), altura - 20);
+        assert.ok(medida.editor.y > 0);
+        assert.equal(medida.trilho, largura <= 560 ? 48 : 56);
+        medidas.push({ tema, largura, modo, ...medida });
+        const cores = await browser.avaliar(contraste);
+        assert.deepEqual(cores.falhas, [], JSON.stringify(cores.falhas));
+        contrastes.push({ tema, largura, modo, ...cores });
+        if ([1440, 390].includes(largura)) atuais.set(modo, await browser.capturar(join(pasta, 'chat-' + modo + '-' + tema + '-' + largura + '.png')));
+      }
+      if ([1440, 390].includes(largura)) {
+        for (const modo of modos) if (originais.has(modo)) comparacoes.push({ tema, largura, altura, modo, original: originais.get(modo), atual: atuais.get(modo) });
+      }
     }
-    await avaliar("selecionarModo('automatico'); document.getElementById('aba-automatico').focus()");
-    async function tecla(key, code, numero) { await comando('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: numero, ...(key === 'Enter' ? { text: '\r' } : {}) }); await comando('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: numero }); }
-    await tecla('ArrowRight', 'ArrowRight', 39);
-    assert.equal(await avaliar('document.activeElement.dataset.abaModo'), 'claude');
-    await tecla('End', 'End', 35);
-    assert.equal(await avaliar('document.activeElement.dataset.abaModo'), 'revisar');
-    await tecla('Home', 'Home', 36);
-    assert.equal(await avaliar('document.activeElement.dataset.abaModo'), 'automatico');
-    await avaliar("document.querySelector('#painel-automatico [data-modo]').value = 'comparar'; document.querySelector('#painel-automatico [data-modo]').dispatchEvent(new Event('change', { bubbles:true })); selecionarModo('automatico')");
-    assert.equal(await avaliar("document.querySelector('#painel-automatico [data-modo]').value"), 'automatico');
-    assert.equal(await avaliar("document.querySelector('#painel-automatico form [data-contador]').textContent"), '1 chamada');
-    await avaliar("document.querySelector('#painel-automatico [data-acao=historico]').focus()");
-    await tecla(' ', 'Space', 32);
-    assert.equal(await avaliar("document.activeElement.getAttribute('aria-pressed')"), 'true');
-    await avaliar("document.querySelector('#painel-automatico form').requestSubmit()");
-    assert.equal(await avaliar("document.querySelector('#painel-automatico textarea').getAttribute('aria-invalid')"), 'true');
-    await avaliar("document.querySelector('#painel-automatico textarea').value = '<img src=x onerror=alert(1)> ação & 100%'; document.querySelector('#painel-automatico form').requestSubmit()");
-    assert.equal(await avaliar("document.querySelector('#painel-automatico [data-conversa] img') === null"), true);
-    assert.ok(await avaliar("document.querySelector('#painel-automatico [data-conversa]').textContent.includes('<img src=x onerror=alert(1)>')"));
-    await avaliar("document.querySelector('#painel-automatico [data-acao=nova]').click()");
-    assert.equal(await avaliar("document.querySelector('#painel-automatico [data-conversa] h3').textContent"), 'Uma conversa nova.');
-    await avaliar("document.querySelector('#conjunto [data-acao=preferir]').click()");
-    assert.equal(await avaliar("document.querySelector('#conjunto [data-acao=preferir]').getAttribute('aria-pressed')"), 'true');
-    await avaliar("document.querySelector('#retorno [data-acao=cancelar]').click()");
-    assert.match(await avaliar("document.querySelector('[data-espera]').textContent"), /cancelado/);
-    await avaliar("document.querySelector('#acoes [data-acao=indisponivel]').click()");
-    assert.match(await avaliar("document.getElementById('retorno-catalogo').textContent"), /indisponível/);
-    await avaliar("Object.defineProperty(navigator, 'clipboard', { configurable:true, value:{ writeText:async () => { throw new Error('Cópia indisponível no teste'); } } }); document.querySelector('#respostas [data-acao=copiar]').click(); new Promise(concluir => queueMicrotask(concluir))");
-    assert.equal(await avaliar("document.getElementById('copiar-manual').open"), true);
-    await tecla('Escape', 'Escape', 27);
-    assert.equal(await avaliar("document.getElementById('copiar-manual').open"), false);
-    await avaliar("Object.defineProperty(navigator, 'clipboard', { configurable:true, value:{ writeText:async () => {} } }); document.querySelector('#respostas [data-acao=copiar]').click(); new Promise(concluir => queueMicrotask(concluir))");
-    assert.equal(await avaliar("document.getElementById('retorno-catalogo').textContent"), 'Resposta copiada.');
-    await avaliar("document.querySelector('#painel-automatico .ix-uso summary').focus()");
-    await tecla('Enter', 'Enter', 13);
-    assert.equal(await avaliar("document.querySelector('#painel-automatico .ix-uso').open"), true);
-    const teclado = [];
-    await avaliar("document.activeElement.blur(); document.body.tabIndex = -1; document.body.focus(); window.scrollTo(0,0)");
-    const quantidade = await avaliar("[...document.querySelectorAll('a[href],button,input,textarea,select,summary,[tabindex]')].filter(elemento => elemento.getClientRects().length && elemento.tabIndex >= 0 && !elemento.closest('[hidden],dialog:not([open])')).length");
-    for (let indice = 0; indice < quantidade; indice++) {
-      await tecla('Tab', 'Tab', 9);
-      const foco = await avaliar("({ visivel:document.activeElement.matches(':focus-visible'), contorno:parseFloat(getComputedStyle(document.activeElement).outlineWidth), nome:document.activeElement.tagName })");
-      assert.equal(foco.visivel, true);
-      assert.ok(foco.contorno >= 2);
-      teclado.push(foco.nome);
-    }
-    const rotulos = await avaliar("[...document.querySelectorAll('textarea:not([readonly]),select,input')].filter(elemento => !elemento.labels?.length).map(elemento => elemento.id)");
-    assert.deepEqual(rotulos, []);
-    assert.deepEqual(erros, []);
-    assert.deepEqual(externas, []);
-    const resultado = { arquivo: 'docs/catalogo/design-system__integrex-ia.html', bytes: (await stat(arquivo)).size, cenarios: medidas.length, medidas, contrastes, controlesPercorridos: teclado.length, errosJavaScript: erros, pedidosExternos: externas, interacoes: 'abas, setas, Enter, Espaço, envio vazio e seguro, nova conversa, preferência, cancelamento, indisponível e detalhes passaram' };
-    await writeFile(join(raiz, 'relatorios/fila/03-verificacao.json'), JSON.stringify(resultado, null, 2));
-    console.log(JSON.stringify({ cenarios: resultado.cenarios, bytes: resultado.bytes, controlesPercorridos: teclado.length, menorContraste: Math.min(...contrastes.map(item => item.menor)), errosJavaScript: erros.length, pedidosExternos: externas.length, prints: 'relatorios/fila/prints/' }, null, 2));
-  } catch (erro) {
-    console.error(erro);
-    throw erro;
-  } finally {
-    socket?.close();
-    await encerrarArvore(browser);
-    await navegadorEncerrado;
   }
+  await browser.tamanho(1440, 1000);
+  await browser.abrir(arquivo);
+  await browser.avaliar("document.documentElement.dataset.tema='claro'");
+  for (const seletor of ['.ix-app [data-acao=conversas]', '.ix-app [data-acao=configuracoes]', '.ix-enviar']) {
+    const area = await browser.avaliar("document.querySelector("+JSON.stringify(seletor)+").getBoundingClientRect().toJSON()");
+    await browser.enviar('Input.dispatchMouseEvent', { type:'mouseMoved', x:area.x+area.width/2, y:area.y+area.height/2 });
+    const dica = await browser.avaliar("({oculta:document.getElementById('dica').hidden,area:document.getElementById('dica').getBoundingClientRect().toJSON()})");
+    assert.equal(dica.oculta,false);
+    assert.ok(dica.area.left>=0 && dica.area.right<=1440 && dica.area.top>=0 && dica.area.bottom<=1000);
+  }
+  await browser.capturar(join(pasta, 'dica-mouse-claro-1440.png'));
+  await browser.enviar('Input.dispatchMouseEvent',{type:'mouseMoved',x:1000,y:500});
+  await browser.tamanho(390, 844);
+  await browser.abrir(arquivo);
+  await browser.avaliar("document.documentElement.dataset.tema='claro';document.querySelector('.ix-app [data-acao=conversas]').click()");
+  assert.equal(await browser.avaliar("document.getElementById('conversas').open"), true);
+  await browser.capturar(join(pasta, 'lateral-aberta-claro-390.png'));
+  for (let indice = 0; indice < 12; indice++) {
+    await browser.tecla('Tab', 'Tab', 9);
+    assert.equal(await browser.avaliar("document.activeElement.closest('dialog')?.id"), 'conversas');
+  }
+  await browser.tecla('Escape', 'Escape', 27);
+  assert.equal(await browser.avaliar("document.getElementById('conversas').open"), false);
+  assert.equal(await browser.avaliar("document.activeElement.dataset.acao"), 'conversas');
+  await browser.avaliar("document.documentElement.dataset.tema='escuro';document.querySelector('.ix-enviar').focus()");
+  assert.equal(await browser.avaliar("document.getElementById('dica').hidden"), false);
+  await browser.capturar(join(pasta, 'dica-teclado-escuro-390.png'));
+  const controles = await browser.avaliar("[...document.querySelectorAll('.ix-app button')].filter(botao=>botao.getClientRects().length).map(botao=>botao.getAttribute('aria-label'))");
+  for (const [indice, nome] of controles.entries()) {
+    await browser.avaliar("(() => {const botao=[...document.querySelectorAll('.ix-app button')].filter(elemento=>elemento.getClientRects().length)[" + indice + "];botao.blur();botao.focus();})()");
+    const foco = await browser.avaliar("({visivel:document.activeElement.matches(':focus-visible'),contorno:parseFloat(getComputedStyle(document.activeElement).outlineWidth),dica:document.getElementById('dica').getBoundingClientRect().toJSON(),oculta:document.getElementById('dica').hidden})");
+    assert.equal(foco.visivel, true, nome);
+    assert.ok(foco.contorno >= 2);
+    assert.equal(foco.oculta, false, nome);
+    assert.ok(foco.dica.left >= 0 && foco.dica.right <= 390 && foco.dica.top >= 0 && foco.dica.bottom <= 844, nome);
+  }
+  await browser.tecla('Escape', 'Escape', 27);
+  assert.equal(await browser.avaliar("document.getElementById('dica').hidden"), true);
+  await browser.avaliar("document.querySelector('[data-modo=automatico]').focus()");
+  await browser.tecla('ArrowRight', 'ArrowRight', 39);
+  assert.equal(await browser.avaliar("document.activeElement.dataset.modo"), 'claude');
+  await browser.tecla('End', 'End', 35);
+  assert.equal(await browser.avaliar("document.activeElement.dataset.modo"), 'revisar');
+  await browser.tecla('Home', 'Home', 36);
+  assert.equal(await browser.avaliar("document.activeElement.dataset.modo"), 'automatico');
+  await browser.avaliar("document.querySelector('.ix-app [data-acao=esforco]').focus()");
+  await browser.tecla(' ', 'Space', 32);
+  assert.equal(await browser.avaliar("document.activeElement.getAttribute('aria-pressed')"), 'true');
+  assert.equal(await browser.avaliar("document.activeElement.classList.contains('ix-alterado')"), true);
+  await browser.avaliar("document.querySelector('.ix-app [data-acao=historico]').click();document.querySelector('.ix-app [data-acao=agente]').click()");
+  assert.equal(await browser.avaliar("document.getElementById('agentes').open"), true);
+  await browser.avaliar("document.querySelectorAll('[data-acao=escolher-agente]')[1].click()");
+  assert.equal(await browser.avaliar("document.querySelector('.ix-app [data-acao=agente]').classList.contains('ix-alterado')"), true);
+  await browser.avaliar("document.querySelector('.ix-editor').requestSubmit()");
+  assert.equal(await browser.avaliar("document.getElementById('pedido').getAttribute('aria-invalid')"), 'true');
+  await browser.avaliar("document.getElementById('pedido').value='<img src=x onerror=alert(1)> ação & 100%';document.querySelector('.ix-editor').requestSubmit()");
+  assert.equal(await browser.avaliar("document.querySelector('[data-conversa] img') === null"), true);
+  assert.equal(await browser.avaliar("document.querySelector('[data-conversa]').textContent.includes('<img src=x onerror=alert(1)>')"), true);
+  await browser.avaliar("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Sem cópia no teste')}}});document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=copiar]').click();new Promise(concluir=>queueMicrotask(concluir))");
+  assert.equal(await browser.avaliar("document.getElementById('copiar-manual').open"), true);
+  await browser.tecla('Escape', 'Escape', 27);
+  await browser.avaliar("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async texto=>{globalThis.textoCopiado=texto;}}});document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=copiar]').click();new Promise(concluir=>queueMicrotask(concluir))");
+  assert.equal(await browser.avaliar("typeof globalThis.textoCopiado"), 'string');
+  await browser.avaliar("document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=refazer]').click()");
+  assert.equal(await browser.avaliar("document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=autor]').dataset.cor"), '2');
+  await browser.avaliar("globalThis.salvo=null;URL.createObjectURL=blob=>{globalThis.blobSalvo=blob;return 'blob:exemplo-ficticio';};URL.revokeObjectURL=()=>{};HTMLAnchorElement.prototype.click=function(){globalThis.salvo=this.download;};document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=salvar]').click()");
+  assert.equal(await browser.avaliar("globalThis.salvo"), 'resposta-exemplo.txt');
+  assert.ok((await browser.avaliar("globalThis.blobSalvo.text()")).length>0);
+  await browser.avaliar("selecionarModo('comparar');document.querySelector('[data-painel-modo=comparar] [data-acao=preferir]').click()");
+  assert.equal(await browser.avaliar("document.querySelector('[data-painel-modo=comparar] [data-acao=preferir]').getAttribute('aria-pressed')"), 'true');
+  await browser.avaliar("selecionarModo('revisar');document.querySelector('[data-painel-modo=revisar] [data-acao=etapas]').click()");
+  assert.equal(await browser.avaliar("document.getElementById('etapas').open"), true);
+  await browser.tecla('Escape', 'Escape', 27);
+  await browser.avaliar("document.querySelector('.ix-app [data-acao=conversas]').click();document.querySelector('[data-acao=apagar]').click()");
+  assert.equal(await browser.avaliar("document.getElementById('confirmar-apagar').open"), true);
+  await browser.tecla('Escape', 'Escape', 27);
+  assert.equal(await browser.avaliar("document.querySelectorAll('#conversas li').length"), 3);
+  await browser.avaliar("document.querySelector('[data-acao=apagar]').click();document.querySelector('[data-acao=confirmar-apagar]').click()");
+  assert.equal(await browser.avaliar("document.querySelectorAll('#conversas li').length"), 2);
+  await browser.tecla('Escape', 'Escape', 27);
+  await browser.avaliar("document.querySelector('.ix-app [data-acao=nova]').click()");
+  assert.equal(await browser.avaliar("document.getElementById('conversa-vazia').hidden"), false);
+  await browser.avaliar("document.querySelector('.ix-app [data-acao=configuracoes]').click();document.querySelector('[data-acao=catalogo]').click()");
+  assert.equal(await browser.avaliar("document.body.hasAttribute('data-catalogo')"), true);
+  const codigo = await browser.avaliar("(() => {const elemento=document.querySelector('.ix-codigo code');elemento.textContent+='\\n'+'codigo_largo_'.repeat(100);return {pagina:document.documentElement.scrollWidth,codigo:elemento.closest('pre').getBoundingClientRect().right};})()");
+  assert.ok(codigo.pagina <= 390);
+  assert.ok(codigo.codigo <= 390);
+  for (const tema of ['claro','escuro']) {
+    await browser.avaliar('document.documentElement.dataset.tema='+JSON.stringify(tema));
+    const cores = await browser.avaliar(contraste);
+    assert.deepEqual(cores.falhas, [], JSON.stringify(cores.falhas));
+  }
+  await browser.avaliar("document.getElementById('amostras-uso').querySelector('[data-estado=desconhecido]').click()");
+  assert.match(await browser.avaliar("document.getElementById('uso-resumo').textContent"), /Não informado/);
+  await browser.tecla('Escape', 'Escape', 27);
+  await browser.avaliar("document.querySelector('[data-acao=cancelar]').click();document.querySelector('[data-acao=indisponivel]').click()");
+  assert.match(await browser.avaliar("document.getElementById('espera-texto').textContent"), /cancelado/);
+  assert.match(await browser.avaliar("document.getElementById('retorno-catalogo').textContent"), /indisponível/);
+  await browser.avaliar("document.querySelector('[data-acao=demonstracao]').click()");
+  assert.equal(await browser.avaliar("document.body.hasAttribute('data-catalogo')"), false);
+  await browser.enviar('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await browser.enviar('Emulation.setEmulatedMedia', { features: [{ name:'prefers-reduced-motion', value:'reduce' }] });
+  await browser.avaliar("document.querySelector('.ix-app [data-acao=conversas]').click();document.querySelector('.ix-conversa-nome').click();selecionarModo('automatico');document.activeElement.blur();esconderDica()");
+  assert.equal(await browser.avaliar("getComputedStyle(document.querySelector('[data-painel-modo=automatico] .ix-resposta-acoes')).opacity"), '1');
+  await browser.capturar(join(pasta, 'toque-escuro-390.png'));
+  assert.deepEqual(browser.erros, []);
+  assert.deepEqual(browser.externas, []);
+  for (const comparacao of comparacoes) {
+    await browser.tamanho(comparacao.largura * 2, comparacao.altura);
+    await browser.avaliar("document.documentElement.dataset.tema='claro';document.body.replaceChildren();document.body.style.margin='0';document.body.style.display='flex';document.body.style.overflow='hidden'");
+    await browser.avaliar("(() => {for(const dados of ["+JSON.stringify(comparacao.original)+","+JSON.stringify(comparacao.atual)+"]){const imagem=document.createElement('img');imagem.src='data:image/png;base64,'+dados;imagem.style.width='"+comparacao.largura+"px';imagem.style.height='"+comparacao.altura+"px';document.body.append(imagem);}return Promise.all([...document.images].map(imagem=>imagem.decode()));})()");
+    await browser.capturar(join(pasta, 'lado-a-lado-' + comparacao.modo + '-' + comparacao.tema + '-' + comparacao.largura + '.png'));
+  }
+  const geometria = referencias.map(referencia => {
+    const atual = medidas.find(item => item.tema === referencia.tema && item.largura === referencia.largura && item.modo === referencia.modo);
+    const deltas = { trilho: atual.trilho - referencia.trilho, esquerdaCampo: atual.editor.x - referencia.editor.x, topoCampo: atual.editor.y - referencia.editor.y, alturaCampo: atual.editor.height - referencia.editor.height };
+    for (const valor of Object.values(deltas)) assert.ok(Math.abs(valor) < 0.25, 'Composição diferente do protótipo: ' + JSON.stringify({ referencia, deltas }));
+    return { tema:referencia.tema, largura:referencia.largura, modo:referencia.modo, deltas };
+  });
+  const resultado = { geometria, cenarios: medidas.length, bytes: (await stat(arquivo)).size, medidas, referencias, contrastes, controlesPercorridos: controles.length, errosJavaScript: browser.erros, pedidosExternos: browser.externas, comparacoes: comparacoes.length, ordemComparacao:'protótipo à esquerda, reconstrução à direita', interacoes:'teclado, dicas, lateral/Esc/foco, modos, opções, envio seguro, cópia manual, preferência, revisão, exclusão confirmada, uso e catálogo passaram' };
+  await writeFile(join(raiz,'relatorios/fila/03a-verificacao.json'),JSON.stringify(resultado,null,2));
+  console.log(JSON.stringify({ cenarios: resultado.cenarios, bytes: resultado.bytes, controlesPercorridos: controles.length, menorContraste: Math.min(...contrastes.map(item=>item.menor)), errosJavaScript: browser.erros.length, pedidosExternos: browser.externas.length, comparacoes: resultado.comparacoes, prints:'relatorios/fila/prints/03a/' },null,2));
 });

@@ -16,6 +16,8 @@ Chat local, só para o Alisson, no Windows. Ele escreve um pedido e o sistema es
 
 A tela mostra o número de chamadas antes do envio e, depois, quem respondeu e por quê.
 
+Na composição minimalista aprovada em 24/12/2026, os cinco modos ficam em ícones e só o ativo mostra o nome. O número de chamadas aparece uma única vez, em pontos junto ao envio, com nome acessível. Quem respondeu aparece por símbolo próprio do projeto; a dica informa a IA e o motivo. Sem logos ou cores das marcas.
+
 ## Regras da escolha automática
 
 - Ficam em `dados/regras.json`. O arquivo é criado na primeira abertura a partir de `exemplos/regras.json`.
@@ -42,6 +44,9 @@ Sequência obrigatória na mesma conversa: pedido de código vai para ChatGPT; "
 
 ## Conversa
 
+- Conversa sem moldura ou cabeçalho, coluna de até 720 px e campo único embaixo. Em repouso, fora da conversa só aparecem o nome do modo ativo e o convite do campo. Trilho recolhido de 56 px no computador e 48 px no celular, conforme a referência aprovada.
+- Agente, esforço e histórico ficam em ícones no campo; um sinal mostra quando saem do padrão. Ícones têm nome acessível, dica pelo mouse e pelo teclado, foco visível e área mínima de 36 px. No celular, o campo aparece sem rolar; conversas abrem por cima, com nomes em texto, e fecham com Esc.
+- Ações de copiar, salvar e refazer são discretas, visíveis no mouse, no foco e sempre em tela de toque. Erros, avisos, configurações e confirmações continuam em texto.
 - Envia só as últimas 6 mensagens (editável), mesmo quando a IA muda no meio.
 - Botões: Nova conversa, Copiar, Cancelar e Refazer com a outra IA.
 - Conversa longa mostra uma sugestão para começar outra.
@@ -52,11 +57,11 @@ Sequência obrigatória na mesma conversa: pedido de código vai para ChatGPT; "
 
 ## Uso restante dos planos
 
-- Duas linhas discretas no rodapé da lateral, uma por IA. Exemplo: "Claude: 62% livre, volta às 14:30".
-- Quando o plano tem mais de um limite (o de algumas horas e o da semana), a linha mostra o mais apertado. Um clique abre os dois, com a hora de renovação.
+- Um anel pequeno por IA no trilho, com símbolo próprio no centro. A dica informa, por exemplo: "Claude: 62% livre, volta às 14:30". O clique abre detalhes em texto.
+- Quando o plano tem mais de um limite (o de algumas horas e o da semana), o anel mostra o mais apertado. Um clique abre os dois, com a hora de renovação.
 - Atualiza ao abrir, depois de cada resposta e no botão Atualizar. Nada roda em segundo plano.
-- Abaixo de 20%, aparece um aviso curto perto do campo de mensagem, com a opção de usar a outra IA. A troca nunca é automática.
-- Mostra a hora da última leitura. Sem informação do programa, aparece "não informado", nunca 0% nem 100%.
+- Abaixo de 20%, o anel muda de cor e desenho e apresenta o aviso em texto nos detalhes. Esgotado tem traço diagonal. A troca de IA nunca é automática.
+- Mostra a hora da última leitura nos detalhes. Sem informação do programa, o anel é tracejado e a dica diz "não informado", nunca 0% nem 100%.
 - O limite é o do plano inteiro, então inclui o que foi gasto fora do INTEGREX.IA.
 
 ## Economia de tokens

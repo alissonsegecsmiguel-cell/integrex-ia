@@ -99,12 +99,14 @@
   --ix-texto-lg: 1.25rem;
   --ix-texto-xl: 2rem;
   --ix-texto-hero: clamp(2.25rem, 4.5vw, 4rem);
-  --ix-entrelinha: 1.7;
+  --ix-entrelinha: 1.65;
   --ix-espaco-1: 4px;
   --ix-espaco-2: 8px;
   --ix-espaco-3: 12px;
   --ix-espaco-4: 16px;
+  --ix-espaco-5: 20px;
   --ix-espaco-6: 24px;
+  --ix-espaco-7: 28px;
   --ix-espaco-8: 32px;
   --ix-espaco-12: 48px;
   --ix-espaco-16: 64px;
@@ -113,7 +115,17 @@
   --ix-raio-md: 10px;
   --ix-raio-lg: 16px;
   --ix-movimento: 140ms ease;
-  --ix-leitura: 66ch;
+  --ix-leitura: 720px;
+  --ix-trilho: 56px;
+  --ix-alvo: 36px;
+  --ix-icone: 18px;
+  --ix-anel: 30px;
+  --ix-coluna-simbolo: 40px;
+  --ix-conversa-movel: 14px;
+  --ix-mensagem-vertical: 10px;
+  --ix-alinhamento-texto: 5px;
+  --ix-raio-conversa: 14px;
+  --ix-escurecimento: #00000066;
 }
 
 @media (prefers-reduced-motion: reduce) {

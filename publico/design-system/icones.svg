@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="ix-menu" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
+<symbol id="ix-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="ix-fechar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="ix-ajustes" viewBox="0 0 24 24"><path d="M4 8h5m4 0h7M4 16h9m4 0h3M10 5v6m4 2v6"/></symbol>
+<symbol id="ix-auto" viewBox="0 0 24 24"><path d="m5 19 11-11M15 3v4m-2-2h4M19 11v4m-2-2h4M5 6v3M3.5 7.5h3"/></symbol>
+<symbol id="ix-duas" viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></symbol>
+<symbol id="ix-revisar" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 12-4l2 2m0-4v4h-4M19 14a7 7 0 0 1-12 4l-2-2m0 4v-4h4"/></symbol>
+<symbol id="ix-agente" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></symbol>
+<symbol id="ix-esforco" viewBox="0 0 24 24"><path d="M5 19C4 10 10 5 20 4c0 9-5 15-12 14m-3 1 8-8"/></symbol>
+<symbol id="ix-historico" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 0 3-5M4 4v4h4M12 8v5l3 2"/></symbol>
+<symbol id="ix-enviar" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+<symbol id="ix-copiar" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+<symbol id="ix-salvar" viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/></symbol>
+<symbol id="ix-ok" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+<symbol id="ix-etapas" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></symbol>
+<symbol id="ix-apagar" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></symbol>
+<symbol id="ix-tema" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></symbol>
+<symbol id="ix-atualizar" viewBox="0 0 24 24"><path d="M19 9A7 7 0 1 0 19 16M19 4v5h-5"/></symbol>
+<symbol id="ix-catalogo" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14M12 9h5m-5 4h5"/></symbol>
+<symbol id="ix-ia-1" viewBox="0 0 24 24"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
+<symbol id="ix-ia-2" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
+<symbol id="ix-ia-3" viewBox="0 0 24 24"><path d="m12 4 8 15H4z"/></symbol>
+<symbol id="ix-ia-4" viewBox="0 0 24 24"><path d="m8 5 8 0 4 7-4 7H8l-4-7z"/></symbol>
+<symbol id="ix-ia-5" viewBox="0 0 24 24"><path d="M6 5h12v14H6zM6 12h12"/></symbol>
+<symbol id="ix-ia-6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M8 12h8M12 8v8"/></symbol>
+</defs></svg>

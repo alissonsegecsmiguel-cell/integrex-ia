@@ -4,7 +4,9 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 ## Em andamento
 
-Tarefas **01 a 03 e 02a concluídas** em 24/12/2026. **Parado após a 02a**, aguardando aprovação do catálogo visual. Não iniciar a 04 ou outras tarefas sem novo pedido.
+Tarefas **01 a 03, 02a e 03a concluídas** em 24/12/2026. **Parado após a 03a** para avaliação do catálogo reconstruído. Não iniciar a 04 ou outras tarefas sem novo pedido.
+
+**Aprovação registrada:** em 24/12/2026, o Alisson aprovou expressamente a composição de `referencias/visual-2026-12-24/prototipo-minimalista.html`. A 03a usa essa referência de organização, espaços e leveza, reconstruída com o design system. Essa aprovação é do protótipo; o catálogo novo permanece disponível para conferência final.
 
 Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adicional, sem reescrever o histórico já enviado. Naquela entrega, 02a e interface real da 04 ainda não tinham sido iniciadas.
 
@@ -37,6 +39,10 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - Catálogo em `dados/codex-catalogo.json`, fora do Git, só com os modelos usados, `tool_mode` e `apply_patch_tool_type` nulos. Cache refeito quando a versão ou os modelos mudam. Captura ajustada: Luna **5.007** e Sol **5.905** caracteres, sem ferramentas; sem catálogo ajustado, **12.994** e **13.892** caracteres. Claude permanece em **2.229**. Os dois modelos ficaram abaixo de 6.000, sem precisar da exceção de tamanho da tarefa.
 - Duas chamadas reais curtas na 02a, ambas aprovadas pelo diagnóstico: Luna respondeu "oi", entrada **704**, saída **5**, cache lido **0**; Sol respondeu "oi", entrada **846**, saída **5**, cache lido **0**. Luna totalizou **709** tokens, aproximadamente **79,4%** abaixo dos 3.439 informados como comparação da chamada comum. Nenhuma geração real no Claude nesta tarefa; o resultado "oi" da 02 foi preservado como evidência anterior. Nenhum processo rastreado restante após as chamadas e a leitura de uso.
 - Consulta de uso na versão nova retornou os dois limites reais do plano; valores apenas no relatório local. Novos erros para modelo indisponível no plano e programa desatualizado. Conferência pelo `.bat` mostra mensagem original saneada, até 300 caracteres, sem e-mail, código ou chave. **54 testes passaram**, incluindo diagnóstico, catálogo/versionamento, modelos configuráveis, continuidade e arquivos por conversa. Sem alteração visual. Relatório local: `relatorios/fila/02a-relatorio.md`.
+- Tarefa 03a: protótipo aberto no navegador antes de programar. Catálogo reconstruído com trilho recolhido, conversa sem moldura/cabeçalho e campo único inferior. Removidas as três caixas de opções, barras de uso e contagem duplicada. Mantidos tokens `--ix-`, cores, temas e fonte local; 25 ícones SVG próprios, seis símbolos de IA, anéis de uso, dicas no mouse e teclado, pontos junto ao envio e sinais para opções fora do padrão.
+- Catálogo abre direto na demonstração minimalista, com os cinco modos; Configurações → Ver catálogo de componentes abre o índice numerado e os exemplos. Lateral sobreposta com nomes, Esc, contenção e retorno do foco. Cópia, salvamento, refazer, preferência, revisão e confirmação de excluir funcionam só na demonstração, sem dados reais. Textos são montados por DOM, sem interpretar HTML.
+- Validação da 03a: **55 testes passaram** e **40 cenários visuais** (dois temas, quatro larguras e cinco modos), com **20 comparações lado a lado** do protótipo e da reconstrução. Trilho, posição esquerda/topo e altura do campo coincidem nas 20 referências. Texto longo e código largo sem alargar a tela; dicas limitadas às bordas, controles de pelo menos 36 px e foco visível. Menor contraste de texto observado nas telas: **6,04:1**. Sem erros de JavaScript ou pedidos externos. HTML de aproximadamente **50 KB**, sem dependências ou novas chamadas reais às IAs.
+- Comparação visual corrigiu o deslocamento dos símbolos, o trilho e a quebra da barra no celular e o nome da revisão antes truncado. Prints novos dos cinco modos em 1440 e 390 px, nos dois temas, além de lateral, dicas e toque, ficam somente em `relatorios/fila/prints/03a/`. Resultado detalhado em `relatorios/fila/03a-verificacao.json`; relatório em `relatorios/fila/03a-relatorio.md`.
 
 ## Decisões registradas
 
@@ -60,6 +66,8 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 | 24/12/2026 | Rotas de envio da 02 executam uma IA; comparação e revisão ficam para a tarefa 04, conforme o limite desta rodada. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Arquivo de conversa usa data de São Paulo, até 40 caracteres normalizados do início do pedido e sufixos `--2`, `--3` em colisões. Sem índice adicional: título resumido da lista vem do nome do arquivo e data vem dos metadados; título completo fica no JSON selecionado. A atualização mantém o nome inicial. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Proposta visual em tons frios discretos, ação azul e seis cores de IA sem relação com marcas; fonte do sistema. HTML do catálogo incorpora os estilos de referência para funcionar sozinho, com teste de consistência. QA usa navegador instalado e perfil temporário, sem bibliotecas. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Composição do protótipo minimalista aprovada pelo Alisson: trilho de ícones, conversa livre e campo único. A proibição anterior de símbolos de IA foi substituída por símbolos SVG próprios, com nome acessível e dica, sem imitação de marca. |
+| 24/12/2026 | Seguir também a adaptação do protótipo aprovado: trilho de 56 px no computador e 48 px no celular; manter bordas/cores do design system para contraste AA, sem reproduzir o transbordamento do protótipo em algumas capturas móveis. Catálogo abre na demonstração; índice acessível pelas configurações. **(decidido sem o Alisson, revisar)** |
 
 ## Quem pode o quê
 
@@ -76,7 +84,7 @@ Não há login no sistema local. As IAs só respondem, sem criar, alterar ou apa
 
 ## Pendências
 
-- Aprovar ou ajustar o catálogo: abrir `docs/catalogo/design-system__integrex-ia.html` com dois cliques. A interface real da tarefa 04 depende dessa aprovação.
+- Conferir o catálogo reconstruído da 03a: abrir `docs/catalogo/design-system__integrex-ia.html` com dois cliques. A composição do protótipo já foi aprovada; a interface real da tarefa 04 não foi iniciada.
 - Confirmar a divisão entre as IAs e decisões marcadas para revisão.
 
 ## Backlog

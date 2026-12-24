@@ -1,36 +1,33 @@
 # Design system — INTEGREX.IA
 
-Uma ferramenta calma, com o texto em primeiro lugar. Nome em fonte do sistema, sem símbolo ou logo. Abra `catalogo/design-system__integrex-ia.html` com dois cliques: o catálogo é independente do servidor, contém exemplos fictícios e ainda precisa de aprovação.
+A composição minimalista do protótipo local foi aprovada em 24/12/2026. O catálogo reconstruído ainda será avaliado. Abra `catalogo/design-system__integrex-ia.html` com dois cliques: começa na demonstração, sem servidor ou rede. Configurações → Ver catálogo de componentes abre a visão geral com índice numerado e sete grupos; o último reúne os cinco modos.
 
-## Tokens
+## Referências reutilizáveis
 
-`publico/design-system/tokens.css` é a referência. Use somente variáveis `--ix-`: fundo, superfície, texto, texto secundário, linhas, ação, foco, erro, aviso e sucesso; fontes locais; escala tipográfica; espaços de 4 a 96 px; raios de 6 a 16 px; sombras e movimento curto. `data-tema="claro"` e `data-tema="escuro"` escolhem o tema; sem atributo, segue o sistema.
+- `publico/design-system/tokens.css`: somente tokens `--ix-`, temas claro e escuro, fonte do sistema, seis tons de IA sem relação com marcas e contraste AA.
+- `publico/design-system/componentes.css`: composição, controles, dicas, anéis, mensagens, diálogos e catálogo.
+- `publico/design-system/icones.svg`: 25 símbolos em SVG, traço único, incluindo seis formas próprias para IAs. O catálogo incorpora cópias exatas dos estilos e das definições; um teste impede divergência. Sem biblioteca, fonte externa ou etapa de build.
 
-Há seis cores de IA, `--ix-ia-1` a `--ix-ia-6`, atribuídas pela posição na lista de conectores, com o nome sempre ao lado. Nos exemplos, Claude usa ameixa e ChatGPT azul acinzentado. Não usar cores, símbolos ou logos das marcas. Cor nunca substitui texto.
+## Composição e componentes
 
-## Componentes
-
-Todos estão em `publico/design-system/componentes.css`, com exemplos no catálogo antes do uso na interface.
-
-| Componente | Quando usar |
+| Componente | Regra |
 |---|---|
-| Botões e foco | Ação principal preenchida, secundária com borda e discreta para apoio. Alvo mínimo de 44 px. Indisponibilidade explica o motivo ao clicar. |
-| Campo e editor | Rótulo visível, mensagem multilinha, seleção nativa de modo, agente e esforço. Sem histórico é um botão de alternância com estado anunciado. |
-| Contador e espera | Quantidade de chamadas antes do envio; espera e cancelamento no mesmo contexto. Sem animação contínua. |
-| Mensagem e resposta | Pedido à direita, resposta com largura confortável e metadados de quem respondeu e por quê. Código em bloco rolável pelo teclado. |
-| Comparação e revisão | Colunas que viram uma no celular, preferência explícita, etapas em `details`; versão final visível. |
-| Aviso, erro e retorno | Texto diz o que ocorreu e o que fazer; `role="alert"` para erro, região de estado para retorno. Nada depende apenas de cor. |
-| Conversas e vazio | Títulos reconhecíveis, seleção visível, botão para começar. Estado vazio orienta a primeira ação. |
-| Uso de plano | Nome, percentual livre quando informado, hora da leitura e renovação; detalhe em `details`. Abaixo de 20% avisa, esgotado orienta esperar, desconhecido diz “não informado”, vencido pede atualização. |
-| Estrutura do chat | Lateral, cabeçalho, conversa e editor. No celular a lateral passa para cima; o texto e os controles continuam acessíveis. |
-| Estrutura do catálogo | Cabeçalho com tema e atalhos, índice numerado e grupos. Último grupo contém as cinco telas completas. |
+| Trilho | 56 px no computador; 48 px até 560 px, como no protótipo aprovado. Recolhido por padrão. Conversas abrem por cima, com nomes, Esc, foco contido e retorno ao botão de origem. |
+| Conversa | Sem moldura nem cabeçalho. Coluna de até 720 px, topo de 48 px; no celular, topo de 24 px e laterais de 14 px. Pedido à direita, resposta livre com símbolo de autoria. |
+| Campo único | Até 720 px, 20 px acima da borda inferior, convite “Escreva seu pedido”. Modos, opções e envio na mesma barra, com quebra natural no celular. O nome completo da revisão nunca é truncado. |
+| Modos e custo | Cinco ícones; só o modo ativo mostra o nome. Uma única contagem em pontos, junto ao envio, com nome acessível de uma, duas ou três chamadas. Setas, Home e End também funcionam. |
+| Ícone e dica | Alvo mínimo de 36 × 36 px, nome acessível e dica curta em português no mouse e no foco. Posição limitada à janela, inclusive em diálogos. Esc dispensa a dica; foco visível de 3 px. |
+| Uso por IA | Anel de 30 px com símbolo próprio; dica traz nome, restante e renovação. Clique abre detalhes em texto. Abaixo de 20%: aviso, arco e sinal; esgotado: traço diagonal; desconhecido ou vencido: anel tracejado, sem inventar percentual. |
+| Opções | Agente, esforço e histórico ficam em ícones. Fora do padrão, marca em losango e estado acessível. Nomes de agentes continuam em texto na escolha. |
+| Resposta e ações | Símbolo tem dica com nome e motivo. Copiar, salvar, refazer, preferência e etapas aparecem no mouse, no foco e sempre no toque. Código largo rola dentro do bloco. |
+| Texto necessário | Erros, avisos, espera, nomes de conversas e agentes, configurações, detalhes e confirmação de apagar permanecem em texto. No catálogo, exclusão afeta apenas exemplos em memória. |
 
-## Acessibilidade e limites
+As três caixas de Modo/Agente/Esforço, barras de uso, cabeçalho de conversa e ações de texto substituídas por ícones foram removidas. Sem logo elaborado ou imitação de marca. A cor não substitui forma, nome acessível ou estado.
 
-Contraste mínimo de 4,5:1 para texto e 3:1 para controles/foco nos dois temas. Foco de 3 px com afastamento; rótulos, títulos, seletores nativos, botões reais e etapas operáveis pelo teclado. Tab percorre controles; Enter ou Espaço aciona; setas trocam abas dos modos. Código largo rola dentro do bloco, sem alargar a página. Texto longo quebra sem esconder conteúdo.
+## Acessibilidade e validação
 
-Respeitar `prefers-reduced-motion`. Não carregar fontes, bibliotecas, imagens ou outros recursos da internet. Não usar `innerHTML` para respostas. O catálogo usa apenas HTML, CSS e JavaScript próprios, embutidos no arquivo; os dois blocos de CSS precisam permanecer iguais aos arquivos de referência. Não há build nem instalação.
+Texto com contraste mínimo de 4,5:1; foco e controles com 3:1 nos dois temas. Controles nativos, rótulos acessíveis, foco visível, Tab e Shift+Tab, Esc e retorno de foco em diálogos. Respeitar movimento reduzido; sem animação contínua ou consulta em segundo plano.
 
-Evitar animação decorativa, cores diferentes por botão sem motivo, parágrafos longos em cartões estreitos, texto miúdo com baixo contraste e informações de implementação no fluxo de conversa. Nenhum botão do catálogo chama uma IA: os retornos identificam a demonstração.
+`npm test` confere cores, símbolos, leveza e consistência. `npm run verificar:catalogo` usa Edge ou Chrome instalado em perfil temporário, sem login e com rede bloqueada: 40 cenários (dois temas, quatro larguras e cinco modos), texto/código longos, dicas nas bordas, teclado, toque e ações. Guarda prints e resultados somente em `relatorios/fila/`. Havendo o protótipo local, gera também 20 comparações lado a lado. O HTML fica abaixo de 100 KB.
 
-Validação: `npm test` confere as combinações de cores e a independência do HTML. `npm run verificar:catalogo` usa o Edge ou Chrome já instalado, em perfil temporário sem login, com pedidos externos bloqueados. Confere quarenta cenários (dois temas, quatro larguras e cinco modos), contraste do texto renderizado, teclado e interações, e salva prints em `relatorios/fila/prints/`. Esse comando é de verificação, não é uma etapa para abrir ou usar o catálogo.
+A demonstração não chama IAs nem acessa dados reais. Pedidos e respostas entram por `textContent` e nós do DOM, nunca por HTML interpretado.

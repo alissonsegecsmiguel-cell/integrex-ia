@@ -66,7 +66,9 @@ Tudo que entra no Git fica visível para qualquer pessoa, para sempre, inclusive
 - Toda tela usa exclusivamente o design system do projeto: tokens `--ix-` e o que está em `docs/DESIGN-SYSTEM.md`. Componente novo entra primeiro nele, com exemplo no catálogo.
 - O catálogo é um HTML que abre com dois cliques, nunca uma rota do sistema.
 - O nome do sistema é **INTEGREX.IA**, sempre em maiúsculas. Em pasta, repositório e código: `integrex-ia`.
-- Interface em português do Brasil, com palavras simples. Claude e ChatGPT aparecem só como texto, sem logo nem cor de marca.
+- Interface em português do Brasil, com palavras simples. IAs usam símbolos próprios do projeto em SVG, sem logo, cor ou imitação de marca. Nome acessível e dica identificam a IA e o motivo; o nome não precisa ficar visível ao lado do símbolo.
+- Composição minimalista aprovada em 24/12/2026: conversa livre, trilho de ícones recolhido e campo único inferior. Ícones têm área mínima de 36 px e dica no mouse e no teclado, sem sair da tela. Só o modo ativo mostra nome; chamadas aparecem uma vez, em pontos junto ao envio.
+- Uso é mostrado por anéis com símbolos; agente, esforço e histórico são ícones com estado visível fora do padrão. Ações da resposta aparecem no mouse, no foco e sempre no toque. Conversas abertas, erros, avisos, configurações e confirmações continuam em texto.
 - Todo botão responde em todos os casos. Erro diz o que aconteceu e o que fazer.
 
 ## Git
