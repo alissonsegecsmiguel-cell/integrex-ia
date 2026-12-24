@@ -18,6 +18,7 @@
     "verificar:email": "node scripts/verificar-email.mjs",
     "verificar:ias": "node scripts/verificar-ias.mjs",
     "verificar:versao": "node scripts/verificar-versao.mjs",
-    "verificar:tom": "node scripts/verificar-tom.mjs"
+    "verificar:tom": "node scripts/verificar-tom.mjs",
+    "verificar:troca": "node scripts/verificar-troca.mjs"
   }
 }

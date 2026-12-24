@@ -26,7 +26,7 @@ async function api(rota, metodo = 'GET', corpo) {
 function mostrarErro(texto) { erro.textContent = texto; erro.hidden = false; }
 function mostrarAviso(texto) { aviso.textContent = texto; aviso.hidden = !texto; }
 function cor(ia) { return String((estado.conectores.findIndex(item => item.id === ia) + 6) % 6 + 1); }
-function nomeIa(id) { return estado.conectores.find(item => item.id === id)?.nome ?? 'IA indisponível'; }
+function nomeIa(id) { return id === 'sistema' ? 'INTEGREX.IA' : estado.conectores.find(item => item.id === id)?.nome ?? 'IA indisponível'; }
 function tema(valor) {
   if (valor === 'sistema') delete document.documentElement.dataset.tema;
   else document.documentElement.dataset.tema = valor;
@@ -159,7 +159,7 @@ function resposta(mensagem, origemId) {
     preferir.setAttribute('aria-pressed', String(!mensagem.descartada)); acoes.append(preferir);
   }
   acoes.append(botao('Copiar resposta', 'copiar', () => copiar(mensagem.texto)), botao('Salvar resposta', 'salvar', origem => salvarResposta(mensagem.texto, origem)));
-  if (estado.conectores.length > 1 && mensagem.id && !mensagem.dev) acoes.append(botao('Refazer com a outra IA', 'revisar', async () => {
+  if (estado.conectores.length > 1 && mensagem.id && !mensagem.dev && !mensagem.sistema) acoes.append(botao('Refazer com a outra IA', 'revisar', async () => {
     exigirLivre();
     const outras = estado.conectores.filter(item => item.id !== mensagem.ia);
     if (outras.length === 1) return enviar({ refazerRespostaId: mensagem.id, modo: 'ia:' + outras[0].id });
@@ -314,7 +314,7 @@ function desenharAvisoUso() {
 async function conferirEsgotada(texto) {
   let previsao;
   try { previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id, agente: estado.agente }); } catch { return false; }
-  if (usoDe(previsao.ia).nivel !== 'esgotado') return false;
+  if (previsao.troca || usoDe(previsao.ia).nivel !== 'esgotado') return false;
   const escolhida = estado.conectores.find(conector => conector.id === previsao.ia);
   const outra = alternativa(previsao.ia);
   const { caixa, corpo } = dialogo('IA sem limite');

@@ -20,6 +20,10 @@ Na composição minimalista aprovada em 24/12/2026, os cinco modos ficam em íco
 
 ## Regras da escolha automática
 
+- **Troca pelo nome (tarefa 11g), sem gastar e só no Automático:** "Quero que o ChatGPT responda agora", "passa pro Claude" refazem a **última pergunta** com a outra IA, e essa frase fica visível na conversa mas não vai para nenhuma IA. "ChatGPT, escreva uma headline" manda essa mensagem para ele. "Daqui pra frente usa o Claude" fixa a IA até você pedir outra ou começar outra conversa. "O que os dois acham?" usa o modo Os dois. "Compare o ChatGPT com o Claude" e "o que é o Codex?" são perguntas normais. O pedido pelo nome vence as regras de assunto e a dica mostra "você pediu o ChatGPT". IA sem limite: o sistema avisa e sugere a outra, sem trocar sozinho. Sem pergunta anterior: "Certo, a próxima vai para o ChatGPT". Esses avisos aparecem como INTEGREX.IA, sem botão de refazer. Aceita "chat gpt" separado, sem acento e com erro de uma letra.
+- **Data certa:** toda chamada leva a data e a hora do computador logo antes do pedido, e a instrução base explica que a IA está dentro do INTEGREX.IA.
+- O histórico vai para qualquer IA na troca: a pergunta e a resposta do Claude chegam ao ChatGPT, e o contrário. Com "Sem histórico" ligado, o ícone fica marcado.
+
 - Ficam em `dados/regras.json`. O arquivo é criado na primeira abertura a partir de `exemplos/regras.json`.
 - A comparação ignora acentos e maiúsculas e só vale para palavra ou expressão inteira.
 - Cada regra tem nome, IA, palavras e peso. Vence a maior soma. Uma vencedora clara pode trocar a IA; a nova IA recebe o contexto recente, com os mesmos limites da conversa.

@@ -105,7 +105,7 @@ export function criarCodex({ programa = localizarPrograma('codex'), pastaDados =
     return uso;
   }));
   return {
-    id: 'codex', nome: 'ChatGPT', tipo: 'plano', cobranca: 'Incluído no plano', modelosPadrao: { ...modelosCodex },
+    id: 'codex', nome: 'ChatGPT', apelidos: ['chat gpt', 'gpt', 'codex'], tipo: 'plano', cobranca: 'Incluído no plano', modelosPadrao: { ...modelosCodex },
     situacao,
     async *responder(opcoes) {
       const modelos = modelosPorEsforco(opcoes.modelos);
@@ -121,7 +121,7 @@ export function criarCodex({ programa = localizarPrograma('codex'), pastaDados =
           return status;
         } catch (erro) { if (erro.diagnostico) opcoes.diagnostico?.(erro.diagnostico); return { pronta: false, erro: erro.erro ?? erroPadrao('falha_processo') }; }
       };
-      yield* respostaCli({ programa, argumentos: argumentosCodex, interpretar: interpretarEventoCodex, opcoes: parametros, situacao: preparar, executarPrograma });
+      yield* respostaCli({ programa, argumentos: argumentosCodex, interpretar: interpretarEventoCodex, opcoes: parametros, situacao: preparar, executarPrograma, baseNaEntrada: false });
     },
     trabalhar(opcoes) {
       const modelos = modelosPorEsforco(opcoes.modelos);

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { executar } from '../processos.mjs';
-import { montarEntrada } from '../contexto.mjs';
+import { linhaAgora, montarEntrada } from '../contexto.mjs';
 import { blocoTom } from '../tom.mjs';
 import { classificarErro, erroPadrao } from '../erros.mjs';
 
@@ -20,7 +20,8 @@ export async function comPastaVazia(acao) {
   }
 }
 
-export async function* respostaCli({ programa, argumentos, interpretar, opcoes, situacao, guardarUso, executarPrograma = executar }) {
+// baseNaEntrada: false quando o programa já recebe a instrução base por arquivo (Codex), para não mandar duas vezes.
+export async function* respostaCli({ programa, argumentos, interpretar, opcoes, situacao, guardarUso, executarPrograma = executar, baseNaEntrada = true }) {
   const inicio = Date.now();
   const prazo = opcoes.tempoMs ?? 300_000;
   if (opcoes.sinal?.aborted) { yield { tipo: 'erro', erro: erroPadrao('cancelado') }; return; }
@@ -41,7 +42,7 @@ export async function* respostaCli({ programa, argumentos, interpretar, opcoes, 
   const trabalho = comPastaVazia(async pasta => {
     const resultado = await executarPrograma(programa, argumentos(pasta, opcoes), {
       cwd: pasta, sinal, tempoMs: Math.max(1, prazo - (Date.now() - inicio)),
-      entrada: montarEntrada(opcoes.instrucoes, opcoes.mensagens, instrucaoBase, blocoTom(opcoes.tom)),
+      entrada: montarEntrada(opcoes.instrucoes, opcoes.mensagens, baseNaEntrada ? instrucaoBase : '', blocoTom(opcoes.tom), linhaAgora(opcoes.agora)),
       linha(linha) {
         let bruto;
         try { bruto = JSON.parse(linha); } catch { return; }

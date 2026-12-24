@@ -22,6 +22,7 @@ import { lerXlsx } from './visualizar/xlsx.mjs';
 import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
 import { agenteTemTomProprio, gravarTom, lerTom, situacaoTom, voltarTom } from './tom.mjs';
+import { pedidoDeTroca } from './troca.mjs';
 import { encerrarProcessos } from './processos.mjs';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,11 +49,16 @@ async function lerCorpo(pedido) {
   } catch { throw problema(400, 'Não foi possível ler os dados. Envie um objeto JSON válido.'); }
 }
 
+function fixadaDe(conversa, lista) {
+  const ia = lista.find(conector => conector.id === conversa?.fixada?.ia);
+  return ia ? { id: ia.id, motivo: 'você pediu o ' + ia.nome } : null;
+}
+
 function validarMensagens(mensagens) {
   if (!Array.isArray(mensagens) || mensagens.length > 500) throw problema(400, 'Conversa inválida. Use até 500 mensagens.');
   return mensagens.map(mensagem => {
     if (!mensagem || !['usuario', 'assistente'].includes(mensagem.papel) || typeof mensagem.texto !== 'string' || mensagem.texto.length > 50_000) throw problema(400, 'Mensagem inválida. Confira o texto e tente novamente.');
-    return { papel: mensagem.papel, texto: mensagem.texto, ...(mensagem.ia == null ? {} : { ia: validarId(mensagem.ia) }), ...(mensagem.final === false ? { final: false } : {}), ...(mensagem.descartada ? { descartada: true } : {}), ...(mensagem.etapa ? { etapa: true } : {}) };
+    return { papel: mensagem.papel, texto: mensagem.texto, ...(mensagem.ia == null ? {} : { ia: validarId(mensagem.ia) }), ...(mensagem.final === false ? { final: false } : {}), ...(mensagem.descartada ? { descartada: true } : {}), ...(mensagem.etapa ? { etapa: true } : {}), ...(mensagem.comando ? { comando: true } : {}), ...(mensagem.sistema ? { sistema: true } : {}) };
   });
 }
 
@@ -317,9 +323,12 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         const corpo = await lerCorpo(pedido);
         if (typeof corpo.pedido !== 'string' || !corpo.pedido.trim()) throw problema(400, 'Pedido inválido. Escreva um pedido antes de enviar.');
         const conversa = corpo.conversaId ? await dados.ler('conversas', validarId(corpo.conversaId)) : null;
-        const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
+        const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa && !mensagem.sistema)?.ia;
         const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
-        const escolha = agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
+        const troca = pedidoDeTroca(corpo.pedido, conectores);
+        if (troca) return json(resposta, 200, { ia: troca.ia ?? null, motivo: troca.nome ? 'você pediu o ' + troca.nome : 'você pediu os dois', dev: 'nao', arquivo: null, troca: troca.tipo });
+        const fixada = fixadaDe(conversa, conectores);
+        const escolha = fixada ?? (agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa));
         return json(resposta, 200, { ia: escolha.id, motivo: escolha.motivo, dev: pedidoDeConstrucao(corpo.pedido), arquivo: pedidoDeArquivo(corpo.pedido) });
       }
       if (rota === '/api/enviar' && metodo === 'POST') {
@@ -340,10 +349,43 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
             pedidoTexto = conversa.mensagens[indicePedido]?.texto;
             mensagens = validarMensagens(conversa.mensagens.slice(0, indicePedido));
           }
+          // Troca de IA pelo nome (só no Automático): a frase de troca não vai para nenhuma IA.
+          let escolhaTroca = null; let comando = null; let respostaSistema = null; let fixar = null; let pedidoGrupoTroca;
+          const troca = !refeita && !corpo.conector && (corpo.modo ?? 'automatico') === 'automatico' && corpo.formatoArquivos !== true ? pedidoDeTroca(pedidoTexto, conectores) : null;
+          if (troca) {
+            const alvo = conectores.find(conector => conector.id === troca.ia);
+            const esgotada = alvo && alvo.usoAtual?.()?.nivel === 'esgotado';
+            const outra = conectores.find(conector => conector.id !== troca.ia && conector.tipo !== 'api' && conector.usoAtual?.()?.nivel !== 'esgotado');
+            if (troca.tipo === 'os-dois') { corpo.modo = 'comparar'; corpo.participantes = conectores.filter(conector => conector.tipo !== 'api').slice(0, 2).map(conector => conector.id); }
+            else if (esgotada) { comando = pedidoTexto; respostaSistema = alvo.nome + ' está sem limite agora. Nada foi trocado.' + (outra ? ' Para seguir com ' + outra.nome + ', escreva "passa pro ' + outra.nome + '".' : ''); }
+            else if (troca.tipo === 'enviar') escolhaTroca = { id: troca.ia, motivo: 'você pediu o ' + troca.nome };
+            else if (troca.tipo === 'fixar') { comando = pedidoTexto; fixar = { ia: troca.ia }; respostaSistema = 'Certo, daqui pra frente responde o ' + troca.nome + ', até você pedir outra IA ou começar outra conversa.'; }
+            else {
+              const indice = conversa?.mensagens.findLastIndex(item => item.papel === 'usuario' && !item.comando) ?? -1;
+              if (indice < 0) { comando = pedidoTexto; fixar = { ia: troca.ia, umaVez: true }; respostaSistema = 'Certo, a próxima vai para o ' + troca.nome + '.'; }
+              else { comando = pedidoTexto; pedidoTexto = conversa.mensagens[indice].texto; pedidoGrupoTroca = conversa.mensagens[indice].grupo; mensagens = validarMensagens(conversa.mensagens.slice(0, indice)); escolhaTroca = { id: troca.ia, motivo: 'você pediu o ' + troca.nome }; }
+            }
+          }
+          if (respostaSistema) {
+            const id = randomUUID(); const respostaId = randomUUID();
+            if (conversa) conversa.mensagens.push({ papel: 'usuario', texto: comando, grupo: id, comando: true });
+            else { conversa = await dados.iniciarConversa(comando, mensagens); Object.assign(conversa.mensagens.at(-1), { grupo: id, comando: true }); }
+            if (fixar) conversa.fixada = fixar;
+            conversa.mensagens.push({ id: respostaId, papel: 'assistente', ia: 'sistema', sistema: true, texto: respostaSistema, grupo: id, motivo: 'pedido de troca de IA, sem gastar' });
+            conversa.atualizadaEm = new Date().toISOString();
+            await dados.gravar('conversas', conversa.id, conversa);
+            resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8' });
+            resposta.write(JSON.stringify({ tipo: 'inicio', id, conversaId: conversa.id, conector: 'sistema', nome: 'INTEGREX.IA', motivo: 'pedido de troca de IA', chamadas: 0, modo: 'automatico', participantes: [], grupo: id }) + '\n');
+            resposta.end(JSON.stringify({ tipo: 'final', texto: respostaSistema, respostaId, conector: 'sistema', etapa: 'resposta', grupo: id, tokens: null }) + '\n');
+            return;
+          }
+          // IA fixada na conversa ("daqui pra frente usa o Claude"): vence as regras de assunto no Automático.
+          const fixadaAgora = !refeita && !escolhaTroca && !corpo.conector && (corpo.modo ?? 'automatico') === 'automatico' ? fixadaDe(conversa, conectores) : null;
+          if (fixadaAgora && conversa.fixada.umaVez) delete conversa.fixada;
           const contexto = montarContexto({ mensagens, pedido: pedidoTexto, semHistorico: corpo.semHistorico === true, quantidade: configuracoes.historico, limite: configuracoes.limiteContexto });
-          const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
+          const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa && !mensagem.sistema)?.ia;
           const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
-          const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(pedidoTexto, await dados.ler('regras'), conectores, ultimaIa);
+          const escolha = escolhaTroca ?? fixadaAgora ?? (corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : null) ?? (agente && conectores.some(conector => conector.id === agente.ia) ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(pedidoTexto, await dados.ler('regras'), conectores, ultimaIa));
           const plano = planejarModo(corpo, conectores, escolha);
           if (refeita && (plano.participantes.length !== 1 || plano.participantes[0].id === refeita.ia)) throw problema(400, 'Escolha outra IA para refazer a resposta.');
           const esforco = corpo.esforco ?? configuracoes.esforco;
@@ -354,7 +396,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
           try {
             if (conversa) {
               conversasAtivas.add(conversa.id);
-              if (!refeita) conversa.mensagens.push({ papel: 'usuario', texto: pedidoTexto, grupo: id });
+              if (comando) conversa.mensagens.push({ papel: 'usuario', texto: comando, grupo: id, comando: true });
+              else if (!refeita) conversa.mensagens.push({ papel: 'usuario', texto: pedidoTexto, grupo: id });
               conversa.atualizadaEm = new Date().toISOString();
               await dados.gravar('conversas', conversa.id, conversa);
             } else {
@@ -377,7 +420,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
               return gravacao;
             };
             emitir({ tipo: 'inicio', id, conversaId: conversa.id, conector: plano.participantes[0].id, nome: plano.participantes[0].nome, motivo: plano.motivo, contextoCortado: contexto.cortado, chamadas: plano.chamadas, modo: plano.modo, participantes: plano.participantes.map(item => item.id), grupo: id });
-            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, formatoFixo ? formatoCriar : null].filter(Boolean).join('\n\n'), tom: tomPedido, configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
+            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: [agente?.instrucoes, formatoFixo ? formatoCriar : null].filter(Boolean).join('\n\n'), tom: tomPedido, configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (pedidoGrupoTroca) mensagem.pedidoGrupo = pedidoGrupoTroca; if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
             if (plano.participantes.length > 1) emitir({ tipo: 'conversa', conversa });
           } finally {
             pedidos.delete(id);
