@@ -47,8 +47,11 @@ export async function criarDados(pasta, exemplos, lista) {
     try { await gravarAtomico(join(pasta, destino), await readFile(join(exemplos, origem), 'utf8'), true); }
     catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   }
-  const configuracoes = { historico: 6, limiteContexto: 12_000, esforco: 'economico', tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modelosPadrao ?? conector.modeloPadrao ?? null])) };
+  await mkdir(join(pasta, 'salvos'), { recursive: true });
+  const configuracoes = { historico: 6, limiteContexto: 12_000, tempoLimiteMs: 300_000, esforco: 'economico', tema: 'sistema', modelos: Object.fromEntries(lista.map(conector => [conector.id, conector.modelosPadrao ?? conector.modeloPadrao ?? null])) };
   try { await gravarAtomico(join(pasta, 'configuracoes.json'), JSON.stringify(configuracoes, null, 2), true); }
+  catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
+  try { await gravarAtomico(join(pasta, 'preferencias.json'), '[]', true); }
   catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   const caminho = (tipo, id) => tipo === 'conversas' || tipo === 'agentes' ? join(pasta, tipo, `${validarId(id)}.${tipo === 'agentes' ? 'md' : 'json'}`) : join(pasta, `${validarId(tipo)}.json`);
   return {
@@ -70,6 +73,31 @@ export async function criarDados(pasta, exemplos, lista) {
       await gravarAtomico(caminho(tipo, id), tipo === 'agentes' ? valor : JSON.stringify(valor, null, 2));
     },
     async excluir(tipo, id) { if (!['conversas', 'agentes'].includes(tipo)) throw new Error('Tipo inválido.'); await rm(caminho(tipo, id)); },
+    async renomearConversa(id, titulo) {
+      if (typeof titulo !== 'string' || !titulo.trim() || titulo.length > 100) throw new Error('Título inválido. Use entre 1 e 100 caracteres.');
+      const conversa = await this.ler('conversas', id);
+      const novoBase = nomeConversa(titulo, new Date(conversa.criadaEm));
+      const conteudo = { ...conversa, titulo: titulo.trim(), atualizadaEm: new Date().toISOString() };
+      for (let numero = 1; numero <= 10_000; numero++) {
+        const novoId = numero === 1 ? novoBase : `${novoBase}--${numero}`;
+        if (novoId === id) { await this.gravar('conversas', id, conteudo); return { ...conteudo, id }; }
+        try {
+          await gravarAtomico(caminho('conversas', novoId), JSON.stringify({ ...conteudo, id: novoId }, null, 2), true);
+          await rm(caminho('conversas', id));
+          return { ...conteudo, id: novoId };
+        } catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
+      }
+      throw new Error('Nome indisponível. Escolha outro título.');
+    },
+    async salvarResposta({ nome, extensao = 'md', texto }) {
+      if (typeof nome !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,79}$/u.test(nome) || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(nome) || !['md', 'txt'].includes(extensao) || typeof texto !== 'string' || !texto.trim() || texto.length > 200_000) throw new Error('Nome inválido. Use até 80 letras, números, espaços, hífen ou sublinhado e formato md ou txt.');
+      for (let numero = 1; numero <= 10_000; numero++) {
+        const arquivo = `${nome}${numero === 1 ? '' : `-${numero}`}.${extensao}`;
+        try { await gravarAtomico(join(pasta, 'salvos', arquivo), texto, true); return { arquivo, caminho: `dados/salvos/${arquivo}` }; }
+        catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
+      }
+      throw new Error('Nome indisponível. Escolha outro nome.');
+    },
     async listar(tipo) {
       if (!['conversas', 'agentes'].includes(tipo)) throw new Error('Tipo inválido.');
       const extensao = tipo === 'agentes' ? '.md' : '.json';

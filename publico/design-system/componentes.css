@@ -16,7 +16,7 @@ a { color: var(--ix-acao); }
 .ix-pilha { display: grid; gap: var(--ix-espaco-4); }
 .ix-folga { flex: 1; }
 .ix-icone { width: var(--ix-icone); height: var(--ix-icone); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-.ix-ia-simbolo { fill: none; stroke-width: 1.7; }
+.ix-ia-simbolo { fill: currentColor; stroke-width: 1.7; }
 [data-cor="1"] { --ix-cor-ia: var(--ix-ia-1); color: var(--ix-cor-ia); }
 [data-cor="2"] { --ix-cor-ia: var(--ix-ia-2); color: var(--ix-cor-ia); }
 [data-cor="3"] { --ix-cor-ia: var(--ix-ia-3); color: var(--ix-cor-ia); }
@@ -34,7 +34,7 @@ a { color: var(--ix-acao); }
 .ix-anel { width: var(--ix-anel); height: var(--ix-anel); overflow: visible; }
 .ix-anel-base { fill: none; stroke: var(--ix-linha-forte); stroke-width: 2; }
 .ix-anel-progresso { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
-.ix-anel-simbolo { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ix-anel-simbolo { fill: currentColor; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ix-uso-icone { padding: 0; }
 .ix-uso-icone[data-estado="baixo"] { color: var(--ix-aviso); }
 .ix-uso-icone[data-estado="esgotado"] { color: var(--ix-erro); }
@@ -58,7 +58,7 @@ a { color: var(--ix-acao); }
 .ix-comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ix-espaco-7); }
 .ix-comparacao > * { min-width: 0; }
 .ix-comparacao [data-preferida="true"] { outline: 2px solid var(--ix-foco); outline-offset: var(--ix-espaco-1); border-radius: var(--ix-raio-sm); }
-.ix-editor { flex: 0 0 auto; width: calc(100% - var(--ix-espaco-12)); max-width: var(--ix-leitura); margin: 0 auto var(--ix-espaco-5); padding: var(--ix-espaco-3); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-lg); background: var(--ix-fundo); }
+.ix-editor { flex: 0 0 auto; width: calc(100% - var(--ix-espaco-12)); max-width: var(--ix-leitura); margin: 0 auto var(--ix-espaco-5); padding: var(--ix-espaco-3); border: 1px solid var(--ix-linha); border-radius: var(--ix-raio-lg); background: var(--ix-fundo); }
 .ix-editor:focus-within { border-color: var(--ix-foco); }
 .ix-editor textarea { display: block; width: 100%; min-height: 0; max-height: 30dvh; padding: 2px calc(var(--ix-espaco-3) / 2) var(--ix-espaco-2); resize: none; border: 0; background: transparent; color: var(--ix-texto); font: inherit; }
 .ix-editor textarea::placeholder { color: var(--ix-texto-secundario); opacity: 1; }
@@ -122,3 +122,20 @@ body[data-catalogo] .ix-app { height: min(900px, 100dvh); }
   .ix-modos .ix-acao { max-width: 100%; }
   .ix-nome-modo { white-space: nowrap; }
 }
+.ix-formatado { white-space: pre-wrap; min-width: 0; }
+.ix-formatado > * + * { margin-top: var(--ix-espaco-4); }
+.ix-formatado h3, .ix-formatado h4, .ix-formatado h5, .ix-formatado h6 { font-size: var(--ix-texto-md); }
+.ix-formatado ul, .ix-formatado ol { padding-left: var(--ix-espaco-6); white-space: normal; }
+.ix-bloco-codigo { position: relative; min-width: 0; white-space: normal; }
+.ix-bloco-codigo > .ix-acao { position: absolute; top: var(--ix-espaco-1); right: var(--ix-espaco-1); background: var(--ix-codigo-fundo); }
+.ix-bloco-codigo .ix-codigo { padding-top: var(--ix-espaco-12); }
+.ix-tabela-area { max-width: 100%; overflow-x: auto; white-space: normal; }
+.ix-tabela-area table { border-collapse: collapse; font-size: var(--ix-texto-sm); }
+.ix-tabela-area th, .ix-tabela-area td { border: 1px solid var(--ix-linha-forte); padding: var(--ix-espaco-2); text-align: left; min-width: 100px; }
+.ix-etapas { margin-top: var(--ix-espaco-4); border-top: 1px solid var(--ix-linha); }
+.ix-etapas > summary { min-height: var(--ix-alvo); padding-top: var(--ix-espaco-2); }
+#mensagens > .ix-mensagem { margin-bottom: 0; white-space: pre-wrap; }
+#mensagens > .ix-resposta, #mensagens > .ix-comparacao { margin-bottom: var(--ix-espaco-4); }
+.ix-resposta-acoes .ix-acao[aria-pressed="true"] { color: var(--ix-texto); }
+.ix-conversas .ix-pilha > .ix-pilha { margin-top: auto; padding-top: var(--ix-espaco-6); border-top: 1px solid var(--ix-linha); }
+dialog textarea { width: 100%; min-height: 120px; }

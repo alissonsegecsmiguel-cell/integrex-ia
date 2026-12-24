@@ -3,6 +3,9 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { executarModo, planejarModo } from './modos.mjs';
+import { ambienteSeguro } from './processos.mjs';
 import { conectores as listaPadrao, modosDisponiveis } from './conectores/lista.mjs';
 import { criarDados, lerAgente, validarId } from './dados.mjs';
 import { montarContexto } from './contexto.mjs';
@@ -51,10 +54,16 @@ function validarConfiguracoes(valor, lista) {
     if (modelo && typeof modelo === 'object') return [conector.id, { economico: nomes[0], caprichado: nomes[1] }];
     return [conector.id, modelo];
   }));
-  return { historico: valor.historico, limiteContexto: valor.limiteContexto, esforco: valor.esforco, tema: valor.tema, modelos };
+  const tempoLimiteMs = valor.tempoLimiteMs ?? 300_000;
+  if (!Number.isInteger(tempoLimiteMs) || tempoLimiteMs < 1000 || tempoLimiteMs > 300_000) throw problema(400, 'Tempo inválido. Use entre 1 e 300 segundos.');
+  return { historico: valor.historico, limiteContexto: valor.limiteContexto, tempoLimiteMs, esforco: valor.esforco, tema: valor.tema, modelos };
 }
 
-export async function criarServidor({ porta = 5190, conectores = listaPadrao, pastaDados = join(raiz, 'dados'), pastaExemplos = join(raiz, 'exemplos') } = {}) {
+export async function criarServidor({ porta = 5190, conectores = listaPadrao, pastaDados = join(raiz, 'dados'), pastaExemplos = join(raiz, 'exemplos'), abrirPasta = pasta => new Promise((concluir, rejeitar) => {
+  const processo = spawn('explorer.exe', [pasta], { shell: false, windowsHide: true, env: ambienteSeguro(), stdio: 'ignore' });
+  processo.once('error', rejeitar);
+  processo.once('spawn', concluir);
+}) } = {}) {
   if (!conectores.length || new Set(conectores.map(conector => conector.id)).size !== conectores.length) throw new Error('A lista de IAs está vazia ou contém identificadores repetidos.');
   for (const conector of conectores) validarId(conector.id);
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
@@ -63,10 +72,16 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const conversasAtivas = new Set();
   const leiturasUso = new Set();
   let fechando = false;
+  let alterando = false;
+  async function exclusivo(acao) {
+    if (pedidos.size || alterando) throw problema(409, 'Aguarde o pedido ou a alteração atual terminar.');
+    alterando = true;
+    try { return await acao(); } finally { alterando = false; }
+  }
   let endereco;
   function consultarUso(conector) {
     if (fechando || conector.tipo === 'api') return Promise.resolve(conector.usoAtual());
-    const leitura = Promise.resolve().then(() => conector.uso());
+    const leitura = Promise.resolve().then(() => conector.uso()).catch(() => conector.usoAtual());
     leiturasUso.add(leitura);
     leitura.finally(() => leiturasUso.delete(leitura)).catch(() => {});
     return leitura;
@@ -90,6 +105,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       if (rota === '/api/identidade' && metodo === 'GET') return json(resposta, 200, { aplicativo: 'integrex-ia', versao: 1 });
       if (rota === '/api/sessao' && metodo === 'GET') return json(resposta, 200, { codigo: codigoSessao, aplicativo: 'integrex-ia' });
       if (rota.startsWith('/api/') && !compararCodigo(pedido.headers['x-ix-sessao'], codigoSessao)) throw problema(403, 'Código de sessão inválido. Reabra a janela do sistema.');
+      if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca }) => ({ id, nome, tipo, cobranca })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
       if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
       if (rota === '/api/uso' && metodo === 'GET') return json(resposta, 200, conectores.map(conector => ({ id: conector.id, nome: conector.nome, ...conector.usoAtual() })));
       if (rota === '/api/uso' && metodo === 'POST') {
@@ -109,6 +125,33 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
           await dados.gravar('regras', null, regras);
           return json(resposta, 200, { regras });
         }
+      }
+      if (rota === '/api/salvos' && metodo === 'POST') return json(resposta, 200, await dados.salvarResposta(await lerCorpo(pedido)));
+      if (rota === '/api/salvos/abrir-pasta' && metodo === 'POST') {
+        await lerCorpo(pedido);
+        await abrirPasta(join(pastaDados, 'salvos'));
+        return json(resposta, 200, { aberta: true });
+      }
+      const renomear = /^\/api\/conversas\/([^/]+)\/renomear$/.exec(rota);
+      if (renomear && metodo === 'POST') {
+        const corpo = await lerCorpo(pedido);
+        return json(resposta, 200, await exclusivo(() => dados.renomearConversa(validarId(decodeURIComponent(renomear[1])), corpo.titulo)));
+      }
+      if (rota === '/api/preferencias' && metodo === 'POST') {
+        const corpo = await lerCorpo(pedido);
+        return json(resposta, 200, await exclusivo(async () => {
+          const conversa = await dados.ler('conversas', validarId(corpo.conversaId));
+          const escolhida = conversa.mensagens.find(item => item.id === corpo.respostaId && item.modo === 'comparar' && item.papel === 'assistente');
+          if (!escolhida) throw problema(400, 'Resposta inválida. Escolha uma resposta da comparação.');
+          for (const mensagem of conversa.mensagens.filter(item => item.grupo === escolhida.grupo && item.papel === 'assistente')) mensagem.descartada = mensagem.id !== escolhida.id;
+          const preferencias = await dados.ler('preferencias');
+          const registro = { conversaId: conversa.id, grupo: escolhida.grupo, respostaId: escolhida.id, ia: escolhida.ia, em: new Date().toISOString() };
+          const indice = preferencias.findIndex(item => item.conversaId === conversa.id && item.grupo === escolhida.grupo);
+          if (indice < 0) preferencias.push(registro); else preferencias[indice] = registro;
+          await dados.gravar('preferencias', null, preferencias);
+          await dados.gravar('conversas', conversa.id, conversa);
+          return conversa;
+        }));
       }
       if (rota === '/api/conversas' && metodo === 'GET') return json(resposta, 200, await dados.listar('conversas'));
       if (rota === '/api/agentes' && metodo === 'GET') return json(resposta, 200, await dados.listar('agentes'));
@@ -147,61 +190,83 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         return json(resposta, 200, { cancelado: true });
       }
       if (rota === '/api/enviar' && metodo === 'POST') {
-        if (pedidos.size) throw problema(409, 'Já há um pedido em andamento. Aguarde ou cancele antes de enviar outro.');
-        const corpo = await lerCorpo(pedido);
-        const configuracoes = await dados.ler('configuracoes');
-        const conversaId = corpo.conversaId == null ? null : validarId(corpo.conversaId);
-        let conversa = conversaId ? { ...await dados.ler('conversas', conversaId), id: conversaId } : null;
-        const mensagens = validarMensagens(conversa?.mensagens ?? corpo.mensagens ?? []);
-        const contexto = montarContexto({ mensagens, pedido: corpo.pedido, semHistorico: corpo.semHistorico === true, quantidade: configuracoes.historico, limite: configuracoes.limiteContexto });
-        const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
-        const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
-        const conector = conectores.find(item => item.id === escolha.id);
-        if (!conector) throw problema(400, 'IA não encontrada. Escolha uma IA disponível.');
-        if (conector.tipo === 'api') throw problema(403, 'Conector pago desligado. Aceite o aviso de custo nas configurações antes de ligar.');
-        const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
-        const esforco = corpo.esforco ?? configuracoes.esforco;
-        if (!['economico', 'caprichado'].includes(esforco)) throw problema(400, 'Esforço inválido. Escolha Econômico ou Caprichado.');
-        if (pedidos.size) throw problema(409, 'Já há um pedido em andamento. Aguarde ou cancele.');
-        const id = randomUUID();
-        const controlador = new AbortController();
-        pedidos.set(id, controlador);
-        if (conversa) conversasAtivas.add(conversa.id);
-        try {
-          if (conversa) {
-            conversa.mensagens.push({ papel: 'usuario', texto: corpo.pedido });
-            conversa.atualizadaEm = new Date().toISOString();
-            await dados.gravar('conversas', conversa.id, conversa);
-          } else conversa = await dados.iniciarConversa(corpo.pedido, mensagens);
-          conversasAtivas.add(conversa.id);
-        } catch (erro) { pedidos.delete(id); if (conversa) conversasAtivas.delete(conversa.id); throw erro; }
-        resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
-        const escrever = evento => { if (!resposta.destroyed) resposta.write(JSON.stringify(evento) + '\n'); };
-        resposta.once('close', () => { if (!resposta.writableEnded) controlador.abort(); });
-        try {
-          escrever({ tipo: 'inicio', id, conversaId: conversa.id, conector: conector.id, nome: conector.nome, motivo: escolha.motivo, contextoCortado: contexto.cortado, chamadas: 1 });
-          const modelos = configuracoes.modelos?.[conector.id];
-          const modelo = modelos && typeof modelos === 'object' ? modelos[esforco] : modelos;
-          for await (const evento of conector.responder({ instrucoes: agente?.instrucoes ?? '', mensagens: contexto.mensagens, modelo: modelo ?? undefined, modelos, esforco, sinal: controlador.signal })) {
-            if (evento.tipo === 'final') {
-              conversa.mensagens.push({ papel: 'assistente', texto: evento.texto, ia: conector.id, motivo: escolha.motivo, tokens: evento.tokens ?? null });
-              conversa.atualizadaEm = new Date().toISOString();
-              try { await dados.gravar('conversas', conversa.id, conversa); }
-              catch { escrever({ tipo: 'erro', erro: erroPadrao('falha_gravacao') }); return; }
-            }
-            escrever(evento);
+        await exclusivo(async () => {
+          const corpo = await lerCorpo(pedido);
+          const configuracoes = await dados.ler('configuracoes');
+          let conversa = corpo.conversaId ? { ...await dados.ler('conversas', validarId(corpo.conversaId)), id: corpo.conversaId } : null;
+          let mensagens = validarMensagens(conversa?.mensagens ?? corpo.mensagens ?? []);
+          let pedidoTexto = corpo.pedido;
+          let refeita;
+          if (corpo.refazerRespostaId) {
+            if (!conversa) throw problema(400, 'Abra a conversa antes de refazer.');
+            const indice = conversa.mensagens.findIndex(item => item.id === corpo.refazerRespostaId && item.papel === 'assistente' && !item.etapa);
+            if (indice < 0) throw problema(400, 'Resposta inválida. Atualize a conversa.');
+            refeita = conversa.mensagens[indice];
+            const grupoPedido = refeita.pedidoGrupo ?? refeita.grupo;
+            const indicePedido = conversa.mensagens.findLastIndex((item, posicao) => posicao < indice && item.papel === 'usuario' && (!grupoPedido || !item.grupo || item.grupo === grupoPedido));
+            pedidoTexto = conversa.mensagens[indicePedido]?.texto;
+            mensagens = validarMensagens(conversa.mensagens.slice(0, indicePedido));
           }
-        } finally {
-          pedidos.delete(id);
-          conversasAtivas.delete(conversa.id);
-          resposta.end();
-          void consultarUso(conector).catch(() => {});
-        }
+          const contexto = montarContexto({ mensagens, pedido: pedidoTexto, semHistorico: corpo.semHistorico === true, quantidade: configuracoes.historico, limite: configuracoes.limiteContexto });
+          const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
+          const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
+          const escolha = corpo.conector ? { id: corpo.conector, motivo: 'IA escolhida por você.' } : agente ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(pedidoTexto, await dados.ler('regras'), conectores, ultimaIa);
+          const plano = planejarModo(corpo, conectores, escolha);
+          if (refeita && (plano.participantes.length !== 1 || plano.participantes[0].id === refeita.ia)) throw problema(400, 'Escolha outra IA para refazer a resposta.');
+          const esforco = corpo.esforco ?? configuracoes.esforco;
+          if (!['economico', 'caprichado'].includes(esforco)) throw problema(400, 'Esforço inválido. Escolha Econômico ou Caprichado.');
+          const id = randomUUID();
+          const controlador = new AbortController();
+          pedidos.set(id, controlador);
+          try {
+            if (conversa) {
+              conversasAtivas.add(conversa.id);
+              if (!refeita) conversa.mensagens.push({ papel: 'usuario', texto: pedidoTexto, grupo: id });
+              conversa.atualizadaEm = new Date().toISOString();
+              await dados.gravar('conversas', conversa.id, conversa);
+            } else {
+              conversa = await dados.iniciarConversa(pedidoTexto, mensagens);
+              conversa.mensagens.at(-1).grupo = id;
+              await dados.gravar('conversas', conversa.id, conversa);
+            }
+            conversasAtivas.add(conversa.id);
+            resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
+            const emitir = evento => { if (!resposta.destroyed) resposta.write(JSON.stringify(evento) + '\n'); };
+            resposta.once('close', () => { if (!resposta.writableEnded) controlador.abort(); });
+            let gravacao = Promise.resolve();
+            const atualizar = () => {
+              const copia = JSON.parse(JSON.stringify(conversa));
+              copia.atualizadaEm = new Date().toISOString();
+              gravacao = gravacao.then(() => dados.gravar('conversas', conversa.id, copia));
+              return gravacao;
+            };
+            emitir({ tipo: 'inicio', id, conversaId: conversa.id, conector: plano.participantes[0].id, nome: plano.participantes[0].nome, motivo: plano.motivo, contextoCortado: contexto.cortado, chamadas: plano.chamadas, modo: plano.modo, participantes: plano.participantes.map(item => item.id), grupo: id });
+            await executarModo({ plano, contexto: contexto.mensagens, pedido: pedidoTexto, instrucoes: agente?.instrucoes ?? '', configuracoes, esforco, sinal: controlador.signal, grupo: id, emitir, guardar: async mensagem => { if (refeita) { mensagem.refaz = refeita.id; mensagem.pedidoGrupo = refeita.pedidoGrupo ?? refeita.grupo; } conversa.mensagens.push(mensagem); await atualizar(); }, atualizar });
+            if (plano.participantes.length > 1) emitir({ tipo: 'conversa', conversa });
+          } finally {
+            pedidos.delete(id);
+            if (conversa) conversasAtivas.delete(conversa.id);
+            resposta.end();
+            for (const conector of plano.participantes) void consultarUso(conector).catch(() => {});
+          }
+        });
         return;
       }
-      if (rota === '/' && metodo === 'GET') { resposta.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return resposta.end('INTEGREX.IA — servidor pronto. A interface será montada após a aprovação do catálogo.'); }
-      const arquivos = new Map([['/design-system/tokens.css', 'design-system/tokens.css'], ['/design-system/componentes.css', 'design-system/componentes.css']]);
-      if (metodo === 'GET' && arquivos.has(rota)) { const texto = await readFile(join(raiz, 'publico', arquivos.get(rota))); resposta.writeHead(200, { 'content-type': 'text/css; charset=utf-8' }); return resposta.end(texto); }
+      const arquivos = new Map([
+        ['/', ['index.html', 'text/html']],
+        ['/app.mjs', ['app.mjs', 'text/javascript']],
+        ['/formatar.mjs', ['formatar.mjs', 'text/javascript']],
+        ['/ui.mjs', ['ui.mjs', 'text/javascript']],
+        ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
+        ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
+        ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']]
+      ]);
+      if (metodo === 'GET' && arquivos.has(rota)) {
+        const [arquivo, tipo] = arquivos.get(rota);
+        const texto = await readFile(join(raiz, 'publico', arquivo));
+        resposta.writeHead(200, { 'content-type': tipo + '; charset=utf-8' });
+        return resposta.end(texto);
+      }
       throw problema(404, 'Esse endereço não existe. Volte para a janela inicial.');
     } catch (erro) {
       if (resposta.headersSent) { if (!resposta.destroyed) resposta.end(JSON.stringify({ tipo: 'erro', erro: erroPadrao('falha_processo') }) + '\n'); return; }

@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { ambienteSeguro, encerrarArvore } from '../../src/processos.mjs';
 import { comPastaVazia } from '../../src/conectores/comum.mjs';
 
-export async function comNavegador(acao) {
+export async function comNavegador(acao, { origemLocal } = {}) {
   const executavel = [join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Microsoft/Edge/Application/msedge.exe'), join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Google/Chrome/Application/chrome.exe')].find(existsSync);
   if (!executavel) throw new Error('Edge ou Chrome não encontrado para a verificação visual.');
   return comPastaVazia(async perfil => {
@@ -39,7 +39,7 @@ export async function comNavegador(acao) {
           if (mensagem.error) pendente.rejeitar(new Error(mensagem.error.message)); else pendente.concluir(mensagem.result);
         } else {
           if (mensagem.method === 'Runtime.exceptionThrown') erros.push(mensagem.params.exceptionDetails.exception?.description ?? mensagem.params.exceptionDetails.text);
-          if (mensagem.method === 'Network.requestWillBeSent' && /^https?:/.test(mensagem.params.request.url)) externas.push(mensagem.params.request.url);
+          if (mensagem.method === 'Network.requestWillBeSent' && /^https?:/.test(mensagem.params.request.url) && (!origemLocal || new URL(mensagem.params.request.url).origin !== origemLocal)) externas.push(mensagem.params.request.url);
           ouvintes.get(mensagem.method)?.(mensagem.params);
         }
       });
@@ -61,10 +61,17 @@ export async function comNavegador(acao) {
       await enviar('Page.enable');
       await enviar('Runtime.enable');
       await enviar('Network.enable');
-      await enviar('Network.setBlockedURLs', { urls: ['http://*', 'https://*'] });
+      if (origemLocal) {
+        if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origemLocal)) throw new Error('Origem de teste não local.');
+        ouvintes.set('Fetch.requestPaused', evento => {
+          const permitida = new URL(evento.request.url).origin === origemLocal;
+          void enviar(permitida ? 'Fetch.continueRequest' : 'Fetch.failRequest', { requestId: evento.requestId, ...(permitida ? {} : { errorReason: 'BlockedByClient' }) }).catch(() => {});
+        });
+        await enviar('Fetch.enable', { patterns: [{ urlPattern: 'http*' }] });
+      } else await enviar('Network.setBlockedURLs', { urls: ['http://*', 'https://*'] });
       const abrir = async arquivo => {
         const carregado = new Promise(concluir => ouvintes.set('Page.loadEventFired', concluir));
-        await enviar('Page.navigate', { url: pathToFileURL(arquivo).href });
+        await enviar('Page.navigate', { url: /^http:\/\/127\.0\.0\.1:\d+\//.test(arquivo) ? arquivo : pathToFileURL(arquivo).href });
         await carregado;
         await avaliar('document.fonts.ready.then(() => true)');
       };

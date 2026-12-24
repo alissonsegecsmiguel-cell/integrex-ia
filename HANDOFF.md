@@ -4,9 +4,9 @@ Memória oficial do projeto. Atualize antes de todo commit. O repositório é p�
 
 ## Em andamento
 
-Tarefas **01 a 03, 02a e 03a concluídas** em 24/12/2026. **Parado após a 03a** para avaliação do catálogo reconstruído. Não iniciar a 04 ou outras tarefas sem novo pedido.
+Tarefas **01 a 04, 02a e 03a concluídas** em 24/12/2026. **Parado após a 04.** Não iniciar a 05 ou outras tarefas sem novo pedido. Pendente da 04: teste real do ChatGPT, bloqueado pelo limite de algumas horas do plano esgotado no momento do teste.
 
-**Aprovação registrada:** em 24/12/2026, o Alisson aprovou expressamente a composição de `referencias/visual-2026-12-24/prototipo-minimalista.html`. A 03a usa essa referência de organização, espaços e leveza, reconstruída com o design system. Essa aprovação é do protótipo; o catálogo novo permanece disponível para conferência final.
+**Aprovação registrada:** em 24/12/2026, o Alisson aprovou expressamente a composição de `referencias/visual-2026-12-24/prototipo-minimalista.html`. A 03a usa essa referência de organização, espaços e leveza, reconstruída com o design system. Essa aprovação é do protótipo; a composição do catálogo reconstruído também foi aprovada expressamente em 24/12/2026, no pedido de execução da 04.
 
 Complemento solicitado da **tarefa 02 concluído** em 24/12/2026, em commit adicional, sem reescrever o histórico já enviado. Naquela entrega, 02a e interface real da 04 ainda não tinham sido iniciadas.
 
@@ -43,6 +43,16 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 - Catálogo abre direto na demonstração minimalista, com os cinco modos; Configurações → Ver catálogo de componentes abre o índice numerado e os exemplos. Lateral sobreposta com nomes, Esc, contenção e retorno do foco. Cópia, salvamento, refazer, preferência, revisão e confirmação de excluir funcionam só na demonstração, sem dados reais. Textos são montados por DOM, sem interpretar HTML.
 - Validação da 03a: **55 testes passaram** e **40 cenários visuais** (dois temas, quatro larguras e cinco modos), com **20 comparações lado a lado** do protótipo e da reconstrução. Trilho, posição esquerda/topo e altura do campo coincidem nas 20 referências. Texto longo e código largo sem alargar a tela; dicas limitadas às bordas, controles de pelo menos 36 px e foco visível. Menor contraste de texto observado nas telas: **6,04:1**. Sem erros de JavaScript ou pedidos externos. HTML de aproximadamente **50 KB**, sem dependências ou novas chamadas reais às IAs.
 - Comparação visual corrigiu o deslocamento dos símbolos, o trilho e a quebra da barra no celular e o nome da revisão antes truncado. Prints novos dos cinco modos em 1440 e 390 px, nos dois temas, além de lateral, dicas e toque, ficam somente em `relatorios/fila/prints/03a/`. Resultado detalhado em `relatorios/fila/03a-verificacao.json`; relatório em `relatorios/fila/03a-relatorio.md`.
+- Tarefa 04: cores do protótipo nos tokens (fundo claro quente, escuro grafite, símbolos de IA preenchidos, ChatGPT verde-azulado, Claude ameixa, enviar na cor do texto, borda do campo suave em repouso e forte no foco), aplicadas à tela e ao catálogo. Dois prints lado a lado (claro e escuro, 1440 px) em `relatorios/fila/prints/04/`.
+- Tela real em `publico/` (`index.html`, `app.mjs`, `ui.mjs`, `formatar.mjs`), só com o design system: trilho com conversas, nova conversa e configurações; conversa livre; campo único com Enter para enviar e Shift + Enter para quebrar linha; modos, agente, esforço, histórico e pontos de chamadas ao lado do envio. Página inicial com cerca de 57 KB.
+- Modos em `src/modos.mjs`: Automático com motivo e regra; IA escolhida; Os dois/Comparar em paralelo com "Preferi esta" em `dados/preferencias.json`; Um faz, o outro revisa, com crítica de até 8 pontos, versão final aberta e etapas recolhidas, preservando a primeira resposta com aviso se a revisão falhar. Com mais de duas IAs, "Os dois" vira "Comparar". Agente define a IA só no Automático.
+- Refazer com a outra IA mantém a resposta anterior e não a envia como contexto. Conversas: criar, abrir, renomear (sem sobrescrever outro arquivo) e apagar com confirmação. Salvar resposta grava só o texto em `dados/salvos/`, nome validado, `.md` ou `.txt`, sem sobrescrever, com "Abrir pasta" só para essa pasta; incluído no catálogo e no `docs/PRODUTO.md`.
+- Configurações: mensagens de contexto, tempo limite por chamada (1 a 300 s), tema e modelo de cada IA (Claude `sonnet`; ChatGPT com os padrões editáveis). Situação das IAs conferida ao abrir, sem bloquear a outra IA. Uso restante nos anéis das conversas e aviso abaixo de 20% perto do campo, sem atrasar abertura ou envio.
+- Resposta formatada sem biblioteca, com nós do DOM: parágrafos, títulos, listas, negrito, tabela, link com endereço visível e código com Copiar. Resposta com `<script>` e `<img onerror>` aparece como texto e não executa.
+- Processos filhos não herdam marcas de sessão de um Claude Code que tenha iniciado o servidor; antes disso, a captura local falhava quando rodada de dentro dele.
+- Corrigida a dica que sumia depois de fechar um diálogo, achada pela verificação visual.
+- Validação da 04: **83 testes passaram**. `npm run verificar:app` (novo) conferiu a tela real com IAs simuladas em **40 cenários** (cinco modos, 1440, 1024, 760 e 390 px, dois temas): sem transbordamento, contraste mínimo **6,21:1**, sem erros de JavaScript e sem pedidos externos; também falha isolada na comparação, cancelamento, salvar com abrir pasta, refazer, preferência, conversas e configurações. Catálogo: 40 cenários, contraste mínimo **5,2:1**. 21 prints em `relatorios/fila/prints/04/`.
+- Teste real da 04: **7 chamadas** (limite 8), nenhum processo restante. Claude respondeu no Automático, no modo Claude, na comparação e na primeira etapa da revisão. ChatGPT recusou as três chamadas com "limite do plano"; a leitura de uso confirmou o limite de algumas horas esgotado. A tela tratou isso como previsto: a comparação manteve a resposta do Claude e a revisão preservou a primeira resposta com aviso. **ChatGPT não testado no real nesta tarefa**, por limite do plano.
 
 ## Decisões registradas
 
@@ -68,6 +78,8 @@ Ajuste de continuidade da **tarefa 02 concluído** em 24/12/2026: sem regra ou c
 | 24/12/2026 | Proposta visual em tons frios discretos, ação azul e seis cores de IA sem relação com marcas; fonte do sistema. HTML do catálogo incorpora os estilos de referência para funcionar sozinho, com teste de consistência. QA usa navegador instalado e perfil temporário, sem bibliotecas. **(decidido sem o Alisson, revisar)** |
 | 24/12/2026 | Composição do protótipo minimalista aprovada pelo Alisson: trilho de ícones, conversa livre e campo único. A proibição anterior de símbolos de IA foi substituída por símbolos SVG próprios, com nome acessível e dica, sem imitação de marca. |
 | 24/12/2026 | Seguir também a adaptação do protótipo aprovado: trilho de 56 px no computador e 48 px no celular; manter bordas/cores do design system para contraste AA, sem reproduzir o transbordamento do protótipo em algumas capturas móveis. Catálogo abre na demonstração; índice acessível pelas configurações. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Na 04, conversas e uso ficam no diálogo do trilho (lateral sobreposta), como no protótipo aprovado, em vez de uma coluna fixa. Tempo limite configurável até 300 s, o teto de 5 minutos do produto. **(decidido sem o Alisson, revisar)** |
+| 24/12/2026 | Processos filhos removem as variáveis de sessão do Claude Code (`CLAUDECODE`, `CLAUDE_CODE_SESSION_*` e parecidas), mantendo ajustes do usuário como `CLAUDE_CODE_GIT_BASH_PATH`. **(decidido sem o Alisson, revisar)** |
 
 ## Quem pode o quê
 
@@ -84,7 +96,7 @@ Não há login no sistema local. As IAs só respondem, sem criar, alterar ou apa
 
 ## Pendências
 
-- Conferir o catálogo reconstruído da 03a: abrir `docs/catalogo/design-system__integrex-ia.html` com dois cliques. A composição do protótipo já foi aprovada; a interface real da tarefa 04 não foi iniciada.
+- Repetir o teste real do ChatGPT na tela (uma pergunta no modo ChatGPT, uma em Os dois e uma revisão) quando o limite do plano renovar.
 - Confirmar a divisão entre as IAs e decisões marcadas para revisão.
 
 ## Backlog
@@ -95,6 +107,6 @@ Não há login no sistema local. As IAs só respondem, sem criar, alterar ou apa
 
 ## Roteiro de teste atual
 
-`npm test` usa conectores simulados, captura HTTP local com credenciais falsas e verificações do design system. `npm run medir` repete somente a captura local. `npm run verificar:catalogo` verifica o catálogo no navegador instalado e salva prints fora do Git. `npm start` inicia o servidor, ainda sem a interface da tarefa 04; `Ctrl+C` encerra o servidor e seus processos. O catálogo é aberto como arquivo, nunca por rota.
+`npm test` usa conectores simulados, captura HTTP local com credenciais falsas e verificações do design system. `npm run medir` repete somente a captura local. `npm run verificar:catalogo` verifica o catálogo no navegador instalado e salva prints fora do Git. `npm run verificar:app` confere a tela real no navegador com IAs simuladas e salva prints fora do Git. `npm start` inicia o servidor e a tela em `http://127.0.0.1:5190`; `Ctrl+C` encerra o servidor e seus processos. O catálogo é aberto como arquivo, nunca por rota.
 
 Conferência manual: dois cliques em `CONFERIR-MOTORES.bat` ou `npm run conferir`. Esse comando faz chamadas reais curtas.

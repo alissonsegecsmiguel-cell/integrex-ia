@@ -2,19 +2,19 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; base-uri 'none'; form-action 'none'"><title>INTEGREX.IA — catálogo minimalista</title>
 <style id="ix-tokens">:root, [data-tema="claro"] {
   color-scheme: light;
-  --ix-fundo: #f4f6f8;
+  --ix-fundo: #fcfcfb;
   --ix-superficie: #ffffff;
-  --ix-superficie-suave: #edf1f5;
-  --ix-texto: #202b3a;
-  --ix-texto-secundario: #536174;
-  --ix-linha: #c3ccd7;
-  --ix-linha-forte: #7a899c;
-  --ix-acao: #284eb8;
-  --ix-acao-hover: #1d3d97;
+  --ix-superficie-suave: #f1f2f4;
+  --ix-texto: #1d2126;
+  --ix-texto-secundario: #626a73;
+  --ix-linha: #dfe2e6;
+  --ix-linha-forte: #7a7d82;
+  --ix-acao: #1d2126;
+  --ix-acao-hover: #353a40;
   --ix-sobre-acao: #ffffff;
-  --ix-foco: #173d94;
-  --ix-ia-1: #714982;
-  --ix-ia-2: #335d88;
+  --ix-foco: #626a73;
+  --ix-ia-1: #76467f;
+  --ix-ia-2: #1f6f78;
   --ix-ia-3: #85652b;
   --ix-ia-4: #8b465d;
   --ix-ia-5: #326d69;
@@ -25,26 +25,26 @@
   --ix-aviso-fundo: #fff6df;
   --ix-sucesso: #26634d;
   --ix-sucesso-fundo: #edf7f1;
-  --ix-codigo-fundo: #edf1f5;
-  --ix-sombra: 0 8px 32px #202b3a0a;
-  --ix-sombra-flutuante: 0 8px 32px #202b3a24;
+  --ix-codigo-fundo: #f1f2f4;
+  --ix-sombra: 0 8px 32px #1d21260a;
+  --ix-sombra-flutuante: 0 8px 32px #1d212624;
 }
 
 [data-tema="escuro"] {
   color-scheme: dark;
-  --ix-fundo: #10151d;
-  --ix-superficie: #181f2a;
-  --ix-superficie-suave: #202a37;
-  --ix-texto: #e5ebf4;
-  --ix-texto-secundario: #a7b4c6;
-  --ix-linha: #425168;
-  --ix-linha-forte: #7f91aa;
-  --ix-acao: #a8beff;
-  --ix-acao-hover: #c4d2ff;
-  --ix-sobre-acao: #122247;
-  --ix-foco: #c5d4ff;
-  --ix-ia-1: #d0a9e0;
-  --ix-ia-2: #a2c4e9;
+  --ix-fundo: #16181b;
+  --ix-superficie: #1d2024;
+  --ix-superficie-suave: #22262a;
+  --ix-texto: #eceef0;
+  --ix-texto-secundario: #a0a8b0;
+  --ix-linha: #343a40;
+  --ix-linha-forte: #858b91;
+  --ix-acao: #eceef0;
+  --ix-acao-hover: #d2d5d9;
+  --ix-sobre-acao: #16181b;
+  --ix-foco: #a0a8b0;
+  --ix-ia-1: #d3a5dc;
+  --ix-ia-2: #7fcbd3;
   --ix-ia-3: #d8bd84;
   --ix-ia-4: #e5b0c2;
   --ix-ia-5: #9bd1cb;
@@ -55,7 +55,7 @@
   --ix-aviso-fundo: #342c1d;
   --ix-sucesso: #9bd4b6;
   --ix-sucesso-fundo: #1a302b;
-  --ix-codigo-fundo: #11161f;
+  --ix-codigo-fundo: #16181b;
   --ix-sombra: 0 8px 32px #00000018;
   --ix-sombra-flutuante: 0 8px 32px #00000060;
 }
@@ -63,19 +63,19 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema]) {
     color-scheme: dark;
-    --ix-fundo: #10151d;
-    --ix-superficie: #181f2a;
-    --ix-superficie-suave: #202a37;
-    --ix-texto: #e5ebf4;
-    --ix-texto-secundario: #a7b4c6;
-    --ix-linha: #425168;
-    --ix-linha-forte: #7f91aa;
-    --ix-acao: #a8beff;
-    --ix-acao-hover: #c4d2ff;
-    --ix-sobre-acao: #122247;
-    --ix-foco: #c5d4ff;
-    --ix-ia-1: #d0a9e0;
-    --ix-ia-2: #a2c4e9;
+    --ix-fundo: #16181b;
+    --ix-superficie: #1d2024;
+    --ix-superficie-suave: #22262a;
+    --ix-texto: #eceef0;
+    --ix-texto-secundario: #a0a8b0;
+    --ix-linha: #343a40;
+    --ix-linha-forte: #858b91;
+    --ix-acao: #eceef0;
+    --ix-acao-hover: #d2d5d9;
+    --ix-sobre-acao: #16181b;
+    --ix-foco: #a0a8b0;
+    --ix-ia-1: #d3a5dc;
+    --ix-ia-2: #7fcbd3;
     --ix-ia-3: #d8bd84;
     --ix-ia-4: #e5b0c2;
     --ix-ia-5: #9bd1cb;
@@ -86,7 +86,7 @@
     --ix-aviso-fundo: #342c1d;
     --ix-sucesso: #9bd4b6;
     --ix-sucesso-fundo: #1a302b;
-    --ix-codigo-fundo: #11161f;
+    --ix-codigo-fundo: #16181b;
     --ix-sombra: 0 8px 32px #00000018;
     --ix-sombra-flutuante: 0 8px 32px #00000060;
   }
@@ -133,7 +133,8 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --ix-movimento: 0ms linear; }
 }</style>
-<style id="ix-componentes">* { box-sizing: border-box; }
+<style id="ix-componentes">
+* { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--ix-fundo); color: var(--ix-texto); font: var(--ix-texto-md)/var(--ix-entrelinha) var(--ix-fonte); overflow-wrap: anywhere; }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -151,7 +152,7 @@ a { color: var(--ix-acao); }
 .ix-pilha { display: grid; gap: var(--ix-espaco-4); }
 .ix-folga { flex: 1; }
 .ix-icone { width: var(--ix-icone); height: var(--ix-icone); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-.ix-ia-simbolo { fill: none; stroke-width: 1.7; }
+.ix-ia-simbolo { fill: currentColor; stroke-width: 1.7; }
 [data-cor="1"] { --ix-cor-ia: var(--ix-ia-1); color: var(--ix-cor-ia); }
 [data-cor="2"] { --ix-cor-ia: var(--ix-ia-2); color: var(--ix-cor-ia); }
 [data-cor="3"] { --ix-cor-ia: var(--ix-ia-3); color: var(--ix-cor-ia); }
@@ -169,7 +170,7 @@ a { color: var(--ix-acao); }
 .ix-anel { width: var(--ix-anel); height: var(--ix-anel); overflow: visible; }
 .ix-anel-base { fill: none; stroke: var(--ix-linha-forte); stroke-width: 2; }
 .ix-anel-progresso { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
-.ix-anel-simbolo { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ix-anel-simbolo { fill: currentColor; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ix-uso-icone { padding: 0; }
 .ix-uso-icone[data-estado="baixo"] { color: var(--ix-aviso); }
 .ix-uso-icone[data-estado="esgotado"] { color: var(--ix-erro); }
@@ -193,7 +194,7 @@ a { color: var(--ix-acao); }
 .ix-comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ix-espaco-7); }
 .ix-comparacao > * { min-width: 0; }
 .ix-comparacao [data-preferida="true"] { outline: 2px solid var(--ix-foco); outline-offset: var(--ix-espaco-1); border-radius: var(--ix-raio-sm); }
-.ix-editor { flex: 0 0 auto; width: calc(100% - var(--ix-espaco-12)); max-width: var(--ix-leitura); margin: 0 auto var(--ix-espaco-5); padding: var(--ix-espaco-3); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-lg); background: var(--ix-fundo); }
+.ix-editor { flex: 0 0 auto; width: calc(100% - var(--ix-espaco-12)); max-width: var(--ix-leitura); margin: 0 auto var(--ix-espaco-5); padding: var(--ix-espaco-3); border: 1px solid var(--ix-linha); border-radius: var(--ix-raio-lg); background: var(--ix-fundo); }
 .ix-editor:focus-within { border-color: var(--ix-foco); }
 .ix-editor textarea { display: block; width: 100%; min-height: 0; max-height: 30dvh; padding: 2px calc(var(--ix-espaco-3) / 2) var(--ix-espaco-2); resize: none; border: 0; background: transparent; color: var(--ix-texto); font: inherit; }
 .ix-editor textarea::placeholder { color: var(--ix-texto-secundario); opacity: 1; }
@@ -256,7 +257,25 @@ body[data-catalogo] .ix-app { height: min(900px, 100dvh); }
   .ix-modos { max-width: 100%; }
   .ix-modos .ix-acao { max-width: 100%; }
   .ix-nome-modo { white-space: nowrap; }
-}</style></head><body>
+}
+.ix-formatado { white-space: pre-wrap; min-width: 0; }
+.ix-formatado > * + * { margin-top: var(--ix-espaco-4); }
+.ix-formatado h3, .ix-formatado h4, .ix-formatado h5, .ix-formatado h6 { font-size: var(--ix-texto-md); }
+.ix-formatado ul, .ix-formatado ol { padding-left: var(--ix-espaco-6); white-space: normal; }
+.ix-bloco-codigo { position: relative; min-width: 0; white-space: normal; }
+.ix-bloco-codigo > .ix-acao { position: absolute; top: var(--ix-espaco-1); right: var(--ix-espaco-1); background: var(--ix-codigo-fundo); }
+.ix-bloco-codigo .ix-codigo { padding-top: var(--ix-espaco-12); }
+.ix-tabela-area { max-width: 100%; overflow-x: auto; white-space: normal; }
+.ix-tabela-area table { border-collapse: collapse; font-size: var(--ix-texto-sm); }
+.ix-tabela-area th, .ix-tabela-area td { border: 1px solid var(--ix-linha-forte); padding: var(--ix-espaco-2); text-align: left; min-width: 100px; }
+.ix-etapas { margin-top: var(--ix-espaco-4); border-top: 1px solid var(--ix-linha); }
+.ix-etapas > summary { min-height: var(--ix-alvo); padding-top: var(--ix-espaco-2); }
+#mensagens > .ix-mensagem { margin-bottom: 0; white-space: pre-wrap; }
+#mensagens > .ix-resposta, #mensagens > .ix-comparacao { margin-bottom: var(--ix-espaco-4); }
+.ix-resposta-acoes .ix-acao[aria-pressed="true"] { color: var(--ix-texto); }
+.ix-conversas .ix-pilha > .ix-pilha { margin-top: auto; padding-top: var(--ix-espaco-6); border-top: 1px solid var(--ix-linha); }
+dialog textarea { width: 100%; min-height: 120px; }
+</style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden"><defs>
 <symbol id="ix-menu" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
 <symbol id="ix-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -277,12 +296,12 @@ body[data-catalogo] .ix-app { height: min(900px, 100dvh); }
 <symbol id="ix-tema" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></symbol>
 <symbol id="ix-atualizar" viewBox="0 0 24 24"><path d="M19 9A7 7 0 1 0 19 16M19 4v5h-5"/></symbol>
 <symbol id="ix-catalogo" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14M12 9h5m-5 4h5"/></symbol>
-<symbol id="ix-ia-1" viewBox="0 0 24 24"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
-<symbol id="ix-ia-2" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
-<symbol id="ix-ia-3" viewBox="0 0 24 24"><path d="m12 4 8 15H4z"/></symbol>
-<symbol id="ix-ia-4" viewBox="0 0 24 24"><path d="m8 5 8 0 4 7-4 7H8l-4-7z"/></symbol>
-<symbol id="ix-ia-5" viewBox="0 0 24 24"><path d="M6 5h12v14H6zM6 12h12"/></symbol>
-<symbol id="ix-ia-6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M8 12h8M12 8v8"/></symbol>
+<symbol id="ix-ia-1" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
+<symbol id="ix-ia-2" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
+<symbol id="ix-ia-3" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 4 8 15H4z"/></symbol>
+<symbol id="ix-ia-4" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m8 5 8 0 4 7-4 7H8l-4-7z"/></symbol>
+<symbol id="ix-ia-5" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6 5h12v14H6zM6 12h12"/></symbol>
+<symbol id="ix-ia-6" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="7"/><path d="M8 12h8M12 8v8"/></symbol>
 </defs></svg>
 
 <header id="catalogo-topo" class="ix-catalogo-topo ix-somente-catalogo"><div><h1 id="titulo-catalogo" tabindex="-1">INTEGREX.IA</h1><p class="ix-secundario">Catálogo do design system · exemplos fictícios</p></div><div class="ix-linha"><button type="button" class="ix-botao-texto" data-acao="demonstracao">Abrir demonstração</button><button type="button" class="ix-botao-texto" data-acao="tema">Trocar tema</button></div></header>
@@ -307,6 +326,7 @@ body[data-catalogo] .ix-app { height: min(900px, 100dvh); }
 <dialog id="uso" class="ix-dialogo" aria-labelledby="uso-nome"><div class="ix-dialogo-topo"><h2 id="uso-nome">Uso do plano</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar detalhes do plano" data-dica="Fechar detalhes do plano"></button></div><div class="ix-pilha"><p id="uso-resumo"></p><dl><dt>Algumas horas · 81% livre</dt><dd>Renova às 16:10</dd><dt>Semana · 62% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios do catálogo.</p><button type="button" class="ix-botao-texto" data-acao="atualizar">Atualizar uso</button></div></dialog>
 <dialog id="confirmar-apagar" class="ix-dialogo" aria-labelledby="apagar-titulo"><h2 id="apagar-titulo">Excluir esta conversa?</h2><p id="apagar-nome"></p><p>Apenas esta conversa fictícia será removida da lista da demonstração.</p><div class="ix-linha"><button type="button" class="ix-botao-texto" data-fechar>Cancelar</button><button type="button" class="ix-botao-texto" data-acao="confirmar-apagar">Excluir conversa</button></div></dialog>
 <dialog id="copiar-manual" class="ix-dialogo" aria-labelledby="copiar-titulo"><div class="ix-dialogo-topo"><h2 id="copiar-titulo">Copiar resposta</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar cópia manual" data-dica="Fechar cópia manual"></button></div><p>A cópia automática não está disponível. Selecione o texto e use Ctrl+C.</p><label class="ix-campo" for="texto-copia">Resposta<textarea id="texto-copia" rows="5" readonly></textarea></label></dialog>
+<dialog id="salvar" class="ix-dialogo" aria-labelledby="salvar-titulo"><div class="ix-dialogo-topo"><h2 id="salvar-titulo">Salvar resposta</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar salvar resposta" data-dica="Fechar salvar resposta"></button></div><div class="ix-pilha" id="salvar-formulario"><label class="ix-campo" for="salvar-nome">Nome do arquivo<input id="salvar-nome" maxlength="80" value="resposta"></label><label class="ix-campo" for="salvar-formato">Formato<select id="salvar-formato"><option value="md">.md</option><option value="txt">.txt</option></select></label><button type="button" class="ix-botao-texto" data-acao="confirmar-salvar">Salvar</button></div><div class="ix-pilha" id="salvar-resultado" hidden><p id="salvar-caminho"></p><div class="ix-linha"><button type="button" class="ix-botao-texto" data-acao="abrir-pasta">Abrir pasta</button><button type="button" class="ix-botao-texto" data-fechar>Concluir</button></div></div></dialog>
 <dialog id="etapas" class="ix-dialogo ix-etapas" aria-labelledby="etapas-titulo"><div class="ix-dialogo-topo"><h2 id="etapas-titulo">Etapas da revisão</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar etapas" data-dica="Fechar etapas"></button></div><details><summary>Primeira resposta · Claude</summary><p>Leia um pouco todos os dias.</p></details><details><summary>Revisão · ChatGPT</summary><p>Deixe a meta ajustável e reserve um dia de descanso.</p></details></dialog>
 <div id="dica" class="ix-dica" role="tooltip" hidden></div><div id="retorno-catalogo" class="ix-feedback" role="status" aria-live="polite"></div>
 <script id="ix-demo">document.documentElement.dataset.tema ||= matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
@@ -338,7 +358,7 @@ function elemento(tag, classe, texto) {
 }
 function icone(nome) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'ix-icone');
+  svg.setAttribute('class', nome.startsWith('ia-') ? 'ix-icone ix-ia-simbolo' : 'ix-icone');
   svg.setAttribute('aria-hidden', 'true');
   const uso = document.createElementNS(svg.namespaceURI, 'use');
   uso.setAttribute('href', '#ix-' + nome);
@@ -605,14 +625,19 @@ document.addEventListener('click', async evento => {
     try { await navigator.clipboard.writeText(ultimaCopia); avisar('Resposta copiada.'); }
     catch { document.getElementById('texto-copia').value = ultimaCopia; abrirDialogo('copiar-manual', alvo); document.getElementById('texto-copia').select(); }
   } else if (acao === 'salvar') {
-    const texto = alvo.closest('.ix-resposta').querySelector('[data-texto-resposta]').textContent;
-    const endereco = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
-    const link = elemento('a');
-    link.href = endereco;
-    link.download = 'resposta-exemplo.txt';
-    link.click();
-    URL.revokeObjectURL(endereco);
-    avisar('Resposta de exemplo salva como texto.');
+    document.getElementById('salvar-formulario').hidden = false;
+    document.getElementById('salvar-resultado').hidden = true;
+    document.getElementById('salvar-nome').value = 'resposta';
+    abrirDialogo('salvar', alvo);
+    document.getElementById('salvar-nome').select();
+  } else if (acao === 'confirmar-salvar') {
+    const nome = document.getElementById('salvar-nome').value.trim() || 'resposta';
+    document.getElementById('salvar-caminho').textContent = 'Salvo em dados/salvos/' + nome + '.' + document.getElementById('salvar-formato').value + ' (exemplo; nada foi gravado).';
+    document.getElementById('salvar-formulario').hidden = true;
+    document.getElementById('salvar-resultado').hidden = false;
+    document.querySelector('[data-acao="abrir-pasta"]').focus();
+  } else if (acao === 'abrir-pasta') {
+    avisar('Na tela real, abre só a pasta dados/salvos. Exemplo do catálogo.');
   } else if (acao === 'refazer') {
     const artigo = alvo.closest('.ix-resposta');
     const atual = artigo.querySelector('[data-acao="autor"]').dataset.cor;

@@ -9,6 +9,7 @@
     "start": "node src/servidor.mjs",
     "test": "node --test testes/*.test.mjs",
     "medir": "node scripts/medir-envio.mjs",
-    "verificar:catalogo": "node scripts/verificar-catalogo.mjs"
+    "verificar:catalogo": "node scripts/verificar-catalogo.mjs",
+    "verificar:app": "node scripts/verificar-app.mjs"
   }
 }

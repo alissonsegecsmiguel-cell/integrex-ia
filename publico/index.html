@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INTEGREX.IA</title>
+  <link rel="stylesheet" href="/design-system/tokens.css">
+  <link rel="stylesheet" href="/design-system/componentes.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <div class="ix-app">
+    <nav class="ix-trilho" aria-label="Navegação"></nav>
+    <main class="ix-app-corpo">
+      <div class="ix-app-conversa" tabindex="0" aria-label="Conversa"><div class="ix-coluna ix-pilha" id="mensagens"></div></div>
+      <form class="ix-editor" aria-label="Enviar pedido">
+        <textarea id="pedido" rows="2" maxlength="50000" aria-label="Seu pedido" placeholder="Escreva seu pedido" autofocus></textarea>
+        <div class="ix-editor-barra">
+          <div class="ix-modos" role="group" aria-label="Modo"></div><span class="ix-folga"></span>
+          <div class="ix-opcoes"></div><span class="ix-pontos" role="img" id="chamadas"></span>
+        </div>
+        <div id="situacao" class="ix-espera" role="status" hidden></div>
+        <div id="aviso" class="ix-aviso" role="status" hidden></div>
+        <div id="erro" class="ix-aviso ix-aviso--erro" role="alert" hidden></div>
+      </form>
+    </main>
+  </div>
+  <p class="ix-feedback" role="status" id="feedback"></p>
+  <div class="ix-dica" role="tooltip" id="dica" hidden></div>
+  <noscript>Ative o JavaScript para usar o chat local.</noscript>
+</body>
+</html>

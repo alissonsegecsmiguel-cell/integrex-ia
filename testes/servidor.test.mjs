@@ -181,7 +181,7 @@ test('Cancelamento pelo servidor encerra o pedido em andamento, incluindo fecham
   const sistema = await preparar(contexto, [criarSimulado({ esperaMs: 30_000 })]);
   const resposta = await fetch(`${sistema.endereco}/api/enviar`, { method: 'POST', headers: sistema.cabecalhos, body: JSON.stringify({ pedido: 'teste' }) });
   const leitor = resposta.body.getReader();
-  const inicio = JSON.parse(new TextDecoder().decode((await leitor.read()).value).trim());
+  const inicio = JSON.parse(new TextDecoder().decode((await leitor.read()).value).trim().split('\n')[0]);
   const arquivoConversa = join(sistema.pasta, 'conversas', `${inicio.conversaId}.json`);
   assert.equal(JSON.parse(await readFile(arquivoConversa, 'utf8')).mensagens.length, 1);
   assert.equal((await fetch(`${sistema.endereco}/api/conversas/${inicio.conversaId}`, { method: 'DELETE', headers: sistema.cabecalhos, body: JSON.stringify({ confirmado: true }) })).status, 409);

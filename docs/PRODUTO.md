@@ -48,7 +48,9 @@ Sequência obrigatória na mesma conversa: pedido de código vai para ChatGPT; "
 - Agente, esforço e histórico ficam em ícones no campo; um sinal mostra quando saem do padrão. Ícones têm nome acessível, dica pelo mouse e pelo teclado, foco visível e área mínima de 36 px. No celular, o campo aparece sem rolar; conversas abrem por cima, com nomes em texto, e fecham com Esc.
 - Ações de copiar, salvar e refazer são discretas, visíveis no mouse, no foco e sempre em tela de toque. Erros, avisos, configurações e confirmações continuam em texto.
 - Envia só as últimas 6 mensagens (editável), mesmo quando a IA muda no meio.
-- Botões: Nova conversa, Copiar, Cancelar e Refazer com a outra IA.
+- Botões: Nova conversa, Copiar, Salvar, Cancelar e Refazer com a outra IA. Refazer mantém a resposta anterior na tela e não a envia como contexto.
+- **Salvar resposta:** grava só o texto daquela resposta em `dados/salvos/`, sem chamar nenhuma IA. O Alisson confirma o nome (até 80 letras, números, espaços, hífen ou sublinhado) e escolhe `.md` (padrão) ou `.txt`. Nunca sobrescreve: nome repetido ganha `-2`, `-3`. O nome não pode sair da pasta. Depois de salvar, a tela mostra o caminho e o botão **Abrir pasta**, que abre só `dados/salvos/`. Nada é salvo sem o clique.
+- Conversas podem ser criadas, abertas, renomeadas e apagadas (com confirmação). Renomear troca o nome do arquivo sem sobrescrever outro.
 - Conversa longa mostra uma sugestão para começar outra.
 - Limite de 5 minutos por chamada, com o tempo de espera visível.
 - Mostra os tokens usados quando o programa informar. Sem informação, mostra "não informado", nunca zero.
@@ -92,7 +94,7 @@ Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Ap
 | O que | Onde | Vai para o GitHub? |
 |---|---|---|
 | Código, design system, exemplos, HANDOFF | pasta do projeto | sim, público |
-| Conversas, preferências, regras e agentes pessoais | `dados/` | não |
+| Conversas, preferências, regras, agentes pessoais e respostas salvas | `dados/` | não |
 | Fila, relatórios e prints | `referencias/` e `relatorios/` | não |
 | Texto de cada pedido | enviado à Anthropic, à OpenAI ou às duas | não |
 

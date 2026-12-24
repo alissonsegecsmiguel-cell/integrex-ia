@@ -169,9 +169,12 @@ await comNavegador(async browser => {
   assert.equal(await browser.avaliar("typeof globalThis.textoCopiado"), 'string');
   await browser.avaliar("document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=refazer]').click()");
   assert.equal(await browser.avaliar("document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=autor]').dataset.cor"), '2');
-  await browser.avaliar("globalThis.salvo=null;URL.createObjectURL=blob=>{globalThis.blobSalvo=blob;return 'blob:exemplo-ficticio';};URL.revokeObjectURL=()=>{};HTMLAnchorElement.prototype.click=function(){globalThis.salvo=this.download;};document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=salvar]').click()");
-  assert.equal(await browser.avaliar("globalThis.salvo"), 'resposta-exemplo.txt');
-  assert.ok((await browser.avaliar("globalThis.blobSalvo.text()")).length>0);
+  await browser.avaliar("document.querySelector('[data-painel-modo]:not([hidden]) [data-acao=salvar]').click()");
+  assert.equal(await browser.avaliar("document.getElementById('salvar').open"), true);
+  await browser.avaliar("document.getElementById('salvar-formato').value='txt';document.querySelector('[data-acao=confirmar-salvar]').click()");
+  assert.match(await browser.avaliar("document.getElementById('salvar-caminho').textContent"), /dados\/salvos\/resposta\.txt/);
+  assert.equal(await browser.avaliar("document.activeElement.dataset.acao"), 'abrir-pasta');
+  await browser.tecla('Escape', 'Escape', 27);
   await browser.avaliar("selecionarModo('comparar');document.querySelector('[data-painel-modo=comparar] [data-acao=preferir]').click()");
   assert.equal(await browser.avaliar("document.querySelector('[data-painel-modo=comparar] [data-acao=preferir]').getAttribute('aria-pressed')"), 'true');
   await browser.avaliar("selecionarModo('revisar');document.querySelector('[data-painel-modo=revisar] [data-acao=etapas]').click()");

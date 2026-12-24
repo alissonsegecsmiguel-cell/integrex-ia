@@ -6,7 +6,8 @@ import { StringDecoder } from 'node:string_decoder';
 export function ambienteSeguro(original = process.env) {
   const ambiente = { ...original };
   for (const chave of Object.keys(ambiente)) {
-    if (/^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL)|OPENAI_(API_KEY|BASE_URL)|CODEX_API_KEY|CLAUDE_CODE_USE_(BEDROCK|VERTEX|FOUNDRY))$/i.test(chave)) {
+    // Chaves pagas e marcas de sessão de um Claude Code que tenha iniciado o servidor: o filho deve rodar como sessão nova do plano.
+    if (/^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL)|OPENAI_(API_KEY|BASE_URL)|CODEX_API_KEY|CLAUDE_CODE_USE_(BEDROCK|VERTEX|FOUNDRY)|CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_AGENT_SDK_VERSION|AI_AGENT|CLAUDE_CODE_(ENTRYPOINT|EXECPATH|SESSION_\w+|CHILD_SESSION|MESSAGING_\w+|EMIT_STARTUP_TIMING|STARTUP_FAILURE_RESULTS|ENABLE_SDK_FILE_CHECKPOINTING|ENABLE_TASKS|QUESTION_PREVIEW_FORMAT))$/i.test(chave)) {
       delete ambiente[chave];
     }
   }

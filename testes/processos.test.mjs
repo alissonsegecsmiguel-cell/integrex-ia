@@ -35,6 +35,11 @@ test('As quatro chaves são removidas, inclusive variantes de caixa no Windows',
   assert.equal(JSON.parse(resultado.stdout).removidas, true);
 });
 
+test('Marcas de uma sessão do Claude Code que iniciou o servidor não passam ao filho; ajustes do usuário passam', () => {
+  const ambiente = ambienteSeguro({ PATH: 'x', CLAUDECODE: '1', CLAUDE_CODE_ENTRYPOINT: 'cli', CLAUDE_CODE_SESSION_ID: 'a', CLAUDE_CODE_MESSAGING_TOKEN: 'b', CLAUDE_PID: '1', CLAUDE_CODE_GIT_BASH_PATH: 'c:/git/bash.exe', CLAUDE_CONFIG_DIR: 'c:/cfg' });
+  assert.deepEqual(Object.keys(ambiente).sort(), ['CLAUDE_CODE_GIT_BASH_PATH', 'CLAUDE_CONFIG_DIR', 'PATH']);
+});
+
 test('Cancelar encerra o processo e seu filho; nenhum PID aberto pelo teste sobra', async () => {
   const controlador = new AbortController();
   let filho;
