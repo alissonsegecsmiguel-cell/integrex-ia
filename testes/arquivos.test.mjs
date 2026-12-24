@@ -122,12 +122,12 @@ async function servidorDeArquivos(acao, respostaIa) {
   });
 }
 
-test('Primeira vez: sugestões do Windows; pasta proibida é recusada; depois disso não pergunta de novo', () => servidorDeArquivos(async ({ documentos, req }) => {
+test('Primeira vez: sugestões do Windows; depois disso não pergunta de novo, e as sugestões continuam à vista', () => servidorDeArquivos(async ({ documentos, req }) => {
   const inicial = await req('arquivos/config');
   assert.equal(inicial.corpo.configurado, false); assert.equal(inicial.corpo.sugestoes[0].caminho, documentos);
   assert.equal((await req('arquivos/config', 'POST', { liberadas: [{ nome: 'Documentos', caminho: documentos }] })).status, 200);
   const depois = await req('arquivos/config');
-  assert.equal(depois.corpo.configurado, true); assert.deepEqual(depois.corpo.sugestoes, []);
+  assert.equal(depois.corpo.configurado, true); assert.equal(depois.corpo.sugestoes.length, 1, 'Sugestões aparecem sempre.');
 }, ''));
 
 test('Criar pelo chat: uma chamada só, com o formato combinado, e o sistema grava em Documentos/INTEGREX.IA', () => servidorDeArquivos(async ({ documentos, req, entradas, lixeira }) => {
@@ -163,3 +163,52 @@ test('Organizar: a IA recebe só nomes, tipos, tamanhos e datas; antes e depois;
   assert.deepEqual((await readdir(pasta)).sort(), ['1) DOCUMENTOS', '2) IMAGENS', 'contrato.pdf', 'foto.jpg']);
   assert.equal((await req('arquivos/organizar/plano', 'POST', { pasta: resolve('.'), pedido: 'organize' })).status, 403);
 }, '=== PLANO ===\ncontrato.pdf -> 1) DOCUMENTOS\nfoto.jpg -> 2) IMAGENS\n=== FIM ==='));
+
+test('Seletor de pastas: escolheu, cancelou, falhou, demorou (um por vez, Cancelar encerra), proibida, repetida e caminho colado com aspas e acento', () => comPastaVazia(async raiz => {
+  const documentos = join(raiz, 'Documentos'); const clientes = join(raiz, 'Ação Clientes'); const dentroDeDocs = join(documentos, 'Sub');
+  await mkdir(documentos); await mkdir(clientes); await mkdir(dentroDeDocs);
+  const respostas = [];
+  const escolherPasta = ({ sinal }) => { const proxima = respostas.shift(); if (proxima === 'demorar') return new Promise(concluir => sinal.addEventListener('abort', () => concluir({ estado: 'cancelada' }), { once: true })); return Promise.resolve(proxima); };
+  const sistema = await criarServidor({ porta: 0, pastaDados: join(raiz, 'dados'), conectores: [criarSimulado({ id: 'claude', nome: 'Claude' })], opcoesArquivos: { proibidas: [join(raiz, 'Proibida')], sugeridas: async () => [{ nome: 'Documentos', caminho: documentos }], escolherPasta } });
+  await mkdir(join(raiz, 'Proibida'));
+  try {
+    const codigo = (await (await fetch(sistema.endereco + '/api/sessao')).json()).codigo;
+    const headers = { 'content-type': 'application/json', origin: sistema.endereco, 'x-ix-sessao': codigo };
+    const req = async (rota, corpo) => { const r = await fetch(sistema.endereco + '/api/' + rota, { method: corpo ? 'POST' : 'GET', headers, ...(corpo ? { body: JSON.stringify(corpo) } : {}) }); return { status: r.status, corpo: await r.json() }; };
+    respostas.push({ estado: 'escolhida', caminho: clientes }, { estado: 'cancelada' }, { estado: 'falhou', mensagem: 'A janela de escolha do Windows não abriu.' }, { estado: 'escolhida', caminho: join(raiz, 'Proibida') });
+    assert.deepEqual((await req('arquivos/escolher-pasta', {})).corpo, { estado: 'escolhida', caminho: clientes, sincronizada: false, aviso: null });
+    assert.equal((await req('arquivos/escolher-pasta', {})).corpo.estado, 'cancelada');
+    assert.equal((await req('arquivos/escolher-pasta', {})).corpo.estado, 'falhou');
+    const proibida = (await req('arquivos/escolher-pasta', {})).corpo;
+    assert.equal(proibida.estado, 'proibida'); assert.match(proibida.mensagem, /não pode ser liberada/);
+    // Demorou: um seletor por vez; Cancelar encerra só ele.
+    respostas.push('demorar');
+    const demorado = req('arquivos/escolher-pasta', {});
+    await new Promise(concluir => setTimeout(concluir, 100));
+    assert.equal((await req('arquivos/escolher-pasta', {})).status, 409);
+    assert.equal((await req('arquivos/escolher-pasta/cancelar', {})).corpo.cancelado, true);
+    assert.equal((await demorado).corpo.estado, 'cancelada');
+    // Caminho colado com aspas e acento.
+    assert.equal((await req('arquivos/validar-pasta', { caminho: '"' + clientes + '"' })).corpo.caminho, clientes);
+    assert.equal((await req('arquivos/validar-pasta', { caminho: 'relativo\pasta' })).status, 400);
+    // Repetida ou uma dentro da outra: não duplica.
+    assert.match((await req('arquivos/config', { liberadas: [{ nome: 'A', caminho: documentos }, { nome: 'B', caminho: documentos }] })).corpo.erro, /duas vezes/);
+    assert.match((await req('arquivos/config', { liberadas: [{ nome: 'A', caminho: documentos }, { nome: 'B', caminho: dentroDeDocs }] })).corpo.erro, /dentro de outra/);
+    assert.equal((await req('arquivos/config', { liberadas: [{ nome: 'Documentos', caminho: documentos }] })).status, 200);
+    assert.match((await req('arquivos/validar-pasta', { caminho: dentroDeDocs })).corpo.aviso, /dentro de outra/);
+    // Sugestões aparecem sempre, mesmo depois de salvar.
+    assert.equal((await req('arquivos/config')).corpo.sugestoes[0].caminho, documentos);
+  } finally { await sistema.fechar(); }
+}));
+
+test('A pasta que contém o INTEGREX.IA é recusada com explicação; um projeto vizinho é aceito', async () => {
+  const raizSistema = resolve('.');
+  const pai = resolve(raizSistema, '..');
+  await assert.rejects(validarLiberacao(pai), /Esta pasta contém o INTEGREX\.IA e não pode ser liberada inteira\. Para criar ou mudar projetos, peça ao Dev\. Para arquivos, escolha a pasta de um projeto\./);
+  await assert.rejects(validarLiberacao(raizSistema), /pasta do próprio INTEGREX\.IA/);
+  // Projeto vizinho: só leitura de uma pasta que já existe ao lado do sistema (nada é criado nem alterado).
+  const { readdir: listar } = await import('node:fs/promises');
+  const vizinho = (await listar(pai, { withFileTypes: true })).find(entrada => entrada.isDirectory() && resolve(pai, entrada.name) !== raizSistema && !entrada.name.startsWith('.'));
+  if (!vizinho) return;
+  assert.equal(await validarLiberacao(resolve(pai, vizinho.name)), resolve(pai, vizinho.name));
+});

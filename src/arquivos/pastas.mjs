@@ -20,6 +20,7 @@ export function motivoProibido(caminho, proibidas = pastasProibidas()) {
   const alvo = resolve(caminho);
   if (parse(alvo).root.toLowerCase() === alvo.toLowerCase() || parse(alvo).root.toLowerCase() === (alvo + sep).toLowerCase()) return 'raiz de disco';
   const proibida = proibidas.find(pasta => dentro(pasta, alvo) || (pasta === raizSistema && dentro(alvo, pasta)));
+  if (proibida === raizSistema && !dentro(raizSistema, alvo)) return 'contém o INTEGREX.IA';
   if (proibida) return proibida === raizSistema ? 'pasta do próprio INTEGREX.IA' : 'pasta de sistema, programa ou dados internos';
   if (nomeSensivel.test(alvo)) return 'pasta de senha, chave ou login';
   return null;
@@ -32,6 +33,7 @@ export async function validarLiberacao(caminho, proibidas = pastasProibidas()) {
   try { real = await realpath(caminho); } catch { throw Object.assign(new Error('Pasta não encontrada.'), { status: 404 }); }
   if (!(await stat(real)).isDirectory()) throw Object.assign(new Error('Escolha uma pasta, não um arquivo.'), { status: 400 });
   const motivo = motivoProibido(real, proibidas);
+  if (motivo === 'contém o INTEGREX.IA') throw Object.assign(new Error('Esta pasta contém o INTEGREX.IA e não pode ser liberada inteira. Para criar ou mudar projetos, peça ao Dev. Para arquivos, escolha a pasta de um projeto.'), { status: 403 });
   if (motivo) throw Object.assign(new Error(`Essa pasta não pode ser liberada (${motivo}).`), { status: 403 });
   return real;
 }

@@ -1,6 +1,6 @@
 // Tela de arquivos e pastas (tarefa 08a): pastas liberadas, criar pelo chat, organizar com antes e depois, Desfazer.
 // Só nós do DOM e o design system. Nenhuma operação começa sem a mensagem do Alisson na tela.
-import { nodo, textoBotao, avisar, dialogo } from './ui.mjs';
+import { nodo, textoBotao, avisar, dialogo, campo } from './ui.mjs';
 
 export function criarArquivosTela({ estado, api, aoVer }) {
   let config = null;
@@ -8,36 +8,61 @@ export function criarArquivosTela({ estado, api, aoVer }) {
   async function carregar() { config = await api('arquivos/config'); return config; }
 
   async function configurarPastas(origem, { primeira = false } = {}) {
-    const atual = config ?? await carregar();
+    const atual = await carregar();
     const { caixa, corpo } = dialogo('Pastas que o INTEGREX.IA pode usar', origem);
     corpo.append(nodo('p', '', 'O sistema só cria e organiza arquivos nas pastas marcadas. Nunca apaga arquivos seus. Windows, programas, AppData, senhas e a pasta do próprio sistema nunca podem ser liberadas.'));
     const lista = nodo('div', 'ix-pilha');
-    const opcoes = [...atual.liberadas.map(item => ({ ...item, marcada: true })), ...atual.sugestoes.filter(sugestao => !atual.liberadas.some(item => item.caminho === sugestao.caminho)).map(item => ({ ...item, marcada: false }))];
+    const mesmo = (a, b) => a.toLowerCase().replace(/[\\/]+$/, '') === b.toLowerCase().replace(/[\\/]+$/, '');
+    const dentro = (base, alvo) => { const a = base.toLowerCase().replace(/[\\/]+$/, ''); const b = alvo.toLowerCase().replace(/[\\/]+$/, ''); return b === a || b.startsWith(a + '\\') || b.startsWith(a + '/'); };
+    // Sugestões aparecem sempre; desmarcadas quando ainda não liberadas.
+    const opcoes = [...atual.liberadas.map(item => ({ ...item, marcada: true })), ...atual.sugestoes.filter(sugestao => !atual.liberadas.some(item => mesmo(item.caminho, sugestao.caminho))).map(item => ({ ...item, marcada: false }))];
     const desenhar = () => lista.replaceChildren(...opcoes.map(opcao => {
       const rotulo = nodo('label', 'ix-campo-linha');
       const marca = nodo('input'); marca.type = 'checkbox'; marca.checked = opcao.marcada;
       marca.addEventListener('change', () => { opcao.marcada = marca.checked; });
-      rotulo.append(marca, nodo('span', '', opcao.nome + ' — ' + opcao.caminho));
+      rotulo.append(marca, nodo('span', '', opcao.nome + ' — ' + opcao.caminho + (opcao.sincronizada ? ' · sincronizada com a nuvem' : '')));
       return rotulo;
     }));
     desenhar();
-    const mostrar = nodo('label', 'ix-campo-linha');
-    const marcaMostrar = nodo('input'); marcaMostrar.type = 'checkbox'; marcaMostrar.checked = atual.mostrarAntes !== false;
-    mostrar.append(marcaMostrar, nodo('span', '', 'Mostrar o antes e depois antes de organizar uma pasta'));
     const falha = nodo('p', 'ix-aviso ix-aviso--erro'); falha.hidden = true; falha.setAttribute('role', 'alert');
-    let salvo = false;
-    const salvar = async () => {
-      config = await api('arquivos/config', 'POST', { liberadas: opcoes.filter(opcao => opcao.marcada).map(({ nome, caminho }) => ({ nome, caminho })), mostrarAntes: marcaMostrar.checked });
-      config.configurado = true; salvo = true;
+    const nota = nodo('p', 'ix-aviso'); nota.hidden = true; nota.setAttribute('role', 'status');
+    const mostrar = (elemento, texto) => { falha.hidden = true; nota.hidden = true; if (texto) { elemento.textContent = texto; elemento.hidden = false; } };
+    // Pasta repetida ou dentro de outra da lista: avisa e não duplica.
+    const acrescentar = escolha => {
+      const conflito = opcoes.find(opcao => dentro(opcao.caminho, escolha.caminho) || dentro(escolha.caminho, opcao.caminho));
+      if (conflito) { if (mesmo(conflito.caminho, escolha.caminho)) { conflito.marcada = true; desenhar(); return mostrar(nota, 'Essa pasta já está na lista; ficou marcada.'); } return mostrar(falha, 'Essa pasta está dentro de outra da lista, ou contém uma (' + conflito.caminho + '). Deixe só uma das duas.'); }
+      opcoes.push({ nome: escolha.caminho.split(/[\\/]/).filter(Boolean).at(-1), caminho: escolha.caminho, sincronizada: escolha.sincronizada, marcada: true }); desenhar();
+      mostrar(nota, 'Pasta acrescentada. Clique em Salvar pastas para confirmar.' + (escolha.sincronizada ? ' Ela é sincronizada com a nuvem.' : ''));
     };
-    corpo.append(lista, textoBotao('Adicionar pasta', async alvo => {
-      alvo.disabled = true;
-      try { const escolha = await api('arquivos/escolher-pasta', 'POST', {}); if (escolha.caminho) { opcoes.push({ nome: escolha.caminho.split(/[\\/]/).filter(Boolean).at(-1), caminho: escolha.caminho, marcada: true }); desenhar(); } }
-      catch (problema) { falha.textContent = problema.message; falha.hidden = false; }
-      finally { alvo.disabled = false; }
-    }), mostrar, falha, textoBotao('Salvar pastas', async () => {
-      try { await salvar(); caixa.close(); avisar('Pastas salvas. O sistema não pergunta de novo; mude aqui quando quiser.'); }
-      catch (problema) { falha.textContent = problema.message; falha.hidden = false; }
+    const espera = nodo('div', 'ix-dev-acoes'); espera.hidden = true;
+    const cancelar = textoBotao('Cancelar', () => api('arquivos/escolher-pasta/cancelar', 'POST', {}));
+    espera.append(nodo('span', '', 'Escolha a pasta na janela do Windows.'), cancelar);
+    const adicionar = textoBotao('Adicionar pasta', async alvo => {
+      alvo.disabled = true; espera.hidden = false; mostrar(nota, '');
+      try {
+        const escolha = await api('arquivos/escolher-pasta', 'POST', {});
+        if (escolha.estado === 'escolhida') acrescentar(escolha);
+        else if (escolha.estado === 'cancelada') mostrar(nota, 'Nenhuma pasta escolhida.');
+        else if (escolha.estado === 'proibida') mostrar(falha, escolha.mensagem);
+        else mostrar(falha, escolha.mensagem ?? 'A janela de escolha não abriu. Cole o caminho no campo abaixo.');
+      } catch (problema) { mostrar(falha, problema.message); }
+      finally { alvo.disabled = false; espera.hidden = true; }
+    });
+    // Alternativa sempre visível: colar o caminho (aceita aspas, como o "Copiar como caminho" do Windows).
+    const colado = campo('ou cole o caminho da pasta'); colado.controle.placeholder = 'C:\\Users\\voce\\Documentos\\Clientes';
+    const usarColado = textoBotao('Adicionar este caminho', async () => {
+      try { const escolha = await api('arquivos/validar-pasta', 'POST', { caminho: colado.controle.value }); acrescentar(escolha); colado.controle.value = ''; }
+      catch (problema) { mostrar(falha, problema.message); }
+    });
+    const mostrarAntes = nodo('label', 'ix-campo-linha');
+    const marcaMostrar = nodo('input'); marcaMostrar.type = 'checkbox'; marcaMostrar.checked = atual.mostrarAntes !== false;
+    mostrarAntes.append(marcaMostrar, nodo('span', '', 'Mostrar o antes e depois antes de organizar uma pasta'));
+    let salvo = false;
+    corpo.append(lista, adicionar, espera, colado.grupo, usarColado, mostrarAntes, falha, nota, textoBotao('Salvar pastas', async () => {
+      try {
+        config = await api('arquivos/config', 'POST', { liberadas: opcoes.filter(opcao => opcao.marcada).map(({ nome, caminho }) => ({ nome, caminho })), mostrarAntes: marcaMostrar.checked });
+        config.configurado = true; salvo = true; caixa.close(); avisar('Pastas salvas. O sistema não pergunta de novo; mude aqui quando quiser.');
+      } catch (problema) { mostrar(falha, problema.message); }
     }));
     const recentes = (atual.recentes ?? []).filter(item => ['concluida', 'desfeita em parte'].includes(item.estado));
     if (recentes.length) {
@@ -45,8 +70,9 @@ export function criarArquivosTela({ estado, api, aoVer }) {
       for (const item of recentes) corpo.append(textoBotao('Desfazer ' + (item.tipo === 'criar' ? 'criação' : 'organização') + ' de ' + new Date(item.criadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }), async alvo => { alvo.disabled = true; const resultado = await api('arquivos/desfazer', 'POST', { id: item.id }); avisar(textoDesfeito(resultado)); }));
     }
     // Na primeira vez, fechar sem salvar grava "nenhuma pasta": o sistema não pergunta de novo.
-    if (primeira) caixa.addEventListener('close', () => { if (!salvo) void api('arquivos/config', 'POST', { liberadas: [], mostrarAntes: true }).then(valor => { config = { ...valor, configurado: true }; }).catch(() => {}); }, { once: true });
+    caixa.addEventListener('close', () => { if (seletorAberto(espera)) void api('arquivos/escolher-pasta/cancelar', 'POST', {}).catch(() => {}); if (primeira && !salvo) void api('arquivos/config', 'POST', { liberadas: [], mostrarAntes: true }).then(valor => { config = { ...valor, configurado: true }; }).catch(() => {}); }, { once: true });
   }
+  const seletorAberto = espera => !espera.hidden;
 
   const textoDesfeito = resultado => resultado.desfeitos + (resultado.desfeitos === 1 ? ' item voltou ao lugar.' : ' itens voltaram ao lugar.') + (resultado.mantidos.length ? ' ' + resultado.mantidos.length + ' ficaram onde estão porque mudaram depois ou estão em uso.' : '');
 

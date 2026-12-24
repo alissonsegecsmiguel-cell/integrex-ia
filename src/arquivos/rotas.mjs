@@ -18,13 +18,19 @@ export async function pastasSugeridas() {
   const resultado = await powershell("$d = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path; @{ documentos = [Environment]::GetFolderPath('MyDocuments'); areaDeTrabalho = [Environment]::GetFolderPath('Desktop'); downloads = $d } | ConvertTo-Json -Compress");
   let pastas = {};
   try { pastas = JSON.parse(resultado.stdout.trim().split(/\r?\n/).at(-1)); } catch {}
-  return [['Documentos', pastas.documentos], ['Área de Trabalho', pastas.areaDeTrabalho], ['Downloads', pastas.downloads], ['Projetos', 'C:\\projetos claude']].filter(([, caminho]) => caminho).map(([nome, caminho]) => ({ nome, caminho }));
+  return [['Documentos', pastas.documentos], ['Área de Trabalho', pastas.areaDeTrabalho], ['Downloads', pastas.downloads]].filter(([, caminho]) => caminho).map(([nome, caminho]) => ({ nome, caminho }));
 }
 
-// Seletor de pastas do Windows. A janela é do próprio Windows; nada é liberado sem o Alisson escolher.
-export async function escolherPastaWindows() {
-  const resultado = await powershell("Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'Escolha a pasta que o INTEGREX.IA pode usar'; $f.ShowNewFolderButton = $true; if ($f.ShowDialog() -eq 'OK') { $f.SelectedPath }");
-  return resultado.stdout.trim().split(/\r?\n/).at(-1) || null;
+// Seletor de pastas do Windows (FolderBrowserDialog). Cancelável; devolve escolhida, cancelada ou falhou.
+export async function escolherPastaWindows({ sinal } = {}) {
+  const roteiro = "[Console]::OutputEncoding=[Text.Encoding]::UTF8\nAdd-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'Escolha a pasta que o INTEGREX.IA pode usar'; $f.ShowNewFolderButton = $true; if ($f.ShowDialog() -eq 'OK') { 'ESCOLHIDA:' + $f.SelectedPath } else { 'CANCELADA' }";
+  const resultado = await executar(localizarPrograma('powershell'), ['-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand', Buffer.from(roteiro, 'utf16le').toString('base64')], { tempoMs: 300_000, sinal });
+  if (resultado.motivo === 'cancelado') return { estado: 'cancelada' };
+  if (resultado.motivo === 'tempo_esgotado') return { estado: 'falhou', mensagem: 'A janela de escolha ficou aberta por 5 minutos sem resposta e foi fechada.' };
+  const ultima = resultado.stdout.trim().split(/\r?\n/).at(-1) ?? '';
+  if (ultima.startsWith('ESCOLHIDA:')) return { estado: 'escolhida', caminho: ultima.slice(10).trim() };
+  if (ultima === 'CANCELADA') return { estado: 'cancelada' };
+  return { estado: 'falhou', mensagem: 'A janela de escolha do Windows não abriu. Cole o caminho da pasta no campo ao lado. ' + (resultado.stderr.trim().split(/\r?\n/)[0] ?? '').slice(0, 160) };
 }
 
 export async function paraLixeiraWindows(caminho) {
@@ -37,6 +43,14 @@ export const formatoPlano = 'Responda só com o plano, uma linha por item que de
 
 export function criarRotasArquivos({ dados, conectores, problema, lerCorpo, json, abrirPasta, escolherPasta = escolherPastaWindows, sugeridas = pastasSugeridas, paraLixeira = paraLixeiraWindows, proibidas = pastasProibidas(), responderIa, previas, pdf = gerarPdf }) {
   const registro = criarRegistro(dados.pasta);
+  let seletor = null;
+  const limparCaminho = caminho => String(caminho ?? '').trim().replace(/^["']+|["']+$/g, '').trim();
+  const dentroDe = (base, alvo) => { const a = base.toLowerCase().replace(/[\\/]+$/, ''); const b = alvo.toLowerCase().replace(/[\\/]+$/, ''); return b === a || b.startsWith(a + '\\') || b.startsWith(a + '/'); };
+  async function conferirPasta(bruto) {
+    const caminho = await validarLiberacao(limparCaminho(bruto), proibidas);
+    const ja = ((await config())?.liberadas ?? []).find(item => dentroDe(item.caminho, caminho) || dentroDe(caminho, item.caminho));
+    return { caminho, sincronizada: pastaSincronizada(caminho), aviso: ja ? (ja.caminho.toLowerCase() === caminho.toLowerCase() ? 'Esta pasta já está liberada.' : 'Esta pasta está dentro de outra já liberada, ou contém uma (' + ja.caminho + ').') : null };
+  }
   const planos = new Map();
   const config = async () => { try { return await dados.ler('arquivos-config'); } catch { return null; } };
   const liberadas = async () => (await config())?.liberadas?.map(item => item.caminho) ?? [];
@@ -52,22 +66,42 @@ export function criarRotasArquivos({ dados, conectores, problema, lerCorpo, json
   return async function rotaArquivos({ rota, metodo, pedido, resposta }) {
     if (rota === '/api/arquivos/config' && metodo === 'GET') {
       const atual = await config();
-      return json(resposta, 200, { configurado: Boolean(atual), liberadas: atual?.liberadas ?? [], mostrarAntes: atual?.mostrarAntes ?? true, sugestoes: atual ? [] : await sugeridas().catch(() => []), pendentes: (await registro.pendentes()).map(item => ({ id: item.id, tipo: item.tipo, criadaEm: item.criadaEm })), recentes: await registro.recentes() }), true;
+      return json(resposta, 200, { configurado: Boolean(atual), liberadas: (atual?.liberadas ?? []).map(item => ({ ...item, sincronizada: pastaSincronizada(item.caminho) })), mostrarAntes: atual?.mostrarAntes ?? true, sugestoes: (await sugeridas().catch(() => [])).map(item => ({ ...item, sincronizada: pastaSincronizada(item.caminho) })), pendentes: (await registro.pendentes()).map(item => ({ id: item.id, tipo: item.tipo, criadaEm: item.criadaEm })), recentes: await registro.recentes() }), true;
     }
     if (rota === '/api/arquivos/config' && metodo === 'POST') {
       const corpo = await lerCorpo(pedido);
       if (!Array.isArray(corpo.liberadas) || corpo.liberadas.length > 20) throw problema(400, 'Lista de pastas inválida.');
       const lista = [];
-      for (const item of corpo.liberadas) lista.push({ nome: String(item.nome ?? '').slice(0, 60) || 'Pasta', caminho: await validarLiberacao(item.caminho, proibidas) });
+      for (const item of corpo.liberadas) {
+        const caminho = await validarLiberacao(limparCaminho(item.caminho), proibidas);
+        const conflito = lista.find(outra => dentroDe(outra.caminho, caminho) || dentroDe(caminho, outra.caminho));
+        if (conflito) throw problema(400, conflito.caminho.toLowerCase() === caminho.toLowerCase() ? 'A pasta ' + caminho + ' aparece duas vezes. Deixe só uma.' : 'A pasta ' + caminho + ' está dentro de outra já liberada (' + conflito.caminho + '). Deixe só uma das duas.');
+        lista.push({ nome: String(item.nome ?? '').slice(0, 60) || 'Pasta', caminho });
+      }
       const valor = { liberadas: lista, mostrarAntes: corpo.mostrarAntes !== false };
       await dados.gravar('arquivos-config', null, valor);
       return json(resposta, 200, valor), true;
     }
+    // Um seletor por vez; Cancelar encerra só esse processo.
     if (rota === '/api/arquivos/escolher-pasta' && metodo === 'POST') {
       await lerCorpo(pedido);
-      const caminho = await escolherPasta();
-      if (!caminho) return json(resposta, 200, { caminho: null }), true;
-      return json(resposta, 200, { caminho: await validarLiberacao(caminho, proibidas) }), true;
+      if (seletor) throw problema(409, 'A janela de escolha já está aberta. Procure por ela na barra de tarefas ou clique em Cancelar.');
+      seletor = new AbortController();
+      let escolha;
+      try { escolha = await escolherPasta({ sinal: seletor.signal }); } finally { seletor = null; }
+      if (escolha.estado !== 'escolhida') return json(resposta, 200, escolha), true;
+      try { return json(resposta, 200, { estado: 'escolhida', ...await conferirPasta(escolha.caminho) }), true; }
+      catch (erro) { return json(resposta, 200, { estado: 'proibida', mensagem: erro.message }), true; }
+    }
+    if (rota === '/api/arquivos/escolher-pasta/cancelar' && metodo === 'POST') {
+      await lerCorpo(pedido);
+      const havia = Boolean(seletor); seletor?.abort();
+      return json(resposta, 200, { cancelado: havia }), true;
+    }
+    // Caminho colado (inclusive com aspas, como no "Copiar como caminho" do Windows): mesma validação do seletor.
+    if (rota === '/api/arquivos/validar-pasta' && metodo === 'POST') {
+      const corpo = await lerCorpo(pedido);
+      return json(resposta, 200, await conferirPasta(corpo.caminho)), true;
     }
     // Criar: a resposta da IA (do envio normal, em uma chamada só) chega aqui com os blocos no formato fixo.
     if (rota === '/api/arquivos/criar' && metodo === 'POST') {
