@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
+<title>INTEGREX.IA — catálogo do design system</title>
+<style id="ix-tokens">:root, [data-tema="claro"] {
+  color-scheme: light;
+  --ix-fundo: #f4f6f8;
+  --ix-superficie: #ffffff;
+  --ix-superficie-suave: #edf1f5;
+  --ix-texto: #202b3a;
+  --ix-texto-secundario: #536174;
+  --ix-linha: #c3ccd7;
+  --ix-linha-forte: #7a899c;
+  --ix-acao: #284eb8;
+  --ix-acao-hover: #1d3d97;
+  --ix-sobre-acao: #ffffff;
+  --ix-foco: #173d94;
+  --ix-ia-1: #714982;
+  --ix-ia-2: #335d88;
+  --ix-ia-3: #85652b;
+  --ix-ia-4: #8b465d;
+  --ix-ia-5: #326d69;
+  --ix-ia-6: #5d628e;
+  --ix-erro: #b12d40;
+  --ix-erro-fundo: #fff0f1;
+  --ix-aviso: #785611;
+  --ix-aviso-fundo: #fff6df;
+  --ix-sucesso: #26634d;
+  --ix-sucesso-fundo: #edf7f1;
+  --ix-codigo-fundo: #edf1f5;
+  --ix-sombra: 0 8px 32px #202b3a0a;
+  --ix-sombra-flutuante: 0 8px 32px #202b3a24;
+}
+
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --ix-fundo: #10151d;
+  --ix-superficie: #181f2a;
+  --ix-superficie-suave: #202a37;
+  --ix-texto: #e5ebf4;
+  --ix-texto-secundario: #a7b4c6;
+  --ix-linha: #425168;
+  --ix-linha-forte: #7f91aa;
+  --ix-acao: #a8beff;
+  --ix-acao-hover: #c4d2ff;
+  --ix-sobre-acao: #122247;
+  --ix-foco: #c5d4ff;
+  --ix-ia-1: #d0a9e0;
+  --ix-ia-2: #a2c4e9;
+  --ix-ia-3: #d8bd84;
+  --ix-ia-4: #e5b0c2;
+  --ix-ia-5: #9bd1cb;
+  --ix-ia-6: #b9bde6;
+  --ix-erro: #ffacba;
+  --ix-erro-fundo: #361f2a;
+  --ix-aviso: #f1cc7c;
+  --ix-aviso-fundo: #342c1d;
+  --ix-sucesso: #9bd4b6;
+  --ix-sucesso-fundo: #1a302b;
+  --ix-codigo-fundo: #11161f;
+  --ix-sombra: 0 8px 32px #00000018;
+  --ix-sombra-flutuante: 0 8px 32px #00000060;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    color-scheme: dark;
+    --ix-fundo: #10151d;
+    --ix-superficie: #181f2a;
+    --ix-superficie-suave: #202a37;
+    --ix-texto: #e5ebf4;
+    --ix-texto-secundario: #a7b4c6;
+    --ix-linha: #425168;
+    --ix-linha-forte: #7f91aa;
+    --ix-acao: #a8beff;
+    --ix-acao-hover: #c4d2ff;
+    --ix-sobre-acao: #122247;
+    --ix-foco: #c5d4ff;
+    --ix-ia-1: #d0a9e0;
+    --ix-ia-2: #a2c4e9;
+    --ix-ia-3: #d8bd84;
+    --ix-ia-4: #e5b0c2;
+    --ix-ia-5: #9bd1cb;
+    --ix-ia-6: #b9bde6;
+    --ix-erro: #ffacba;
+    --ix-erro-fundo: #361f2a;
+    --ix-aviso: #f1cc7c;
+    --ix-aviso-fundo: #342c1d;
+    --ix-sucesso: #9bd4b6;
+    --ix-sucesso-fundo: #1a302b;
+    --ix-codigo-fundo: #11161f;
+    --ix-sombra: 0 8px 32px #00000018;
+    --ix-sombra-flutuante: 0 8px 32px #00000060;
+  }
+}
+
+:root {
+  --ix-fonte: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ix-fonte-codigo: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --ix-texto-xs: 0.75rem;
+  --ix-texto-sm: 0.8125rem;
+  --ix-texto-md: 1rem;
+  --ix-texto-lg: 1.25rem;
+  --ix-texto-xl: 2rem;
+  --ix-texto-hero: clamp(2.25rem, 4.5vw, 4rem);
+  --ix-entrelinha: 1.7;
+  --ix-espaco-1: 4px;
+  --ix-espaco-2: 8px;
+  --ix-espaco-3: 12px;
+  --ix-espaco-4: 16px;
+  --ix-espaco-6: 24px;
+  --ix-espaco-8: 32px;
+  --ix-espaco-12: 48px;
+  --ix-espaco-16: 64px;
+  --ix-espaco-24: 96px;
+  --ix-raio-sm: 6px;
+  --ix-raio-md: 10px;
+  --ix-raio-lg: 16px;
+  --ix-movimento: 140ms ease;
+  --ix-leitura: 66ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --ix-movimento: 0ms linear; }
+}</style>
+<style id="ix-componentes">* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: auto; }
+body { margin: 0; background: var(--ix-fundo); color: var(--ix-texto); font: var(--ix-texto-md)/var(--ix-entrelinha) var(--ix-fonte); overflow-wrap: anywhere; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, select, summary { cursor: pointer; }
+a { color: var(--ix-acao); text-underline-offset: 4px; }
+button, a, input, textarea, select, summary, [tabindex] { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ix-foco); outline-offset: 3px; }
+h1, h2, h3, h4, p, pre { margin: 0; }
+h1, h2, h3, h4 { line-height: 1.25; font-weight: 600; }
+h1 { font-size: var(--ix-texto-hero); letter-spacing: -0.045em; }
+h2 { font-size: var(--ix-texto-xl); letter-spacing: -0.025em; }
+h3 { font-size: var(--ix-texto-lg); }
+p + p { margin-top: var(--ix-espaco-4); }
+small, .ix-pequeno { font-size: var(--ix-texto-sm); }
+.ix-secundario { color: var(--ix-texto-secundario); }
+.ix-sobretitulo { color: var(--ix-texto-secundario); font-size: var(--ix-texto-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.ix-marca { font-size: var(--ix-texto-lg); font-weight: 650; letter-spacing: -0.025em; white-space: nowrap; }
+.ix-linha { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ix-espaco-3); }
+.ix-pilha { display: grid; gap: var(--ix-espaco-4); }
+.ix-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ix-espaco-6); }
+.ix-grade > *, .ix-linha > * { min-width: 0; }
+.ix-painel { padding: var(--ix-espaco-6); border: 1px solid var(--ix-linha); border-radius: var(--ix-raio-lg); background: var(--ix-superficie); min-width: 0; }
+.ix-botao { display: inline-flex; align-items: center; justify-content: center; gap: var(--ix-espaco-2); min-height: 44px; max-width: 100%; padding: var(--ix-espaco-2) var(--ix-espaco-4); border: 1px solid transparent; border-radius: var(--ix-raio-sm); background: var(--ix-acao); color: var(--ix-sobre-acao); font-size: var(--ix-texto-sm); font-weight: 600; line-height: 1.5; text-decoration: none; text-align: center; transition: background var(--ix-movimento), border-color var(--ix-movimento); }
+.ix-botao:hover { background: var(--ix-acao-hover); }
+.ix-botao--secundario { background: var(--ix-superficie); color: var(--ix-texto); border-color: var(--ix-linha-forte); }
+.ix-botao--secundario:hover, .ix-botao--discreto:hover { background: var(--ix-superficie-suave); }
+.ix-botao--discreto { background: transparent; color: var(--ix-texto-secundario); }
+.ix-botao--perigo { background: var(--ix-erro); color: var(--ix-superficie); }
+.ix-botao--perigo:hover { background: var(--ix-erro); text-decoration: underline; }
+.ix-botao[aria-pressed="true"], .ix-botao[aria-selected="true"] { color: var(--ix-acao); background: var(--ix-superficie-suave); border-color: var(--ix-acao); }
+.ix-botao[aria-disabled="true"] { border-style: dashed; background: var(--ix-superficie-suave); color: var(--ix-texto-secundario); border-color: var(--ix-linha-forte); }
+.ix-campo { display: grid; gap: var(--ix-espaco-2); font-size: var(--ix-texto-sm); color: var(--ix-texto-secundario); min-width: 0; }
+.ix-campo input, .ix-campo select, .ix-campo textarea { width: 100%; min-height: 44px; border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-sm); background: var(--ix-superficie); color: var(--ix-texto); padding: var(--ix-espaco-2) var(--ix-espaco-3); }
+.ix-editor { border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-md); background: var(--ix-superficie); box-shadow: var(--ix-sombra); }
+.ix-editor:focus-within { outline: 2px solid var(--ix-foco); outline-offset: 2px; }
+.ix-editor textarea { display: block; width: 100%; max-width: 100%; min-height: 100px; border: 0; border-radius: var(--ix-raio-md); background: transparent; padding: var(--ix-espaco-4); resize: vertical; color: var(--ix-texto); line-height: var(--ix-entrelinha); }
+.ix-editor textarea::placeholder { color: var(--ix-texto-secundario); opacity: 1; }
+.ix-editor textarea:focus-visible { outline-offset: -5px; outline-width: 2px; }
+.ix-editor-barra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ix-espaco-3); border-top: 1px solid var(--ix-linha); padding: var(--ix-espaco-3); }
+.ix-contador, .ix-etiqueta { display: inline-flex; align-items: center; gap: var(--ix-espaco-2); padding: var(--ix-espaco-1) var(--ix-espaco-3); border-radius: var(--ix-raio-sm); background: var(--ix-superficie-suave); color: var(--ix-texto-secundario); font-size: var(--ix-texto-xs); font-weight: 600; }
+.ix-ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.ix-ia { display: inline-flex; align-items: center; gap: var(--ix-espaco-2); font-weight: 600; }
+[data-cor="1"] { color: var(--ix-ia-1); }
+[data-cor="2"] { color: var(--ix-ia-2); }
+[data-cor="3"] { color: var(--ix-ia-3); }
+[data-cor="4"] { color: var(--ix-ia-4); }
+[data-cor="5"] { color: var(--ix-ia-5); }
+[data-cor="6"] { color: var(--ix-ia-6); }
+.ix-mensagem { max-width: 90%; width: fit-content; margin-left: auto; padding: var(--ix-espaco-4) var(--ix-espaco-6); border-radius: var(--ix-raio-md); background: var(--ix-superficie-suave); }
+.ix-mensagem > header { margin-bottom: var(--ix-espaco-2); font-size: var(--ix-texto-xs); color: var(--ix-texto-secundario); font-weight: 600; }
+.ix-resposta { padding: var(--ix-espaco-6) 0; min-width: 0; line-height: 1.8; }
+.ix-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ix-espaco-2); margin-bottom: var(--ix-espaco-3); font-size: var(--ix-texto-sm); }
+.ix-motivo { color: var(--ix-texto-secundario); font-size: var(--ix-texto-xs); }
+.ix-resposta-corpo { max-width: var(--ix-leitura); }
+.ix-resposta-acoes { display: flex; flex-wrap: wrap; gap: var(--ix-espaco-2); margin-top: var(--ix-espaco-3); }
+.ix-codigo { max-width: 100%; overflow-x: auto; padding: var(--ix-espaco-4); margin: var(--ix-espaco-4) 0; border: 1px solid var(--ix-linha); border-radius: var(--ix-raio-md); background: var(--ix-codigo-fundo); color: var(--ix-texto); font: var(--ix-texto-sm)/1.8 var(--ix-fonte-codigo); overflow-wrap: normal; white-space: pre; }
+.ix-comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ix-espaco-4); }
+.ix-comparacao > article { min-width: 0; display: flex; flex-direction: column; gap: var(--ix-espaco-4); }
+.ix-comparacao .ix-botao { align-self: flex-start; margin-top: auto; }
+.ix-comparacao [data-preferida="true"] { border-color: var(--ix-acao); }
+.ix-etapas { border: 1px solid var(--ix-linha); border-radius: var(--ix-raio-md); background: var(--ix-superficie); }
+.ix-etapas details + details { border-top: 1px solid var(--ix-linha); }
+.ix-etapas summary { min-height: 44px; padding: var(--ix-espaco-3) var(--ix-espaco-4); font-size: var(--ix-texto-sm); }
+.ix-etapas details > p { padding: 0 var(--ix-espaco-4) var(--ix-espaco-4); }
+.ix-espera { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ix-espaco-3); color: var(--ix-texto-secundario); font-size: var(--ix-texto-sm); }
+.ix-espera-sinal { padding: var(--ix-espaco-1) var(--ix-espaco-2); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-sm); letter-spacing: 0.12em; }
+.ix-aviso { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--ix-espaco-3); padding: var(--ix-espaco-4); border: 1px solid var(--ix-aviso); border-radius: var(--ix-raio-md); background: var(--ix-aviso-fundo); color: var(--ix-aviso); font-size: var(--ix-texto-sm); }
+.ix-aviso--erro { background: var(--ix-erro-fundo); border-color: var(--ix-erro); color: var(--ix-erro); }
+.ix-aviso--sucesso { background: var(--ix-sucesso-fundo); border-color: var(--ix-sucesso); color: var(--ix-sucesso); }
+.ix-aviso > div { flex: 1 1 180px; }
+.ix-conversas { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--ix-espaco-1); }
+.ix-conversas button { width: 100%; min-height: 44px; text-align: left; padding: var(--ix-espaco-2) var(--ix-espaco-3); border: 1px solid transparent; border-radius: var(--ix-raio-sm); background: transparent; color: var(--ix-texto-secundario); font-size: var(--ix-texto-sm); }
+.ix-conversas button:hover { background: var(--ix-superficie); }
+.ix-conversas [aria-current="true"] { background: var(--ix-superficie); border-color: var(--ix-linha-forte); color: var(--ix-texto); font-weight: 600; }
+.ix-uso { padding: var(--ix-espaco-3) 0; border-top: 1px solid var(--ix-linha); font-size: var(--ix-texto-xs); }
+.ix-uso summary { min-height: 44px; padding: var(--ix-espaco-2) 0; }
+.ix-uso summary .ix-ia { margin-right: var(--ix-espaco-2); }
+.ix-uso meter { display: block; appearance: none; width: 100%; height: 6px; margin-top: var(--ix-espaco-2); border: 0; background: var(--ix-linha); border-radius: var(--ix-raio-sm); }
+.ix-uso meter::-webkit-meter-bar { border: 0; background: var(--ix-linha); border-radius: var(--ix-raio-sm); }
+.ix-uso meter::-webkit-meter-optimum-value { background: var(--ix-acao); border-radius: var(--ix-raio-sm); }
+.ix-uso meter::-moz-meter-bar { background: var(--ix-acao); }
+.ix-uso[data-estado="baixo"] { color: var(--ix-aviso); }
+.ix-uso[data-estado="baixo"] meter::-webkit-meter-optimum-value { background: var(--ix-aviso); }
+.ix-uso[data-estado="esgotado"] { color: var(--ix-erro); }
+.ix-uso dl { margin: var(--ix-espaco-3) 0; }
+.ix-uso dt { font-weight: 600; }
+.ix-uso dd { margin: 0 0 var(--ix-espaco-3); color: var(--ix-texto-secundario); }
+.ix-vazio { display: grid; justify-items: start; gap: var(--ix-espaco-4); padding: var(--ix-espaco-8); border: 1px dashed var(--ix-linha-forte); border-radius: var(--ix-raio-lg); }
+.ix-app { display: grid; grid-template-columns: 196px minmax(0, 1fr); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-lg); overflow: clip; background: var(--ix-superficie); box-shadow: var(--ix-sombra); }
+.ix-app-lateral { display: flex; flex-direction: column; gap: var(--ix-espaco-6); min-width: 0; padding: var(--ix-espaco-4); background: var(--ix-superficie-suave); border-right: 1px solid var(--ix-linha); }
+.ix-app-lateral .ix-marca { font-size: var(--ix-texto-md); }
+.ix-app-lateral-rodape { margin-top: auto; }
+.ix-app-corpo { display: flex; flex-direction: column; min-width: 0; }
+.ix-app-cabecalho { padding: var(--ix-espaco-4) var(--ix-espaco-6); border-bottom: 1px solid var(--ix-linha); display: flex; justify-content: space-between; align-items: center; gap: var(--ix-espaco-4); flex-wrap: wrap; }
+.ix-app-conversa { padding: var(--ix-espaco-8) var(--ix-espaco-6); flex: 1; min-width: 0; }
+.ix-app-conversa > .ix-pilha { max-width: var(--ix-leitura); margin: 0 auto; }
+.ix-app .ix-mensagem { max-width: 94%; }
+.ix-app-editor { padding: var(--ix-espaco-4) var(--ix-espaco-6) var(--ix-espaco-6); }
+.ix-app-editor > form { max-width: var(--ix-leitura); margin: 0 auto; }
+.ix-app-opcoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ix-espaco-3); margin-bottom: var(--ix-espaco-3); }
+.ix-nota { margin-top: var(--ix-espaco-3); color: var(--ix-texto-secundario); font-size: var(--ix-texto-xs); }
+.ix-feedback { position: fixed; z-index: 10; right: var(--ix-espaco-6); bottom: var(--ix-espaco-6); max-width: min(480px, calc(100% - var(--ix-espaco-8))); padding: var(--ix-espaco-3) var(--ix-espaco-4); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-md); background: var(--ix-superficie); color: var(--ix-texto); box-shadow: var(--ix-sombra-flutuante); font-size: var(--ix-texto-sm); }
+.ix-feedback:empty { display: none; }
+.ix-dialogo { width: min(520px, calc(100% - var(--ix-espaco-8))); border: 1px solid var(--ix-linha-forte); border-radius: var(--ix-raio-lg); padding: var(--ix-espaco-6); background: var(--ix-superficie); color: var(--ix-texto); }
+.ix-dialogo::backdrop { background: #00000066; }
+.ix-pular { position: fixed; z-index: 20; top: var(--ix-espaco-2); left: var(--ix-espaco-2); transform: translateY(-180%); }
+.ix-pular:focus { transform: none; }
+@media (max-width: 760px) {
+  .ix-grade, .ix-comparacao, .ix-app { grid-template-columns: minmax(0, 1fr); }
+  .ix-app-lateral { border-right: 0; border-bottom: 1px solid var(--ix-linha); }
+  .ix-app-lateral .ix-conversas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ix-app-lateral-rodape { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ix-espaco-3); }
+  .ix-app-lateral-rodape > .ix-nota, .ix-app-lateral-rodape > .ix-botao { grid-column: 1 / -1; }
+  .ix-app-cabecalho, .ix-app-conversa, .ix-app-editor { padding: var(--ix-espaco-4); }
+  .ix-app-opcoes { grid-template-columns: minmax(0, 1fr); }
+  .ix-mensagem, .ix-app .ix-mensagem { max-width: 100%; }
+  .ix-vazio { padding: var(--ix-espaco-6); }
+}</style>
+<style id="ix-catalogo">.ix-catalogo-topo { position:sticky; top:0; z-index:5; min-height:76px; padding:var(--ix-espaco-3) var(--ix-espaco-8); border-bottom:1px solid var(--ix-linha); background:var(--ix-superficie); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--ix-espaco-4); }
+.ix-catalogo-topo .ix-marca { color:var(--ix-texto); text-decoration:none; }
+.ix-catalogo-topo nav { display:flex; align-items:center; flex-wrap:wrap; gap:var(--ix-espaco-6); }
+.ix-catalogo-topo nav a { font-size:var(--ix-texto-sm); color:var(--ix-texto-secundario); text-decoration:none; padding:var(--ix-espaco-2) 0; }
+.ix-catalogo-topo nav a:hover { color:var(--ix-acao); text-decoration:underline; }
+.ix-catalogo { display:grid; grid-template-columns:216px minmax(0,1fr); max-width:1600px; margin:0 auto; }
+.ix-catalogo-indice { position:sticky; top:100px; align-self:start; padding:var(--ix-espaco-8) var(--ix-espaco-6); }
+.ix-catalogo-indice nav { display:grid; gap:var(--ix-espaco-1); margin-top:var(--ix-espaco-6); }
+.ix-catalogo-indice a { display:flex; align-items:baseline; gap:var(--ix-espaco-3); min-height:44px; padding:var(--ix-espaco-2); color:var(--ix-texto-secundario); font-size:var(--ix-texto-sm); text-decoration:none; border-radius:var(--ix-raio-sm); }
+.ix-catalogo-indice a span { font:var(--ix-texto-xs) var(--ix-fonte-codigo); color:var(--ix-texto-secundario); }
+.ix-catalogo-indice a:hover,.ix-catalogo-indice a[aria-current] { color:var(--ix-acao); background:var(--ix-superficie); }
+.ix-catalogo-main { padding:var(--ix-espaco-16) clamp(24px,4vw,64px) var(--ix-espaco-16); min-width:0; }
+.ix-grupo { scroll-margin-top:112px; padding-bottom:var(--ix-espaco-24); }
+.ix-grupo+.ix-grupo { padding-top:var(--ix-espaco-12); border-top:1px solid var(--ix-linha); }
+.ix-grupo-cabecalho { display:grid; gap:var(--ix-espaco-3); margin-bottom:var(--ix-espaco-8); }
+.ix-grupo-cabecalho>p { max-width:var(--ix-leitura); }
+.ix-hero { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); gap:var(--ix-espaco-12); align-items:center; margin:var(--ix-espaco-8) 0 var(--ix-espaco-12); }
+.ix-hero-texto { display:grid; gap:var(--ix-espaco-6); }
+.ix-hero-texto>p { max-width:44ch; color:var(--ix-texto-secundario); }
+.ix-hero h1 { line-height:1.1; }
+.ix-hero-preview { background:var(--ix-superficie); border:1px solid var(--ix-linha); border-radius:var(--ix-raio-lg); padding:var(--ix-espaco-6); box-shadow:var(--ix-sombra); }
+.ix-hero-preview>.ix-linha { padding-bottom:var(--ix-espaco-4); border-bottom:1px solid var(--ix-linha); margin-bottom:var(--ix-espaco-6); justify-content:space-between; }
+.ix-hero-preview .ix-mensagem { font-size:var(--ix-texto-sm); max-width:100%; }
+.ix-hero-preview .ix-resposta { font-size:var(--ix-texto-sm); padding-bottom:0; }
+.ix-principios { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--ix-linha); padding-top:var(--ix-espaco-6); gap:var(--ix-espaco-6); }
+.ix-principios article { display:grid; align-content:start; gap:var(--ix-espaco-2); }
+.ix-principios h3 { font-size:var(--ix-texto-md); }
+.ix-principios p { color:var(--ix-texto-secundario); font-size:var(--ix-texto-sm); }
+.ix-subtitulo { margin:var(--ix-espaco-8) 0 var(--ix-espaco-4); }
+.ix-paleta { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ix-espaco-4); }
+.ix-amostra { display:grid; gap:var(--ix-espaco-2); font-size:var(--ix-texto-sm); }
+.ix-amostra>div { height:64px; border:1px solid var(--ix-linha-forte); border-radius:var(--ix-raio-md); background:var(--ix-amostra); }
+.ix-amostra code { color:var(--ix-texto-secundario); font:var(--ix-texto-xs) var(--ix-fonte-codigo); }
+.ix-tipografia { display:grid; gap:var(--ix-espaco-6); padding:var(--ix-espaco-8); }
+.ix-demo { display:grid; gap:var(--ix-espaco-6); }
+.ix-modos { display:flex; flex-wrap:wrap; gap:var(--ix-espaco-2); margin-bottom:var(--ix-espaco-6); }
+.ix-modos .ix-botao { flex:1 1 100px; }
+.ix-rodape-catalogo { padding-top:var(--ix-espaco-6); border-top:1px solid var(--ix-linha); color:var(--ix-texto-secundario); font-size:var(--ix-texto-sm); }
+@media(max-width:1100px){.ix-hero{grid-template-columns:minmax(0,1fr);gap:var(--ix-espaco-8)}.ix-hero h1{max-width:15ch}}
+@media(max-width:760px){.ix-catalogo-topo{padding:var(--ix-espaco-3) var(--ix-espaco-4);gap:var(--ix-espaco-3)}.ix-catalogo-topo>.ix-linha{gap:var(--ix-espaco-2)}.ix-catalogo-topo nav{gap:var(--ix-espaco-4);width:100%;justify-content:space-between}.ix-catalogo{grid-template-columns:minmax(0,1fr)}.ix-catalogo-indice{position:static;padding:var(--ix-espaco-6) var(--ix-espaco-4) 0}.ix-catalogo-indice>p{display:none}.ix-catalogo-indice nav{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}.ix-catalogo-main{padding:var(--ix-espaco-8) var(--ix-espaco-4)}.ix-grupo{padding-bottom:var(--ix-espaco-16);scroll-margin-top:152px}.ix-grupo+.ix-grupo{padding-top:var(--ix-espaco-8)}.ix-hero{margin-top:var(--ix-espaco-6)}.ix-principios{grid-template-columns:minmax(0,1fr)}.ix-paleta{grid-template-columns:repeat(2,minmax(0,1fr))}.ix-tipografia{padding:var(--ix-espaco-6)}}</style>
+</head>
+<body>
+<a class="ix-botao ix-pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="ix-catalogo-topo"><div class="ix-linha"><a class="ix-marca" href="#visao-geral">INTEGREX.IA</a><span class="ix-etiqueta">Design system · 0.1</span></div><nav aria-label="Atalhos do catálogo"><a href="#visao-geral">Visão geral</a><a href="#acoes">Componentes</a><button type="button" class="ix-botao ix-botao--secundario" id="trocar-tema" aria-pressed="false">Tema escuro ◐</button></nav></header>
+<div class="ix-catalogo"><aside class="ix-catalogo-indice"><p class="ix-sobretitulo">Neste catálogo</p><nav aria-label="Grupos de componentes"><a href="#visao-geral" aria-current="location"><span>01</span>Visão geral</a><a href="#fundamentos" ><span>02</span>Fundamentos</a><a href="#acoes" ><span>03</span>Ações</a><a href="#pedido" ><span>04</span>Pedido</a><a href="#respostas" ><span>05</span>Respostas</a><a href="#conjunto" ><span>06</span>Trabalho conjunto</a><a href="#retorno" ><span>07</span>Retorno e espera</a><a href="#conversas" ><span>08</span>Conversas</a><a href="#limites" ><span>09</span>Uso dos planos</a><a href="#telas" ><span>10</span>Telas completas</a></nav><p class="ix-nota">Proposta para avaliação.<br>Exemplos fictícios.</p></aside><main class="ix-catalogo-main" id="conteudo" tabindex="-1">
+<section class="ix-grupo" id="visao-geral"><p class="ix-sobretitulo">01 / Visão geral</p><div class="ix-hero"><div class="ix-hero-texto"><span class="ix-etiqueta" style="justify-self:start">Em avaliação</span><h1>Espaço para pensar com clareza.</h1><p>Uma ferramenta de trabalho tranquila. Você traz o pedido, escolhe o caminho e encontra espaço para ler a resposta.</p><div class="ix-linha"><a class="ix-botao" href="#telas">Ver o chat completo ↗</a><a class="ix-botao ix-botao--discreto" href="#fundamentos">Explorar os fundamentos</a></div></div><div class="ix-hero-preview"><div class="ix-linha"><span class="ix-sobretitulo">Uma conversa, menos ruído</span><span class="ix-contador">1 chamada</span></div><article class="ix-mensagem"><header>Você</header><p>Me ajude a organizar as ideias antes de começar.</p></article><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p class="ix-motivo">Escolhido pelas regras de texto.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Comece pelo que você quer resolver. Depois, escolha uma pequena ação que caiba no seu dia. O próximo passo pode ser simples.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article></div></div><div class="ix-principios"><article><span class="ix-sobretitulo">01</span><h3>Leitura em primeiro lugar</h3><p>Texto confortável, pausas e espaço para a conversa respirar.</p></article><article><span class="ix-sobretitulo">02</span><h3>Decisões à vista</h3><p>Quem respondeu, por quê e quantas chamadas o pedido usa.</p></article><article><span class="ix-sobretitulo">03</span><h3>Leve por natureza</h3><p>Só o necessário para escrever, comparar e seguir em frente.</p></article></div></section>
+<section class="ix-grupo" id="fundamentos"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">02 / Componentes</p><h2>Fundamentos</h2><p class="ix-secundario">Cores discretas, fonte do computador e uma escala simples de espaços. A identidade fica a serviço da leitura.</p></header><div class="ix-paleta"><div class="ix-amostra" style="--ix-amostra:var(--ix-acao)"><div aria-hidden="true"></div><strong>Ação</strong><code>--ix-acao</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-texto)"><div aria-hidden="true"></div><strong>Texto</strong><code>--ix-texto</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-superficie)"><div aria-hidden="true"></div><strong>Superfície</strong><code>--ix-superficie</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-aviso)"><div aria-hidden="true"></div><strong>Aviso</strong><code>--ix-aviso</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-erro)"><div aria-hidden="true"></div><strong>Erro</strong><code>--ix-erro</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-fundo)"><div aria-hidden="true"></div><strong>Fundo</strong><code>--ix-fundo</code></div></div><h3 class="ix-subtitulo">Seis tons, sempre acompanhados do nome</h3><div class="ix-paleta"><div class="ix-amostra" style="--ix-amostra:var(--ix-ia-1)"><div aria-hidden="true"></div><strong data-cor="1">Claude · ameixa</strong><code>--ix-ia-1</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-ia-2)"><div aria-hidden="true"></div><strong data-cor="2">ChatGPT · azul acinzentado</strong><code>--ix-ia-2</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-ia-3)"><div aria-hidden="true"></div><strong data-cor="3">IA 3 · areia</strong><code>--ix-ia-3</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-ia-4)"><div aria-hidden="true"></div><strong data-cor="4">IA 4 · vinho</strong><code>--ix-ia-4</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-ia-5)"><div aria-hidden="true"></div><strong data-cor="5">IA 5 · petróleo</strong><code>--ix-ia-5</code></div><div class="ix-amostra" style="--ix-amostra:var(--ix-ia-6)"><div aria-hidden="true"></div><strong data-cor="6">IA 6 · ardósia</strong><code>--ix-ia-6</code></div></div><h3 class="ix-subtitulo">Tipografia para ficar na conversa</h3><div class="ix-painel ix-tipografia"><h2>Uma ideia de cada vez.</h2><p>O texto principal usa a fonte do seu computador, com espaço entre as linhas e largura confortável. Nada precisa disputar sua atenção.</p><p class="ix-secundario">Informações de apoio têm menos destaque, mas continuam fáceis de ler.</p><code style="font-family:var(--ix-fonte-codigo)">Código usa fonte local de largura fixa.</code><p class="ix-pequeno ix-secundario">Espaços: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 px</p></div></section>
+<section class="ix-grupo" id="acoes"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">03 / Componentes</p><h2>Ações</h2><p class="ix-secundario">Uma ação principal por contexto. As ações de apoio ficam próximas de onde fazem sentido.</p></header><div class="ix-painel ix-demo"><div class="ix-linha"><button type="button" class="ix-botao" data-acao="exemplo" >Enviar pedido</button><button type="button" class="ix-botao ix-botao--secundario" data-acao="nova" >Nova conversa</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--secundario" data-acao="cancelar" >Cancelar</button><button type="button" class="ix-botao ix-botao--secundario" data-acao="indisponivel" aria-disabled="true">Indisponível</button></div><p class="ix-pequeno ix-secundario">Use Tab para percorrer e Enter ou Espaço para acionar. O estado indisponível explica o motivo ao ser acionado.</p></div></section>
+<section class="ix-grupo" id="pedido"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">04 / Componentes</p><h2>Pedido</h2><p class="ix-secundario">Modo, agente e esforço aparecem antes do envio. O contador torna o número de chamadas explícito.</p></header><div class="ix-painel"><form class="ix-pilha" data-demo-form><div class="ix-app-opcoes"><label class="ix-campo" for="exemplo-modo">Modo<select id="exemplo-modo" data-modo ><option value="automatico" selected>Automático</option><option value="claude" >Claude</option><option value="chatgpt" >ChatGPT</option><option value="comparar" >Os dois</option><option value="revisar" >Um faz, o outro revisa</option></select></label><label class="ix-campo" for="exemplo-agente">Agente<select id="exemplo-agente"><option>Sem agente</option><option>Escrita clara</option><option>Organização de ideias</option></select></label><label class="ix-campo" for="exemplo-esforco">Esforço<select id="exemplo-esforco" data-esforco><option value="economico">Econômico</option><option value="caprichado">Caprichado</option></select></label></div><div class="ix-editor"><label class="ix-campo" for="exemplo-pedido"><span style="padding:var(--ix-espaco-3) var(--ix-espaco-4) 0">Seu pedido</span><textarea id="exemplo-pedido" rows="3" maxlength="50000" placeholder="O que você quer fazer?" aria-describedby="exemplo-ajuda exemplo-erro"></textarea></label><div class="ix-editor-barra"><div class="ix-linha"><button type="button" class="ix-botao ix-botao--discreto" data-acao="historico" aria-pressed="false">Sem histórico</button><span class="ix-contador" data-contador>1 chamada</span></div><button type="submit" class="ix-botao">Enviar pedido <span aria-hidden="true">↑</span></button></div></div><p id="exemplo-erro" class="ix-aviso ix-aviso--erro" data-erro role="alert" hidden></p><p id="exemplo-ajuda" class="ix-nota">Até 6 mensagens no contexto · neste catálogo, nenhum pedido é enviado às IAs.</p></form></div></section>
+<section class="ix-grupo" id="respostas"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">05 / Componentes</p><h2>Respostas</h2><p class="ix-secundario">O pedido ganha uma área discreta; a resposta tem espaço e identifica a IA e o motivo da escolha.</p></header><div class="ix-painel"><article class="ix-mensagem"><header>Você</header><p>Explique como organizar uma lista de tarefas sem complicar.</p></article><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span><p class="ix-motivo">IA escolhida por você.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Separe o que precisa acontecer hoje do que pode esperar. Escolha até três prioridades e descreva cada uma como uma ação concreta.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article><pre class="ix-codigo" tabindex="0" aria-label="Exemplo de código com rolagem horizontal"><code>const prioridades = tarefas.filter(tarefa =&gt; tarefa.paraHoje).sort((primeira, segunda) =&gt; primeira.ordem - segunda.ordem).slice(0, 3);
+console.log(prioridades);</code></pre><p class="ix-nota">Código largo rola dentro do bloco, sem alargar a conversa.</p></div></section>
+<section class="ix-grupo" id="conjunto"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">06 / Componentes</p><h2>Trabalho conjunto</h2><p class="ix-secundario">Comparar mantém as respostas lado a lado. Revisar guarda as etapas recolhidas e destaca a versão final.</p></header><h3 class="ix-subtitulo">Os dois <span class="ix-contador">2 chamadas</span></h3><div class="ix-comparacao"><article class="ix-painel"><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p data-texto-resposta>Escolha um horário fixo e leia por 15 minutos. Ao terminar, registre uma ideia em uma frase.</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="preferir" aria-pressed="false">Preferi esta</button></article><article class="ix-painel"><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span><p data-texto-resposta>Divida a semana em cinco sessões curtas. Reserve a última para reler as anotações e escolher o próximo tema.</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="preferir" aria-pressed="false">Preferi esta</button></article></div><h3 class="ix-subtitulo">Um faz, o outro revisa <span class="ix-contador">3 chamadas</span></h3><div class="ix-painel"><div class="ix-pilha"><div class="ix-etapas"><details><summary>1 · Primeira versão · Claude</summary><p>Leia todos os dias durante 15 minutos e faça uma anotação.</p></details><details><summary>2 · Revisão · ChatGPT</summary><p>Reserve um dia de descanso e deixe a meta ajustável para os dias mais cheios.</p></details></div><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p class="ix-motivo">Versão final · 3 chamadas no total.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Leia por 15 minutos em cinco dias da semana. Anote uma ideia ao terminar. No sexto dia, releia as anotações; no sétimo, descanse. Se o dia estiver cheio, cinco minutos já ajudam.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article></div></div></section>
+<section class="ix-grupo" id="retorno"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">07 / Componentes</p><h2>Retorno e espera</h2><p class="ix-secundario">A tela diz o que está acontecendo e oferece uma saída. Sem animações contínuas ou troca automática de IA.</p></header><div class="ix-pilha"><div class="ix-painel ix-espera"><span class="ix-espera-sinal" aria-hidden="true">···</span><span data-espera>Aguardando resposta · 14 s de exemplo</span><button type="button" class="ix-botao ix-botao--secundario" data-acao="cancelar" >Cancelar</button></div><div class="ix-aviso"><div><strong>ChatGPT está com menos de 20% livre.</strong><p>Você pode aguardar ou escolher outra IA para este pedido.</p></div><button type="button" class="ix-botao ix-botao--secundario" data-acao="outra" >Usar outra IA</button></div><div class="ix-aviso ix-aviso--erro" role="alert"><div><strong>Não foi possível conectar.</strong><p>Confira a internet e tente novamente. Seu pedido continua no campo de mensagem.</p></div><button type="button" class="ix-botao ix-botao--secundario" data-acao="tentar" >Tentar novamente</button></div><div class="ix-aviso ix-aviso--sucesso"><div><strong>Resposta copiada.</strong><p>O retorno aparece perto da ação e também é anunciado para quem usa leitor de tela.</p></div></div></div></section>
+<section class="ix-grupo" id="conversas"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">08 / Componentes</p><h2>Conversas</h2><p class="ix-secundario">Uma lista curta ajuda a retomar o trabalho. Quando ainda não há conversa, a orientação é simples.</p></header><div class="ix-grade"><div class="ix-painel ix-pilha"><h3>Hoje</h3><ul class="ix-conversas"><li><button type="button" data-acao="conversa" aria-current="true">Rotina de leitura</button></li><li><button type="button" data-acao="conversa">Organizar uma ideia que ainda precisa de tempo para amadurecer</button></li><li><button type="button" data-acao="conversa">Pergunta rápida</button></li></ul></div><div class="ix-vazio"><p class="ix-sobretitulo">Tudo começa por um pedido</p><h3>Uma conversa nova.</h3><p class="ix-secundario">Escreva uma pergunta, traga uma ideia ou peça ajuda para dar o próximo passo.</p><button type="button" class="ix-botao" data-acao="comecar" >Começar uma conversa</button></div></div></section>
+<section class="ix-grupo" id="limites"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">09 / Componentes</p><h2>Uso dos planos</h2><p class="ix-secundario">Informação discreta na lateral, com detalhes a um clique. Todos os percentuais abaixo são fictícios.</p></header><div class="ix-grade"><div class="ix-painel"><h3>Disponível</h3><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>62% livre</span><meter min="0" max="100" value="62" aria-label="Claude: 62% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 74% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 62% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details></div><div class="ix-painel"><h3>Abaixo de 20%</h3><details class="ix-uso" data-estado="baixo" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>12% livre</span><meter min="0" max="100" value="12" aria-label="ChatGPT: 12% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 24% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 12% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p><p>Abaixo de 20%. Você pode escolher outra IA.</p></details></div><div class="ix-painel"><h3>Esgotado</h3><details class="ix-uso" data-estado="esgotado" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>0% livre</span><meter min="0" max="100" value="0" aria-label="Claude: 0% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 12% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 0% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p><p>Limite atingido. Aguarde a renovação ou escolha outra IA.</p></details></div><div class="ix-painel"><h3>Não informado</h3><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>não informado</span></summary><p class="ix-secundario">O programa não informou o uso. Atualize para tentar uma nova leitura.</p></details></div><div class="ix-painel"><h3>Detalhe aberto</h3><details class="ix-uso" data-estado="normal" open><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>35% livre</span><meter min="0" max="100" value="35" aria-label="Claude: 35% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 47% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 35% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details></div><div class="ix-painel ix-pilha"><h3>Leitura vencida</h3><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span><p>Atualize para ver.</p><p class="ix-pequeno ix-secundario">O horário de renovação passou. A leitura anterior não permite estimar a cota atual.</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="atualizar" >Atualizar uso</button></div></div></section>
+<section class="ix-grupo" id="telas"><header class="ix-grupo-cabecalho"><p class="ix-sobretitulo">10 / Componentes</p><h2>Telas completas</h2><p class="ix-secundario">Os cinco modos no mesmo espaço de trabalho. Alterne as abas, experimente os controles e avalie o ritmo da leitura.</p></header><div class="ix-modos" role="tablist" aria-label="Cinco modos do chat"><button type="button" class="ix-botao ix-botao--secundario" role="tab" id="aba-automatico" aria-controls="painel-automatico" aria-selected="true" tabindex="0" data-aba-modo="automatico">Automático</button><button type="button" class="ix-botao ix-botao--secundario" role="tab" id="aba-claude" aria-controls="painel-claude" aria-selected="false" tabindex="-1" data-aba-modo="claude">Claude</button><button type="button" class="ix-botao ix-botao--secundario" role="tab" id="aba-chatgpt" aria-controls="painel-chatgpt" aria-selected="false" tabindex="-1" data-aba-modo="chatgpt">ChatGPT</button><button type="button" class="ix-botao ix-botao--secundario" role="tab" id="aba-comparar" aria-controls="painel-comparar" aria-selected="false" tabindex="-1" data-aba-modo="comparar">Os dois</button><button type="button" class="ix-botao ix-botao--secundario" role="tab" id="aba-revisar" aria-controls="painel-revisar" aria-selected="false" tabindex="-1" data-aba-modo="revisar">Um faz, o outro revisa</button></div><section id="painel-automatico" role="tabpanel" aria-labelledby="aba-automatico" data-painel-modo="automatico" ><div class="ix-app"><aside class="ix-app-lateral" aria-label="Conversas de exemplo em Automático"><p class="ix-marca">INTEGREX.IA</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="nova" >+ Nova conversa</button><div class="ix-pilha"><p class="ix-sobretitulo">Hoje</p><ul class="ix-conversas"><li><button type="button" data-acao="conversa" aria-current="true">Rotina de leitura</button></li><li><button type="button" data-acao="conversa">Ideias para a semana</button></li><li><button type="button" data-acao="conversa">Uma dúvida rápida</button></li></ul></div><div class="ix-app-lateral-rodape"><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>74% livre</span><meter min="0" max="100" value="74" aria-label="Claude: 74% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 86% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 74% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>48% livre</span><meter min="0" max="100" value="48" aria-label="ChatGPT: 48% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 60% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 48% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><button type="button" class="ix-botao ix-botao--discreto" data-acao="atualizar" >Atualizar uso</button><p class="ix-nota">Uso fictício para avaliar o visual.</p></div></aside><div class="ix-app-corpo"><header class="ix-app-cabecalho"><div><h3 data-titulo-conversa>Rotina de leitura</h3><p class="ix-motivo">Conversa de exemplo</p></div><span class="ix-contador">1 chamada</span></header><div class="ix-app-conversa" data-conversa><div class="ix-pilha"><article class="ix-mensagem"><header>Você</header><p>Como criar uma rotina de leitura leve para a semana?</p></article><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p class="ix-motivo">Regra: textos e análise.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Reserve 15 minutos em um horário tranquilo. Leia um trecho curto e anote uma ideia. Repita por cinco dias; no fim da semana, releia as anotações. O ritmo pode mudar, o importante é conseguir voltar.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article></div></div><div class="ix-app-editor"><form class="ix-pilha" data-demo-form><div class="ix-app-opcoes"><label class="ix-campo" for="tela-automatico-modo">Modo<select id="tela-automatico-modo" data-modo data-modo-tela><option value="automatico" selected>Automático</option><option value="claude" >Claude</option><option value="chatgpt" >ChatGPT</option><option value="comparar" >Os dois</option><option value="revisar" >Um faz, o outro revisa</option></select></label><label class="ix-campo" for="tela-automatico-agente">Agente<select id="tela-automatico-agente"><option>Sem agente</option><option>Escrita clara</option><option>Organização de ideias</option></select></label><label class="ix-campo" for="tela-automatico-esforco">Esforço<select id="tela-automatico-esforco" data-esforco><option value="economico">Econômico</option><option value="caprichado">Caprichado</option></select></label></div><div class="ix-editor"><label class="ix-campo" for="tela-automatico-pedido"><span style="padding:var(--ix-espaco-3) var(--ix-espaco-4) 0">Seu pedido</span><textarea id="tela-automatico-pedido" rows="3" maxlength="50000" placeholder="O que você quer fazer?" aria-describedby="tela-automatico-ajuda tela-automatico-erro"></textarea></label><div class="ix-editor-barra"><div class="ix-linha"><button type="button" class="ix-botao ix-botao--discreto" data-acao="historico" aria-pressed="false">Sem histórico</button><span class="ix-contador" data-contador>1 chamada</span></div><button type="submit" class="ix-botao">Enviar pedido <span aria-hidden="true">↑</span></button></div></div><p id="tela-automatico-erro" class="ix-aviso ix-aviso--erro" data-erro role="alert" hidden></p><p id="tela-automatico-ajuda" class="ix-nota">Até 6 mensagens no contexto · neste catálogo, nenhum pedido é enviado às IAs.</p></form></div></div></div></section><section id="painel-claude" role="tabpanel" aria-labelledby="aba-claude" data-painel-modo="claude" hidden><div class="ix-app"><aside class="ix-app-lateral" aria-label="Conversas de exemplo em Claude"><p class="ix-marca">INTEGREX.IA</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="nova" >+ Nova conversa</button><div class="ix-pilha"><p class="ix-sobretitulo">Hoje</p><ul class="ix-conversas"><li><button type="button" data-acao="conversa" aria-current="true">Rotina de leitura</button></li><li><button type="button" data-acao="conversa">Ideias para a semana</button></li><li><button type="button" data-acao="conversa">Uma dúvida rápida</button></li></ul></div><div class="ix-app-lateral-rodape"><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>74% livre</span><meter min="0" max="100" value="74" aria-label="Claude: 74% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 86% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 74% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>48% livre</span><meter min="0" max="100" value="48" aria-label="ChatGPT: 48% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 60% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 48% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><button type="button" class="ix-botao ix-botao--discreto" data-acao="atualizar" >Atualizar uso</button><p class="ix-nota">Uso fictício para avaliar o visual.</p></div></aside><div class="ix-app-corpo"><header class="ix-app-cabecalho"><div><h3 data-titulo-conversa>Rotina de leitura</h3><p class="ix-motivo">Conversa de exemplo</p></div><span class="ix-contador">1 chamada</span></header><div class="ix-app-conversa" data-conversa><div class="ix-pilha"><article class="ix-mensagem"><header>Você</header><p>Como criar uma rotina de leitura leve para a semana?</p></article><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p class="ix-motivo">IA escolhida por você.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Reserve 15 minutos em um horário tranquilo. Leia um trecho curto e anote uma ideia. Repita por cinco dias; no fim da semana, releia as anotações. O ritmo pode mudar, o importante é conseguir voltar.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article></div></div><div class="ix-app-editor"><form class="ix-pilha" data-demo-form><div class="ix-app-opcoes"><label class="ix-campo" for="tela-claude-modo">Modo<select id="tela-claude-modo" data-modo data-modo-tela><option value="automatico" >Automático</option><option value="claude" selected>Claude</option><option value="chatgpt" >ChatGPT</option><option value="comparar" >Os dois</option><option value="revisar" >Um faz, o outro revisa</option></select></label><label class="ix-campo" for="tela-claude-agente">Agente<select id="tela-claude-agente"><option>Sem agente</option><option>Escrita clara</option><option>Organização de ideias</option></select></label><label class="ix-campo" for="tela-claude-esforco">Esforço<select id="tela-claude-esforco" data-esforco><option value="economico">Econômico</option><option value="caprichado">Caprichado</option></select></label></div><div class="ix-editor"><label class="ix-campo" for="tela-claude-pedido"><span style="padding:var(--ix-espaco-3) var(--ix-espaco-4) 0">Seu pedido</span><textarea id="tela-claude-pedido" rows="3" maxlength="50000" placeholder="O que você quer fazer?" aria-describedby="tela-claude-ajuda tela-claude-erro"></textarea></label><div class="ix-editor-barra"><div class="ix-linha"><button type="button" class="ix-botao ix-botao--discreto" data-acao="historico" aria-pressed="false">Sem histórico</button><span class="ix-contador" data-contador>1 chamada</span></div><button type="submit" class="ix-botao">Enviar pedido <span aria-hidden="true">↑</span></button></div></div><p id="tela-claude-erro" class="ix-aviso ix-aviso--erro" data-erro role="alert" hidden></p><p id="tela-claude-ajuda" class="ix-nota">Até 6 mensagens no contexto · neste catálogo, nenhum pedido é enviado às IAs.</p></form></div></div></div></section><section id="painel-chatgpt" role="tabpanel" aria-labelledby="aba-chatgpt" data-painel-modo="chatgpt" hidden><div class="ix-app"><aside class="ix-app-lateral" aria-label="Conversas de exemplo em ChatGPT"><p class="ix-marca">INTEGREX.IA</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="nova" >+ Nova conversa</button><div class="ix-pilha"><p class="ix-sobretitulo">Hoje</p><ul class="ix-conversas"><li><button type="button" data-acao="conversa" aria-current="true">Rotina de leitura</button></li><li><button type="button" data-acao="conversa">Ideias para a semana</button></li><li><button type="button" data-acao="conversa">Uma dúvida rápida</button></li></ul></div><div class="ix-app-lateral-rodape"><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>74% livre</span><meter min="0" max="100" value="74" aria-label="Claude: 74% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 86% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 74% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>48% livre</span><meter min="0" max="100" value="48" aria-label="ChatGPT: 48% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 60% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 48% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><button type="button" class="ix-botao ix-botao--discreto" data-acao="atualizar" >Atualizar uso</button><p class="ix-nota">Uso fictício para avaliar o visual.</p></div></aside><div class="ix-app-corpo"><header class="ix-app-cabecalho"><div><h3 data-titulo-conversa>Rotina de leitura</h3><p class="ix-motivo">Conversa de exemplo</p></div><span class="ix-contador">1 chamada</span></header><div class="ix-app-conversa" data-conversa><div class="ix-pilha"><article class="ix-mensagem"><header>Você</header><p>Como criar uma rotina de leitura leve para a semana?</p></article><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span><p class="ix-motivo">IA escolhida por você.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Reserve 15 minutos em um horário tranquilo. Leia um trecho curto e anote uma ideia. Repita por cinco dias; no fim da semana, releia as anotações. O ritmo pode mudar, o importante é conseguir voltar.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article></div></div><div class="ix-app-editor"><form class="ix-pilha" data-demo-form><div class="ix-app-opcoes"><label class="ix-campo" for="tela-chatgpt-modo">Modo<select id="tela-chatgpt-modo" data-modo data-modo-tela><option value="automatico" >Automático</option><option value="claude" >Claude</option><option value="chatgpt" selected>ChatGPT</option><option value="comparar" >Os dois</option><option value="revisar" >Um faz, o outro revisa</option></select></label><label class="ix-campo" for="tela-chatgpt-agente">Agente<select id="tela-chatgpt-agente"><option>Sem agente</option><option>Escrita clara</option><option>Organização de ideias</option></select></label><label class="ix-campo" for="tela-chatgpt-esforco">Esforço<select id="tela-chatgpt-esforco" data-esforco><option value="economico">Econômico</option><option value="caprichado">Caprichado</option></select></label></div><div class="ix-editor"><label class="ix-campo" for="tela-chatgpt-pedido"><span style="padding:var(--ix-espaco-3) var(--ix-espaco-4) 0">Seu pedido</span><textarea id="tela-chatgpt-pedido" rows="3" maxlength="50000" placeholder="O que você quer fazer?" aria-describedby="tela-chatgpt-ajuda tela-chatgpt-erro"></textarea></label><div class="ix-editor-barra"><div class="ix-linha"><button type="button" class="ix-botao ix-botao--discreto" data-acao="historico" aria-pressed="false">Sem histórico</button><span class="ix-contador" data-contador>1 chamada</span></div><button type="submit" class="ix-botao">Enviar pedido <span aria-hidden="true">↑</span></button></div></div><p id="tela-chatgpt-erro" class="ix-aviso ix-aviso--erro" data-erro role="alert" hidden></p><p id="tela-chatgpt-ajuda" class="ix-nota">Até 6 mensagens no contexto · neste catálogo, nenhum pedido é enviado às IAs.</p></form></div></div></div></section><section id="painel-comparar" role="tabpanel" aria-labelledby="aba-comparar" data-painel-modo="comparar" hidden><div class="ix-app"><aside class="ix-app-lateral" aria-label="Conversas de exemplo em Os dois"><p class="ix-marca">INTEGREX.IA</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="nova" >+ Nova conversa</button><div class="ix-pilha"><p class="ix-sobretitulo">Hoje</p><ul class="ix-conversas"><li><button type="button" data-acao="conversa" aria-current="true">Rotina de leitura</button></li><li><button type="button" data-acao="conversa">Ideias para a semana</button></li><li><button type="button" data-acao="conversa">Uma dúvida rápida</button></li></ul></div><div class="ix-app-lateral-rodape"><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>74% livre</span><meter min="0" max="100" value="74" aria-label="Claude: 74% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 86% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 74% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>48% livre</span><meter min="0" max="100" value="48" aria-label="ChatGPT: 48% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 60% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 48% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><button type="button" class="ix-botao ix-botao--discreto" data-acao="atualizar" >Atualizar uso</button><p class="ix-nota">Uso fictício para avaliar o visual.</p></div></aside><div class="ix-app-corpo"><header class="ix-app-cabecalho"><div><h3 data-titulo-conversa>Rotina de leitura</h3><p class="ix-motivo">Conversa de exemplo</p></div><span class="ix-contador">2 chamadas</span></header><div class="ix-app-conversa" data-conversa><div class="ix-pilha"><article class="ix-mensagem"><header>Você</header><p>Como criar uma rotina de leitura leve para a semana?</p></article><div class="ix-comparacao"><article class="ix-painel"><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p data-texto-resposta>Escolha um horário fixo e leia por 15 minutos. Ao terminar, registre uma ideia em uma frase.</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="preferir" aria-pressed="false">Preferi esta</button></article><article class="ix-painel"><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span><p data-texto-resposta>Divida a semana em cinco sessões curtas. Reserve a última para reler as anotações e escolher o próximo tema.</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="preferir" aria-pressed="false">Preferi esta</button></article></div></div></div><div class="ix-app-editor"><form class="ix-pilha" data-demo-form><div class="ix-app-opcoes"><label class="ix-campo" for="tela-comparar-modo">Modo<select id="tela-comparar-modo" data-modo data-modo-tela><option value="automatico" >Automático</option><option value="claude" >Claude</option><option value="chatgpt" >ChatGPT</option><option value="comparar" selected>Os dois</option><option value="revisar" >Um faz, o outro revisa</option></select></label><label class="ix-campo" for="tela-comparar-agente">Agente<select id="tela-comparar-agente"><option>Sem agente</option><option>Escrita clara</option><option>Organização de ideias</option></select></label><label class="ix-campo" for="tela-comparar-esforco">Esforço<select id="tela-comparar-esforco" data-esforco><option value="economico">Econômico</option><option value="caprichado">Caprichado</option></select></label></div><div class="ix-editor"><label class="ix-campo" for="tela-comparar-pedido"><span style="padding:var(--ix-espaco-3) var(--ix-espaco-4) 0">Seu pedido</span><textarea id="tela-comparar-pedido" rows="3" maxlength="50000" placeholder="O que você quer fazer?" aria-describedby="tela-comparar-ajuda tela-comparar-erro"></textarea></label><div class="ix-editor-barra"><div class="ix-linha"><button type="button" class="ix-botao ix-botao--discreto" data-acao="historico" aria-pressed="false">Sem histórico</button><span class="ix-contador" data-contador>2 chamadas</span></div><button type="submit" class="ix-botao">Enviar pedido <span aria-hidden="true">↑</span></button></div></div><p id="tela-comparar-erro" class="ix-aviso ix-aviso--erro" data-erro role="alert" hidden></p><p id="tela-comparar-ajuda" class="ix-nota">Até 6 mensagens no contexto · neste catálogo, nenhum pedido é enviado às IAs.</p></form></div></div></div></section><section id="painel-revisar" role="tabpanel" aria-labelledby="aba-revisar" data-painel-modo="revisar" hidden><div class="ix-app"><aside class="ix-app-lateral" aria-label="Conversas de exemplo em Um faz, o outro revisa"><p class="ix-marca">INTEGREX.IA</p><button type="button" class="ix-botao ix-botao--secundario" data-acao="nova" >+ Nova conversa</button><div class="ix-pilha"><p class="ix-sobretitulo">Hoje</p><ul class="ix-conversas"><li><button type="button" data-acao="conversa" aria-current="true">Rotina de leitura</button></li><li><button type="button" data-acao="conversa">Ideias para a semana</button></li><li><button type="button" data-acao="conversa">Uma dúvida rápida</button></li></ul></div><div class="ix-app-lateral-rodape"><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span> <span>74% livre</span><meter min="0" max="100" value="74" aria-label="Claude: 74% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 86% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 74% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><details class="ix-uso" data-estado="normal" ><summary><span class="ix-ia" data-cor="2"><span class="ix-ponto" aria-hidden="true"></span>ChatGPT</span> <span>48% livre</span><meter min="0" max="100" value="48" aria-label="ChatGPT: 48% livre, exemplo fictício"></meter></summary><dl><dt>Algumas horas · 60% livre</dt><dd>Renova às 16:30</dd><dt>Semana · 48% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios</p></details><button type="button" class="ix-botao ix-botao--discreto" data-acao="atualizar" >Atualizar uso</button><p class="ix-nota">Uso fictício para avaliar o visual.</p></div></aside><div class="ix-app-corpo"><header class="ix-app-cabecalho"><div><h3 data-titulo-conversa>Rotina de leitura</h3><p class="ix-motivo">Conversa de exemplo</p></div><span class="ix-contador">3 chamadas</span></header><div class="ix-app-conversa" data-conversa><div class="ix-pilha"><article class="ix-mensagem"><header>Você</header><p>Como criar uma rotina de leitura leve para a semana?</p></article><div class="ix-pilha"><div class="ix-etapas"><details><summary>1 · Primeira versão · Claude</summary><p>Leia todos os dias durante 15 minutos e faça uma anotação.</p></details><details><summary>2 · Revisão · ChatGPT</summary><p>Reserve um dia de descanso e deixe a meta ajustável para os dias mais cheios.</p></details></div><article class="ix-resposta"><header class="ix-meta"><div><span class="ix-ia" data-cor="1"><span class="ix-ponto" aria-hidden="true"></span>Claude</span><p class="ix-motivo">Versão final · 3 chamadas no total.</p></div><span class="ix-pequeno ix-secundario">Agora</span></header><div class="ix-resposta-corpo" data-texto-resposta><p>Leia por 15 minutos em cinco dias da semana. Anote uma ideia ao terminar. No sexto dia, releia as anotações; no sétimo, descanse. Se o dia estiver cheio, cinco minutos já ajudam.</p></div><footer class="ix-resposta-acoes"><button type="button" class="ix-botao ix-botao--discreto" data-acao="copiar" >Copiar</button><button type="button" class="ix-botao ix-botao--discreto" data-acao="refazer" >Refazer com a outra IA</button></footer></article></div></div></div><div class="ix-app-editor"><form class="ix-pilha" data-demo-form><div class="ix-app-opcoes"><label class="ix-campo" for="tela-revisar-modo">Modo<select id="tela-revisar-modo" data-modo data-modo-tela><option value="automatico" >Automático</option><option value="claude" >Claude</option><option value="chatgpt" >ChatGPT</option><option value="comparar" >Os dois</option><option value="revisar" selected>Um faz, o outro revisa</option></select></label><label class="ix-campo" for="tela-revisar-agente">Agente<select id="tela-revisar-agente"><option>Sem agente</option><option>Escrita clara</option><option>Organização de ideias</option></select></label><label class="ix-campo" for="tela-revisar-esforco">Esforço<select id="tela-revisar-esforco" data-esforco><option value="economico">Econômico</option><option value="caprichado">Caprichado</option></select></label></div><div class="ix-editor"><label class="ix-campo" for="tela-revisar-pedido"><span style="padding:var(--ix-espaco-3) var(--ix-espaco-4) 0">Seu pedido</span><textarea id="tela-revisar-pedido" rows="3" maxlength="50000" placeholder="O que você quer fazer?" aria-describedby="tela-revisar-ajuda tela-revisar-erro"></textarea></label><div class="ix-editor-barra"><div class="ix-linha"><button type="button" class="ix-botao ix-botao--discreto" data-acao="historico" aria-pressed="false">Sem histórico</button><span class="ix-contador" data-contador>3 chamadas</span></div><button type="submit" class="ix-botao">Enviar pedido <span aria-hidden="true">↑</span></button></div></div><p id="tela-revisar-erro" class="ix-aviso ix-aviso--erro" data-erro role="alert" hidden></p><p id="tela-revisar-ajuda" class="ix-nota">Até 6 mensagens no contexto · neste catálogo, nenhum pedido é enviado às IAs.</p></form></div></div></div></section><p class="ix-nota">Demonstração local. Nenhuma IA é chamada. As conversas e os limites são fictícios.</p></section>
+<footer class="ix-rodape-catalogo"><div class="ix-linha" style="justify-content:space-between"><p>INTEGREX.IA · Design system 0.1 · Proposta em avaliação</p><a href="#visao-geral">Voltar ao início ↑</a></div></footer></main></div>
+<div class="ix-feedback" id="retorno-catalogo" role="status" aria-live="polite" aria-atomic="true"></div>
+<dialog class="ix-dialogo" id="copiar-manual" aria-labelledby="titulo-copia"><form method="dialog" class="ix-pilha"><h3 id="titulo-copia">Copiar texto</h3><p>Não foi possível copiar automaticamente. Selecione o texto e use Ctrl+C.</p><label class="ix-campo">Texto para copiar<textarea rows="6" readonly></textarea></label><button class="ix-botao" type="submit">Fechar</button></form></dialog>
+<template id="estado-vazio"><div class="ix-vazio"><h3>Uma conversa nova.</h3><p class="ix-secundario">Escreva seu primeiro pedido no campo abaixo.</p><button type="button" class="ix-botao" data-acao="comecar">Escrever pedido</button></div></template>
+
+<script id="ix-demo">
+const modos = [{"id":"automatico","nome":"Automático","chamadas":1,"ia":"Claude","cor":1,"motivo":"Regra: textos e análise."},{"id":"claude","nome":"Claude","chamadas":1,"ia":"Claude","cor":1,"motivo":"IA escolhida por você."},{"id":"chatgpt","nome":"ChatGPT","chamadas":1,"ia":"ChatGPT","cor":2,"motivo":"IA escolhida por você."},{"id":"comparar","nome":"Os dois","chamadas":2},{"id":"revisar","nome":"Um faz, o outro revisa","chamadas":3}];
+const ias = [{ nome: 'Claude', cor: 1 }, { nome: 'ChatGPT', cor: 2 }];
+const retorno = document.getElementById('retorno-catalogo');
+function avisar(texto) { retorno.textContent = texto; }
+function selecionarModo(id, moverFoco = false) {
+  for (const aba of document.querySelectorAll('[data-aba-modo]')) {
+    const ativa = aba.dataset.abaModo === id;
+    aba.setAttribute('aria-selected', String(ativa));
+    aba.tabIndex = ativa ? 0 : -1;
+    if (ativa && moverFoco) aba.focus();
+  }
+  for (const painel of document.querySelectorAll('[data-painel-modo]')) {
+    painel.hidden = painel.dataset.painelModo !== id;
+    if (!painel.hidden) {
+      const modo = modos.find(item => item.id === id);
+      painel.querySelector('[data-modo]').value = id;
+      painel.querySelector('form [data-contador]').textContent = modo.chamadas + (modo.chamadas === 1 ? ' chamada' : ' chamadas');
+    }
+  }
+  avisar('Exemplo do modo ' + modos.find(modo => modo.id === id).nome + '. Nenhuma IA é chamada.');
+}
+document.getElementById('trocar-tema').addEventListener('click', evento => {
+  const escuro = document.documentElement.dataset.tema !== 'escuro';
+  document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+  evento.currentTarget.setAttribute('aria-pressed', String(escuro));
+  evento.currentTarget.textContent = escuro ? 'Tema claro ◑' : 'Tema escuro ◐';
+  avisar('Tema ' + (escuro ? 'escuro' : 'claro') + ' aplicado.');
+});
+document.querySelector('[role="tablist"]').addEventListener('keydown', evento => {
+  const atual = modos.findIndex(modo => modo.id === document.activeElement.dataset.abaModo);
+  if (atual < 0 || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(evento.key)) return;
+  evento.preventDefault();
+  const indice = evento.key === 'Home' ? 0 : evento.key === 'End' ? modos.length - 1 : (atual + (evento.key === 'ArrowRight' ? 1 : -1) + modos.length) % modos.length;
+  selecionarModo(modos[indice].id, true);
+});
+document.addEventListener('change', evento => {
+  if (evento.target.matches('[data-modo]')) {
+    const modo = modos.find(item => item.id === evento.target.value);
+    evento.target.closest('form').querySelector('[data-contador]').textContent = modo.chamadas + (modo.chamadas === 1 ? ' chamada' : ' chamadas');
+    if (evento.target.hasAttribute('data-modo-tela')) {
+      selecionarModo(modo.id);
+      const novo = document.querySelector('[data-painel-modo="' + modo.id + '"] [data-modo]');
+      novo.value = modo.id;
+      novo.focus();
+    } else avisar('Modo ' + modo.nome + ': ' + modo.chamadas + (modo.chamadas === 1 ? ' chamada.' : ' chamadas.'));
+  } else if (evento.target.matches('[data-esforco]')) avisar('Esforço ' + (evento.target.value === 'caprichado' ? 'Caprichado' : 'Econômico') + ' escolhido para o exemplo.');
+  else if (evento.target.matches('select')) avisar('Agente escolhido: ' + evento.target.value + '.');
+});
+document.addEventListener('click', async evento => {
+  const aba = evento.target.closest('[data-aba-modo]');
+  if (aba) { selecionarModo(aba.dataset.abaModo); return; }
+  const botao = evento.target.closest('[data-acao]');
+  if (!botao) return;
+  const acao = botao.dataset.acao;
+  const app = botao.closest('.ix-app');
+  if (acao === 'historico') {
+    const ativo = botao.getAttribute('aria-pressed') !== 'true';
+    botao.setAttribute('aria-pressed', String(ativo));
+    avisar(ativo ? 'Sem histórico ativado. Só o pedido atual faria parte do envio.' : 'Histórico ativado: até seis mensagens úteis.');
+  } else if (acao === 'copiar') {
+    const texto = botao.closest('article, .ix-painel')?.querySelector('[data-texto-resposta]')?.textContent ?? 'Texto de exemplo do INTEGREX.IA.';
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error();
+      await navigator.clipboard.writeText(texto);
+      avisar('Resposta copiada.');
+    } catch {
+      const dialogo = document.getElementById('copiar-manual');
+      dialogo.querySelector('textarea').value = texto;
+      dialogo.showModal();
+      dialogo.querySelector('textarea').select();
+    }
+  } else if (acao === 'preferir') {
+    for (const escolha of botao.closest('.ix-comparacao').querySelectorAll('[data-acao="preferir"]')) {
+      const selecionada = escolha === botao;
+      escolha.setAttribute('aria-pressed', String(selecionada));
+      escolha.textContent = selecionada ? 'Resposta escolhida' : 'Preferi esta';
+      escolha.closest('article').dataset.preferida = String(selecionada);
+    }
+    avisar('Preferência marcada somente neste exemplo.');
+  } else if (acao === 'cancelar') {
+    const espera = botao.closest('.ix-espera')?.querySelector('[data-espera]');
+    if (espera) espera.textContent = 'Pedido cancelado. Você pode enviar outro.';
+    avisar(espera ? 'Espera de exemplo cancelada.' : 'Não há pedido em andamento neste exemplo.');
+  } else if (acao === 'nova') {
+    if (app) {
+      app.querySelector('[data-conversa]').replaceChildren(document.getElementById('estado-vazio').content.cloneNode(true));
+      app.querySelector('[data-titulo-conversa]').textContent = 'Nova conversa';
+      for (const item of app.querySelectorAll('.ix-conversas button')) item.removeAttribute('aria-current');
+      app.querySelector('textarea').value = '';
+      app.querySelector('textarea').focus();
+    }
+    avisar('Nova conversa de exemplo pronta. Nenhum arquivo foi alterado.');
+  } else if (acao === 'comecar') {
+    const campo = app?.querySelector('textarea') ?? document.getElementById('exemplo-pedido');
+    campo.focus();
+    campo.scrollIntoView({ block: 'center' });
+    avisar('Escreva seu primeiro pedido.');
+  } else if (acao === 'conversa') {
+    for (const item of botao.closest('.ix-conversas').querySelectorAll('button')) item.removeAttribute('aria-current');
+    botao.setAttribute('aria-current', 'true');
+    if (app) app.querySelector('[data-titulo-conversa]').textContent = botao.textContent;
+    avisar('Conversa de exemplo selecionada: ' + botao.textContent + '.');
+  } else if (acao === 'refazer') {
+    const resposta = botao.closest('.ix-resposta');
+    const nomeAtual = resposta.querySelector('.ix-ia');
+    const proxima = ias[(ias.findIndex(item => nomeAtual.textContent.trim() === item.nome) + 1) % ias.length];
+    const ponto = document.createElement('span');
+    ponto.className = 'ix-ponto';
+    ponto.setAttribute('aria-hidden', 'true');
+    nomeAtual.replaceChildren(ponto, document.createTextNode(proxima.nome));
+    nomeAtual.dataset.cor = proxima.cor;
+    resposta.querySelector('.ix-motivo').textContent = 'Exemplo refeito com a outra IA.';
+    avisar('Demonstração alterada para ' + proxima.nome + '. Nenhuma IA foi chamada.');
+  } else if (acao === 'atualizar') avisar('Exemplo atualizado. Os limites desta página são fictícios e não representam seu plano.');
+  else if (acao === 'indisponivel') avisar('Ação indisponível: este exemplo não tem um pedido em andamento.');
+  else if (acao === 'outra') avisar('Escolha outra IA no seletor de modo. A troca depende de você.');
+  else if (acao === 'tentar') avisar('Tentativa demonstrada. Nenhuma conexão externa foi aberta e o pedido foi preservado.');
+  else avisar('Ação demonstrada. Nenhum pedido foi enviado às IAs.');
+});
+document.addEventListener('submit', evento => {
+  if (!evento.target.matches('[data-demo-form]')) return;
+  evento.preventDefault();
+  const formulario = evento.target;
+  const campo = formulario.querySelector('textarea');
+  const erro = formulario.querySelector('[data-erro]');
+  if (!campo.value.trim()) {
+    erro.textContent = 'O pedido está vazio. Escreva o que você quer fazer antes de enviar.';
+    erro.hidden = false;
+    campo.setAttribute('aria-invalid', 'true');
+    campo.focus();
+    return;
+  }
+  erro.hidden = true;
+  campo.removeAttribute('aria-invalid');
+  const conversa = formulario.closest('.ix-app')?.querySelector('[data-conversa]');
+  if (conversa) {
+    const mensagem = document.createElement('article');
+    mensagem.className = 'ix-mensagem';
+    const cabecalho = document.createElement('header');
+    cabecalho.textContent = 'Você';
+    const paragrafo = document.createElement('p');
+    paragrafo.textContent = campo.value;
+    mensagem.append(cabecalho, paragrafo);
+    const resposta = document.createElement('article');
+    resposta.className = 'ix-resposta';
+    resposta.textContent = 'Demonstração: seu pedido foi recebido localmente. Nenhuma IA foi chamada.';
+    conversa.append(mensagem, resposta);
+  }
+  avisar('Pedido recebido na demonstração. Nenhuma IA foi chamada.');
+  campo.value = '';
+});
+if ('IntersectionObserver' in window) {
+  const observador = new IntersectionObserver(entradas => {
+    const visivel = entradas.find(entrada => entrada.isIntersecting);
+    if (!visivel) return;
+    for (const link of document.querySelectorAll('.ix-catalogo-indice a')) {
+      if (link.hash === '#' + visivel.target.id) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }, { rootMargin: '-20% 0px -60% 0px' });
+  for (const grupo of document.querySelectorAll('.ix-grupo')) observador.observe(grupo);
+}
+</script>
+</body>
+</html>

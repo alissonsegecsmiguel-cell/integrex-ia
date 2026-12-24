@@ -18,3 +18,5 @@ Para conferir a instalação e o login dos programas, abra `CONFERIR-MOTORES.bat
 `npm test` executa testes simulados e captura de envio em servidor local com credenciais falsas. `npm run medir` repete apenas essa captura, sem chamar um provedor externo.
 
 `npm start` inicia o servidor em `http://127.0.0.1:5190`. A interface será montada após aprovação do catálogo. Encerre com `Ctrl+C`. Dados e configurações ficam em `dados/`, fora do Git. O contrato de integração está em [`docs/CONECTORES.md`](docs/CONECTORES.md).
+
+Para avaliar o visual, dê dois cliques em [`docs/catalogo/design-system__integrex-ia.html`](docs/catalogo/design-system__integrex-ia.html). O catálogo funciona sem servidor e sem internet, com dois temas e exemplos dos cinco modos. Não envia pedidos às IAs. Os padrões estão em [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md); `npm run verificar:catalogo` faz a verificação visual com Edge ou Chrome já instalado.

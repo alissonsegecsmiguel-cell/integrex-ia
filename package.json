@@ -8,6 +8,7 @@
     "conferir": "node scripts/conferir-motores.mjs",
     "start": "node src/servidor.mjs",
     "test": "node --test testes/*.test.mjs",
-    "medir": "node scripts/medir-envio.mjs"
+    "medir": "node scripts/medir-envio.mjs",
+    "verificar:catalogo": "node scripts/verificar-catalogo.mjs"
   }
 }
