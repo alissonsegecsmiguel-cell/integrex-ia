@@ -1,11 +1,12 @@
 // Tela do agente Dev: escolha do projeto, etapas em linguagem simples, relato e ações. Só nós do DOM e o design system.
 import { nodo, textoBotao, avisar, dialogo, campo } from './ui.mjs';
 
-export function criarDev({ estado, api, nomeIa, aoVer }) {
+export function criarDev({ estado, api, nomeIa, aoVer, aoAtualizar }) {
   const escolha = { projeto: null, ritmo: null };
 
   function agenteDev() { return estado.dev?.disponivel ? estado.agentes.find(agente => agente.id === estado.agente && agente.tipo === 'execucao') ?? null : null; }
-  function chamadas() { return (escolha.ritmo ?? (escolha.projeto ? 'rapido' : 'completo')) === 'completo' ? 3 : 1; }
+  // Mesma regra do servidor (decidirRitmo): só o Completo escolhido ou um projeto novo com login, banco ou clientes usa 3 chamadas.
+  function chamadas() { return escolha.ritmo === 'completo' ? 3 : 1; }
   function descricao() { return 'Projeto do Dev: ' + (escolha.projeto ?? 'projeto novo') + ', ritmo ' + ({ rapido: 'Rápido', completo: 'Completo' }[escolha.ritmo] ?? 'automático'); }
 
   // Lista com busca e os últimos usados primeiro; "Projeto novo" é o padrão.
@@ -15,7 +16,7 @@ export function criarDev({ estado, api, nomeIa, aoVer }) {
     estado.dev = lista;
     const busca = campo('Buscar projeto', 'search'); busca.controle.placeholder = 'Nome da pasta';
     const ritmo = campo('Ritmo', 'select');
-    for (const [valor, nome] of [['', 'Automático (projeto novo: Completo; existente: Rápido)'], ['rapido', 'Rápido: uma IA diagnostica, faz e confere'], ['completo', 'Completo: Claude planeja, ChatGPT executa, Claude confere']]) { const opcao = nodo('option', '', nome); opcao.value = valor; ritmo.controle.append(opcao); }
+    for (const [valor, nome] of [['', 'Automático (Rápido; Completo só para projeto novo com login, banco ou clientes)'], ['rapido', 'Rápido: uma IA diagnostica, faz e confere'], ['completo', 'Completo: Claude planeja, ChatGPT executa, Claude confere']]) { const opcao = nodo('option', '', nome); opcao.value = valor; ritmo.controle.append(opcao); }
     ritmo.controle.value = escolha.ritmo ?? '';
     const itens = nodo('ul', 'ix-pilha');
     const desenhar = () => {
@@ -57,8 +58,16 @@ export function criarDev({ estado, api, nomeIa, aoVer }) {
     if (dev.commit) linha('Commit ' + dev.commit.slice(0, 7) + (dev.envio?.enviado ? ', enviado ao GitHub.' : dev.envio?.motivo === 'recusado' ? '. O envio ao GitHub foi recusado; o commit ficou só no computador.' : '. Ainda não há cópia no GitHub: só Git local.'), dev.envio?.motivo === 'recusado' ? 'atencao' : null);
     if (dev.bloqueio) linha(dev.bloqueio, 'erro');
     for (const avisoTexto of dev.avisos ?? []) linha(avisoTexto, 'atencao');
-    const tokens = (dev.tokens ?? []).map(item => item.tokens).filter(Boolean);
-    if (tokens.length) linha('Tokens: ' + tokens.reduce((soma, item) => soma + (item.entrada ?? 0) + (item.saida ?? 0) + (item.cacheCriacao ?? 0), 0).toLocaleString('pt-BR') + ' em ' + dev.tokens.length + (dev.tokens.length === 1 ? ' chamada' : ' chamadas') + ' (' + dev.tokens.map(item => nomeIa(item.ia) + ' ' + ({ planejar: 'planejou', executar: 'executou', conferir: 'conferiu' }[item.papel] ?? item.papel)).join(', ') + ').');
+    // Gasto por IA: tokens novos (entrada não reaproveitada, cache criado e saída) separados dos reaproveitados do cache.
+    const porIa = new Map();
+    for (const item of dev.tokens ?? []) {
+      const atual = porIa.get(item.ia) ?? { chamadas: 0, novos: 0, cache: 0 };
+      const t = item.tokens ?? {};
+      const cache = t.cacheLeitura ?? 0;
+      const entradaNova = t.cacheCriacao !== undefined ? (t.entrada ?? 0) + (t.cacheCriacao ?? 0) : Math.max(0, (t.entrada ?? 0) - cache);
+      atual.chamadas++; atual.novos += entradaNova + (t.saida ?? 0); atual.cache += cache; porIa.set(item.ia, atual);
+    }
+    if (porIa.size) linha('Gasto: ' + [...porIa].map(([ia, valor]) => nomeIa(ia) + ' ' + valor.chamadas + (valor.chamadas === 1 ? ' chamada' : ' chamadas') + ', ' + valor.novos.toLocaleString('pt-BR') + ' tokens novos e ' + valor.cache.toLocaleString('pt-BR') + ' do cache').join('; ') + '.');
     area.append(info);
     const acoes = nodo('div', 'ix-dev-acoes');
     if (dev.projeto && dev.pagina && aoVer) acoes.append(textoBotao('Ver aqui', () => aoVer(dev.projeto)));
@@ -72,6 +81,12 @@ export function criarDev({ estado, api, nomeIa, aoVer }) {
     for (const dependencia of dev.dependencias ?? []) acoes.append(textoBotao('Instalar ' + dependencia.nome, async alvo => {
       alvo.disabled = true;
       try { await api('dev/instalar', 'POST', { projeto: dev.projeto, nome: dependencia.nome }); avisar(dependencia.nome + ' instalado e salvo no Git do projeto.'); aoMudar?.(); }
+      catch (problema) { alvo.disabled = false; throw problema; }
+    }));
+    // Depois do Rápido, conferência só se o Alisson pedir (1 chamada a mais, nunca automática).
+    if (dev.projeto && dev.ritmo === 'rapido' && !dev.conferencia && !dev.erro && mensagem.id) acoes.append(textoBotao('Pedir conferência à outra IA (1 chamada)', async alvo => {
+      alvo.disabled = true; avisar('Conferência pedida. A outra IA só lê o projeto.');
+      try { await api('dev/conferir', 'POST', { conversaId: estado.conversa?.id, mensagemId: mensagem.id }); await aoAtualizar?.(); }
       catch (problema) { alvo.disabled = false; throw problema; }
     }));
     for (const dependencia of dev.dependencias ?? []) linha('Dependência pedida: ' + dependencia.nome + ' — ' + dependencia.motivo);

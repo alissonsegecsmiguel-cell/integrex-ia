@@ -26,7 +26,7 @@ async function projetoComGit(area, nome, arquivos = { 'README.md': '# Projeto\n'
   return pasta;
 }
 
-async function preparar(acao, { trabalho = {}, protecao = null, esperaMs = 0 } = {}) {
+async function preparar(acao, { trabalho = {}, protecao = null, esperaMs = 0, verPagina = null } = {}) {
   return comPastaVazia(async raiz => {
     const area = join(raiz, 'area'); const pastaDados = join(raiz, 'dados');
     await mkdir(area); await mkdir(join(pastaDados, 'agentes'), { recursive: true });
@@ -41,7 +41,7 @@ async function preparar(acao, { trabalho = {}, protecao = null, esperaMs = 0 } =
       return conector;
     });
     const abertos = [];
-    const sistema = await criarServidor({ porta: 0, pastaDados, conectores, programaGit, abrirPasta: async caminho => { abertos.push(caminho); }, verPagina: async () => ({ pasta: join(pastaDados, 'prints'), errosJavaScript: [] }), testarProtecao: protecao ? conector => conector.testarProtecao?.() ?? { aprovado: true } : async () => ({ aprovado: true }) });
+    const sistema = await criarServidor({ porta: 0, pastaDados, conectores, programaGit, abrirPasta: async caminho => { abertos.push(caminho); }, verPagina: verPagina ?? (async () => ({ pasta: join(pastaDados, 'prints'), errosJavaScript: [] })), testarProtecao: protecao ? conector => conector.testarProtecao?.() ?? { aprovado: true } : async () => ({ aprovado: true }) });
     try {
       const codigo = (await (await fetch(sistema.endereco + '/api/sessao')).json()).codigo;
       const headers = { 'content-type': 'application/json', origin: sistema.endereco, 'x-ix-sessao': codigo };
@@ -105,13 +105,13 @@ test('Índice do manual traz só títulos e linhas de cada seção', () => {
   assert.deepEqual(secoes.map(secao => [secao.titulo, secao.inicio, secao.fim]), [['1. Papéis', 3, 8], ['2. Ciclo', 9, 11]]);
 });
 
-test('Projeto novo do pedido ao commit: pasta criada, página feita, Completo com planejar, executar e conferir, relato com Abrir', () => preparar(async ({ area, tarefa, chamadas, req, pastaDados, abertos }) => {
+test('Projeto novo pequeno do pedido ao commit: pasta criada, página feita, Rápido em 1 chamada, relato com Abrir', () => preparar(async ({ area, tarefa, chamadas, req, pastaDados, abertos }) => {
   const { eventos, final } = await tarefa({ pedido: 'Me ajude a construir um jogo de cobrinha' });
   assert.ok(eventos.some(evento => evento.tipo === 'dev-etapa' && /Criando a pasta/.test(evento.texto)));
-  assert.deepEqual(chamadas.map(chamada => `${chamada.id}:${chamada.papel}`), ['claude:planejar', 'codex:executar', 'claude:conferir']);
+  assert.deepEqual(chamadas.map(chamada => `${chamada.id}:${chamada.papel}`), ['codex:executar']);
   assert.ok(chamadas.every(chamada => chamada.pasta === join(area, 'jogo-cobrinha')));
   assert.ok(chamadas[0].prompt.includes('linhas') && !chamadas[0].prompt.includes('## 4. Prompt\ntexto'), 'Manual vai só como índice.');
-  assert.equal(final.dev.projeto, 'jogo-cobrinha'); assert.equal(final.dev.ritmo, 'completo'); assert.equal(final.dev.tamanho, 'pequeno');
+  assert.equal(final.dev.projeto, 'jogo-cobrinha'); assert.equal(final.dev.ritmo, 'rapido'); assert.equal(final.dev.tamanho, 'pequeno');
   assert.match(final.texto, /O que ficou pronto/); assert.doesNotMatch(final.texto, /<html/);
   assert.equal(final.dev.pagina, true); assert.ok(final.dev.commit);
   const pasta = join(area, 'jogo-cobrinha');
@@ -155,7 +155,8 @@ test('Cancelar preserva o que foi feito, sem commit, e lista os arquivos; dois p
   let texto = '';
   while (!texto.includes('\n')) texto += decodificador.decode((await leitor.read()).value, { stream: true });
   const inicio = JSON.parse(texto.split('\n')[0]);
-  await new Promise(concluir => setTimeout(concluir, 200));
+  // Cancela só depois de a IA ter começado a trabalhar (o arquivo parcial existe).
+  for (let tentativa = 0; tentativa < 100 && !await existe(join(pasta, 'parcial.txt')); tentativa++) await new Promise(concluir => setTimeout(concluir, 50));
   assert.equal((await req('dev/tarefa', 'POST', { pedido: 'outro pedido', projeto: 'demorado' })).status, 409);
   assert.equal((await req('cancelar', 'POST', { id: inicio.id })).status, 200);
   for (;;) { const parte = await leitor.read(); if (parte.done) break; texto += decodificador.decode(parte.value, { stream: true }); }
@@ -192,3 +193,57 @@ test('Limite do executor acaba no meio: a outra IA assume a etapa, com aviso, e 
   assert.ok(final.dev.commit);
   assert.ok(final.dev.avisos.some(aviso => /ficou sem limite durante o trabalho; Claude assumiu/.test(aviso)));
 }, { trabalho: { codex: async () => ({ erro: { codigo: 'limite_plano', mensagem: 'O limite do plano foi atingido.' } }) } }));
+
+test('Ritmo pelo tamanho: projeto novo com login usa o Completo; a escolha manual vale nos dois sentidos', () => preparar(async ({ area, tarefa, chamadas, req }) => {
+  const papeis = () => chamadas.splice(0).map(chamada => `${chamada.id}:${chamada.papel}`);
+  assert.equal((await req('dev/previsao', 'POST', { pedido: 'Crie um sistema com login para clientes' })).corpo?.chamadas ?? null, null, 'previsão devolve JSON');
+  const completo = await tarefa({ pedido: 'Crie um sistema com login para clientes' });
+  assert.equal(completo.final.dev.ritmo, 'completo'); assert.equal(completo.final.dev.tamanho, 'completo');
+  assert.deepEqual(papeis(), ['claude:planejar', 'codex:executar', 'claude:conferir']);
+  const manual = await tarefa({ pedido: 'Me ajude a construir um jogo de cobrinha', ritmo: 'completo' });
+  assert.equal(manual.final.dev.ritmo, 'completo'); assert.equal(papeis().length, 3);
+  await projetoComGit(area, 'existente');
+  const rapido = await tarefa({ pedido: 'mude o título', projeto: 'existente' });
+  assert.equal(rapido.eventos.find(evento => evento.tipo === 'inicio').chamadas, 1);
+  assert.deepEqual(papeis(), ['codex:executar']);
+}));
+
+test('Correção única: só um erro encontrado nos testes do sistema gera uma correção; se continuar, não envia', async () => {
+  let vistas = 0;
+  await preparar(async ({ tarefa, chamadas }) => {
+    const { final } = await tarefa({ pedido: 'Me ajude a construir um jogo de cobrinha' });
+    assert.deepEqual(chamadas.map(chamada => chamada.papel), ['executar', 'executar']);
+    assert.match(chamadas[1].prompt, /Erro de JavaScript na página: ReferenceError/);
+    assert.ok(final.dev.commit, 'Corrigido na segunda tentativa: commit feito.');
+  }, { verPagina: async () => ({ errosJavaScript: vistas++ === 0 ? ['ReferenceError: x is not defined'] : [] }) });
+  await preparar(async ({ tarefa, chamadas }) => {
+    const { final } = await tarefa({ pedido: 'Me ajude a construir um jogo de cobrinha' });
+    assert.equal(chamadas.length, 2, 'No máximo uma correção.');
+    assert.equal(final.dev.commit, null); assert.match(final.dev.bloqueio, /Teste falhou/);
+  }, { verPagina: async () => ({ errosJavaScript: ['TypeError: sempre quebrado'] }) });
+});
+
+test('Projeto existente recebe a árvore resumida, sem node_modules, dist, imagens e .env', () => preparar(async ({ area, tarefa, chamadas }) => {
+  const pasta = await projetoComGit(area, 'com-arvore', { 'README.md': '# R\n', 'HANDOFF.md': '# H\n', 'src.js': 'x', 'logo.png': 'x', '.gitignore': 'node_modules\ndist\n.env\n' });
+  for (const sub of ['node_modules/pacote', 'dist', 'componentes']) await mkdir(join(pasta, sub), { recursive: true });
+  await writeFile(join(pasta, 'node_modules', 'pacote', 'index.js'), 'x'); await writeFile(join(pasta, 'dist', 'app.js'), 'x'); await writeFile(join(pasta, 'componentes', 'botao.js'), 'x'); await writeFile(join(pasta, '.env'), 'CHAVE=1');
+  await git(pasta, 'add', '--', 'componentes/botao.js'); await git(pasta, 'commit', '-q', '-m', 'componentes');
+  await tarefa({ pedido: 'ajuste o botão', projeto: 'com-arvore' });
+  const prompt = chamadas[0].prompt;
+  assert.match(prompt, /Arquivos do projeto[\s\S]*componentes\/[\s\S]*botao\.js[\s\S]*src\.js/);
+  const arvore = prompt.split('Arquivos do projeto')[1].split('Regras desta tarefa')[0];
+  assert.doesNotMatch(arvore, /node_modules|dist\/|logo\.png|\.env\b/);
+}));
+
+test('Conferência à outra IA só quando pedida: 1 chamada de leitura, mensagem nova, nada alterado', () => preparar(async ({ area, tarefa, chamadas, req, pastaDados }) => {
+  const { eventos, final } = await tarefa({ pedido: 'Me ajude a construir um jogo de cobrinha' });
+  assert.equal(chamadas.length, 1, 'Sem conferência automática.');
+  const pasta = join(area, 'jogo-cobrinha');
+  const antes = (await git(pasta, 'log', '--oneline')).stdout;
+  const conferido = await req('dev/conferir', 'POST', { conversaId: eventos[0].conversaId, mensagemId: final.id });
+  assert.equal(conferido.status, 200);
+  assert.deepEqual(chamadas.slice(1).map(chamada => `${chamada.id}:${chamada.papel}`), ['claude:conferir'], 'A outra IA confere.');
+  assert.equal((await git(pasta, 'log', '--oneline')).stdout, antes);
+  const conversa = JSON.parse(await readFile(join(pastaDados, 'conversas', (await readdir(join(pastaDados, 'conversas')))[0]), 'utf8'));
+  assert.match(conversa.mensagens.at(-1).texto, /^\*\*Conferência\*\*/); assert.equal(conversa.mensagens.at(-1).dev.conferencia, true);
+}));

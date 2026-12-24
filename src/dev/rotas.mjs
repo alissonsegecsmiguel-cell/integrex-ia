@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { executar, localizarPrograma } from '../processos.mjs';
 import { listarProjetos, projetoCitado, validarProjeto } from './area.mjs';
 import { commitArquivos, desfazer, enviar, pendentes } from './git.mjs';
-import { chamadasPrevistas, escolherEquipe, executarTarefaDev } from './tarefa.mjs';
+import { chamadasPrevistas, conferirProjeto, decidirRitmo, escolherEquipe, executarTarefaDev } from './tarefa.mjs';
 
 const existe = caminho => access(caminho).then(() => true, () => false);
 
@@ -40,7 +40,7 @@ export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, pro
       if (!agente || agente.indisponivel) return json(resposta, 200, { disponivel: false }), true;
       const citado = projetoCitado(String(corpo.pedido ?? ''), await listarProjetos(agente.area));
       const equipe = escolherEquipe(agente, conectores, usos());
-      return json(resposta, 200, { disponivel: true, ...citado, chamadas: chamadasPrevistas(corpo.ritmo ?? (citado.projeto ? 'rapido' : 'completo')), guardar: Boolean(equipe.guardar), avisos: equipe.avisos ?? [] }), true;
+      return json(resposta, 200, { disponivel: true, ...citado, chamadas: chamadasPrevistas(decidirRitmo({ ritmo: corpo.ritmo, projeto: citado.projeto, pedido: String(corpo.pedido ?? '') })), ritmo: decidirRitmo({ ritmo: corpo.ritmo, projeto: citado.projeto, pedido: String(corpo.pedido ?? '') }), guardar: Boolean(equipe.guardar), avisos: equipe.avisos ?? [] }), true;
     }
     if (rota === '/api/dev/tarefa' && metodo === 'POST') {
       if (pedidos.size) throw problema(409, 'Já há um pedido em andamento. Aguarde terminar ou cancele.');
@@ -71,14 +71,14 @@ export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, pro
       resposta.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
       // Fechar a janela não cancela: o trabalho segue e o resultado fica na conversa.
       const emitir = evento => { if (!resposta.destroyed && !resposta.writableEnded) resposta.write(JSON.stringify(evento) + '\n'); };
-      emitir({ tipo: 'inicio', id, conversaId: conversa.id, agente: 'dev', chamadas: chamadasPrevistas(corpo.ritmo ?? (corpo.projeto ? 'rapido' : 'completo')) });
+      emitir({ tipo: 'inicio', id, conversaId: conversa.id, agente: 'dev', chamadas: chamadasPrevistas(decidirRitmo({ ritmo: corpo.ritmo, projeto: corpo.projeto, pedido: corpo.pedido })) });
       const inicio = Date.now();
       let resultado;
       try {
         resultado = await executarTarefaDev({ pedido: corpo.pedido, agente, projeto: corpo.projeto ?? null, ritmo: corpo.ritmo ?? null, conectores, usos: usos(), programaGit, emitir, sinal: controlador.signal, pastaDados: dados.pasta, testarProtecao: protecao, verPagina, esforco: corpo.esforco ?? configuracoes.esforco, modelos: configuracoes.modelos ?? {} });
       } catch (erro) { resultado = { erro: erro.message }; }
       try {
-        const dev = { projeto: resultado.projeto ?? null, commit: resultado.commit ?? null, partida: resultado.partida ?? null, arquivos: resultado.arquivos ?? [], pagina: Boolean(resultado.pagina && !resultado.pagina.erro), ritmo: resultado.ritmo ?? null, tamanho: resultado.tamanho ?? null, testes: resultado.testes ?? [], envio: resultado.envio ?? null, bloqueio: resultado.bloqueio ?? null, avisos: resultado.avisos ?? [], dependencias: resultado.dependencias ?? [], prints: resultado.pagina?.pasta ?? null, tokens: resultado.tokens ?? [], segundos: Math.round((Date.now() - inicio) / 1000), cancelado: Boolean(resultado.cancelado), erro: resultado.erro ?? null };
+        const dev = { pedido: corpo.pedido.slice(0, 4000), executor: resultado.executor ?? null, projeto: resultado.projeto ?? null, commit: resultado.commit ?? null, partida: resultado.partida ?? null, arquivos: resultado.arquivos ?? [], pagina: Boolean(resultado.pagina && !resultado.pagina.erro), ritmo: resultado.ritmo ?? null, tamanho: resultado.tamanho ?? null, testes: resultado.testes ?? [], envio: resultado.envio ?? null, bloqueio: resultado.bloqueio ?? null, avisos: resultado.avisos ?? [], dependencias: resultado.dependencias ?? [], prints: resultado.pagina?.pasta ?? null, tokens: resultado.tokens ?? [], segundos: Math.round((Date.now() - inicio) / 1000), cancelado: Boolean(resultado.cancelado), erro: resultado.erro ?? null };
         const mensagem = { id: randomUUID(), papel: 'assistente', agente: 'dev', grupo: id, ia: resultado.tokens?.at(-1)?.ia ?? null, motivo: 'agente Dev', texto: resultado.erro ? 'O Dev não conseguiu terminar: ' + resultado.erro : resultado.relato, final: !resultado.erro && !resultado.cancelado, tokens: null, dev };
         conversa.mensagens.push(mensagem);
         conversa.atualizadaEm = new Date().toISOString();
@@ -113,6 +113,25 @@ export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, pro
       } else if (!await existe(join(pasta, 'index.html'))) throw problema(404, 'Este projeto não tem uma página index.html para mostrar.');
       const token = await previas.criar(raiz, arquivo);
       return json(resposta, 200, { arquivos: [{ nome: corpo.projeto, token, tipo: arquivo.endsWith('.png') ? 'imagem' : 'site', url: '/previa/' + token + '/' + arquivo, internet: false }], aviso }), true;
+    }
+    // Conferência à outra IA, só quando o Alisson pede depois do Rápido: 1 chamada, só leitura.
+    if (rota === '/api/dev/conferir' && metodo === 'POST') {
+      if (pedidos.size) throw problema(409, 'Aguarde o pedido atual terminar.');
+      const corpo = await lerCorpo(pedido);
+      const agente = await agenteDev();
+      if (!agente || agente.indisponivel) throw problema(409, 'Agente Dev indisponível.');
+      const conversa = await dados.ler('conversas', validarIdSimples(corpo.conversaId));
+      const origem = conversa.mensagens.find(mensagem => mensagem.id === corpo.mensagemId && mensagem.dev?.projeto);
+      if (!origem) throw problema(404, 'Resposta do Dev não encontrada.');
+      const id = randomUUID(); const controlador = new AbortController(); pedidos.set(id, controlador);
+      try {
+        const configuracoes = await dados.ler('configuracoes');
+        const resultado = await conferirProjeto({ agente, projeto: origem.dev.projeto, pedido: origem.dev.pedido ?? '', conectores, usos: usos(), executorAnterior: origem.dev.executor, sinal: controlador.signal, esforco: configuracoes.esforco, modelos: configuracoes.modelos ?? {} });
+        const mensagem = { id: randomUUID(), papel: 'assistente', agente: 'dev', ia: resultado.ia ?? null, motivo: 'conferência pedida', texto: resultado.erro ? 'A conferência não terminou: ' + resultado.erro : '**Conferência**\n\n' + resultado.texto, final: !resultado.erro, tokens: null, dev: { projeto: origem.dev.projeto, conferencia: true, tokens: resultado.tokens ?? [] } };
+        conversa.mensagens.push(mensagem); conversa.atualizadaEm = new Date().toISOString();
+        await dados.gravar('conversas', conversa.id, conversa);
+        return json(resposta, 200, { mensagem }), true;
+      } finally { pedidos.delete(id); aoTerminar(); }
     }
     if (rota === '/api/dev/abrir' && metodo === 'POST') {
       const corpo = await lerCorpo(pedido);

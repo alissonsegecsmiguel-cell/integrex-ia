@@ -81,7 +81,7 @@ async function abrirVisualizacao(origem) {
     await painel.abrirPainel({ api, arquivos: lista.arquivos, aviso: lista.aviso, origem });
   } catch (problema) { mostrarErro(problema.message); }
 }
-const dev = criarDev({ estado, api, nomeIa, aoVer: projeto => abrirVisualizacao({ tipo: 'dev', projeto }) });
+const dev = criarDev({ estado, api, nomeIa, aoVer: projeto => abrirVisualizacao({ tipo: 'dev', projeto }), aoAtualizar: async () => { if (estado.conversa?.id) { estado.conversa = await api('conversas/' + estado.conversa.id); renderizar(); } } });
 // Arquivos e pastas: módulo carregado só quando é preciso (leveza da página inicial).
 let telaArquivos = null;
 const arquivos = async () => telaArquivos ??= (await import('./arquivos.mjs')).criarArquivosTela({ estado, api, aoVer: operacao => abrirVisualizacao({ tipo: 'arquivos', operacao }) });
