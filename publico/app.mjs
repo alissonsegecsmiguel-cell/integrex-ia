@@ -73,8 +73,17 @@ const participantes = botao('Escolher participantes e quem começa', 'ordem', or
   }));
 });
 opcoes.append(escolherAgente, esforco, historico, participantes);
-const dev = criarDev({ estado, api, nomeIa });
-const arquivosTela = criarArquivosTela({ estado, api });
+// Painel de visualização: o módulo só é carregado na primeira vez que abre (leveza da página inicial).
+let painel = null;
+async function abrirVisualizacao(origem) {
+  try {
+    painel ??= await import('./painel.mjs');
+    const lista = origem.tipo === 'dev' ? await api('dev/previa', 'POST', { projeto: origem.projeto }) : await api('arquivos/previa', 'POST', { operacao: origem.operacao });
+    await painel.abrirPainel({ api, arquivos: lista.arquivos, aviso: lista.aviso, origem });
+  } catch (problema) { mostrarErro(problema.message); }
+}
+const dev = criarDev({ estado, api, nomeIa, aoVer: projeto => abrirVisualizacao({ tipo: 'dev', projeto }) });
+const arquivosTela = criarArquivosTela({ estado, api, aoVer: operacao => abrirVisualizacao({ tipo: 'arquivos', operacao }) });
 // Com o agente Dev escolhido: botão do projeto e chamadas previstas no lugar das do modo.
 const projetoDev = botao('Projeto do Dev: projeto novo', 'pasta', origem => dev.escolherProjeto(origem, atualizarDev));
 projetoDev.hidden = true;
@@ -135,7 +144,9 @@ function resposta(mensagem, origemId) {
     const { corpo } = dialogo(nomeIa(mensagem.ia)); corpo.append(nodo('p', '', descricao));
   });
   autor.dataset.cor = cor(mensagem.ia);
-  const corpo = nodo('div', 'ix-resposta-corpo'); corpo.append(formatar(mensagem.texto));
+  // Arquivos já gravados: a conversa mostra só o texto fora dos blocos do formato combinado.
+  const textoVisivel = mensagem.arquivos ? (mensagem.texto.replace(/^===\s*ARQUIVO:[\s\S]*?^===\s*FIM\s*===\s*$/gim, '').trim() || 'Arquivos criados.') : mensagem.texto;
+  const corpo = nodo('div', 'ix-resposta-corpo'); corpo.append(formatar(textoVisivel));
   if (mensagem.dev) corpo.append(dev.detalhes(mensagem));
   if (mensagem.arquivos) corpo.append(arquivosTela.detalhes(mensagem));
   const acoes = nodo('div', 'ix-resposta-acoes');
@@ -398,6 +409,8 @@ async function executarDev(texto, projeto, ritmo) {
       if (parte.done) break;
     }
     if (estado.conversa?.id) estado.conversa = await api('conversas/' + estado.conversa.id);
+    const ultimaDev = estado.conversa?.mensagens?.findLast(mensagem => mensagem.dev);
+    if (ultimaDev?.dev?.pagina && ultimaDev.dev.projeto) void abrirVisualizacao({ tipo: 'dev', projeto: ultimaDev.dev.projeto });
   } catch (problema) { mostrarErro(problema.message ?? 'A conexão foi interrompida. O Dev continua trabalhando; reabra a conversa para ver o resultado.'); }
   finally {
     clearTimeout(timer); estado.ocupado = false; estado.pedidoId = null; espera.hidden = true;
@@ -418,12 +431,19 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
   // Agente Dev: escolhido no seletor, ou reconhecido no Automático por regras locais (sem gastar IA).
   estado.ofertaDev = null; desenharOfertaDev();
   let criarArquivos = false;
+  let edicao = null;
   if (!semAviso && !extra.refazerRespostaId && !extra.modo) {
     if (dev.agenteDev()) return executarDev(texto, dev.escolha.projeto, dev.escolha.ritmo);
     // Previsão local, sem IA: construção (Dev), criar arquivo ou organizar pasta. Só a mensagem do Alisson dispara.
     const previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id }).catch(() => null);
     if (previsao?.arquivo === 'organizar') return arquivosTela.organizarPasta(texto).catch(problema => mostrarErro(problema.message));
     if (previsao?.arquivo === 'criar' && !['comparar', 'revisar'].includes(estado.modo)) criarArquivos = true;
+    // Arquivo aberto no painel e pedido de alteração ("mude o título", "acrescente uma coluna"): altera esse arquivo, guardando a versão anterior.
+    const aberto = painel?.painelAberto();
+    if (!criarArquivos && aberto?.origem.tipo === 'arquivos' && aberto.arquivo.caminho && previsao?.dev !== 'sim' && /\b(mude|mudar|troque|trocar|altere|alterar|acrescente|adicione|inclua|remova|tire|corrija|aumente|diminua|deixe|coloque)\b/i.test(texto)) {
+      const atualArquivo = await painel.conteudoParaEditar().catch(() => null);
+      if (atualArquivo?.texto != null) { criarArquivos = true; edicao = { caminho: aberto.arquivo.caminho, nome: aberto.arquivo.nome, conteudo: atualArquivo.texto }; }
+    }
     if (!criarArquivos && estado.modo === 'automatico' && !estado.agente && estado.dev.disponivel) {
       if (previsao?.dev === 'sim') {
         const alvo = await api('dev/previsao', 'POST', { pedido: texto }).catch(() => ({}));
@@ -442,7 +462,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
   const contar = () => { espera.textContent = etapaAtual + ' — ' + Math.floor((Date.now() - inicio) / 1000) + ' s'; timer = setTimeout(contar, 1000); }; contar();
   let textoResposta = new Map(); const emAndamento = new Map(); let finalRecebido = false;
   try {
-    const respostaHttp = await fetch('/api/enviar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ix-sessao': estado.codigo }, body: JSON.stringify({ pedido: texto, conversaId: estado.conversa?.id, modo: estado.modo, participantes: estado.participantes, agente: estado.agente, esforco: estado.esforco, semHistorico: estado.semHistorico, ...(criarArquivos ? { formatoArquivos: true } : {}), ...extra }), signal: estado.controlador.signal });
+    const respostaHttp = await fetch('/api/enviar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ix-sessao': estado.codigo }, body: JSON.stringify({ pedido: texto, conversaId: estado.conversa?.id, modo: estado.modo, participantes: estado.participantes, agente: estado.agente, esforco: estado.esforco, semHistorico: estado.semHistorico, ...(criarArquivos ? { formatoArquivos: true } : {}), ...(edicao ? { pedido: texto + '\n\nArquivo aberto para alterar (' + edicao.nome + '), conteúdo atual:\n' + edicao.conteudo.slice(0, 40_000) + '\n\nDevolva o arquivo completo, já alterado, num único bloco com o mesmo nome.' } : {}), ...extra }), signal: estado.controlador.signal });
     if (!respostaHttp.ok) throw new Error((await respostaHttp.json()).erro);
     const leitor = respostaHttp.body.getReader(); const decodificador = new TextDecoder(); let pendente = '';
     function receber(evento) {
@@ -477,7 +497,10 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
     // Arquivo pedido pelo Alisson: o sistema grava o que a resposta trouxe no formato combinado, sem segunda chamada.
     if (criarArquivos && finalRecebido) {
       const ultima = estado.conversa.mensagens.findLast(mensagem => mensagem.papel === 'assistente');
-      try { await arquivosTela.criarDaResposta(ultima.texto, ultima, estado.conversa.id); } catch (problema) { mostrarErro(problema.message); }
+      try {
+        const criado = await arquivosTela.criarDaResposta(ultima.texto, ultima, estado.conversa.id, edicao ? { substituir: edicao.caminho } : {});
+        if (criado?.operacao) void abrirVisualizacao({ tipo: 'arquivos', operacao: criado.operacao });
+      } catch (problema) { mostrarErro(problema.message); }
     }
     if (estado.conversa?.id) estado.conversa = await api('conversas/' + estado.conversa.id);
     if (!finalRecebido && erro.hidden) mostrarErro('A resposta terminou sem texto. Tente novamente ou confira a situação da IA.');

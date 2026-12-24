@@ -119,6 +119,14 @@ Cria arquivos e organiza pastas do computador, igual para qualquer IA. A IA só 
 - **Organizar:** "organize a pasta Downloads". Só nomes, tipos, tamanhos e datas vão para a IA, até 500 itens. O sistema confere o plano (cada item existe, aparece uma vez, fica dentro da pasta, sem dois destinos iguais), mostra o antes e depois com o botão Organizar (dá para desligar nas configurações) e pula o que estiver aberto ou protegido. Pastas de projeto são movidas inteiras ou deixadas. Pasta sincronizada com a nuvem recebe aviso.
 - **Nunca apagar:** cada operação grava um registro em `dados/operacoes/` antes de começar; Desfazer devolve tudo ao lugar, mesmo depois de fechar o sistema, e só mexe no que não mudou. Operação interrompida: ao abrir, o sistema oferece terminar ou desfazer.
 
+## Ver arquivos no aplicativo
+
+- **Painel** à direita da conversa, com divisória que arrasta; no estreito, cobre a conversa e fecha com Esc. Abre sozinho quando a IA ou o Dev cria algo que dá para ver, sem roubar o foco de quem está escrevendo; "Ver aqui" reabre. Barra só com ícones: abrir no programa padrão, abrir pasta, atualizar, tela cheia, fechar e, no site, largura de computador e de celular. Vários arquivos viram abas.
+- **O que mostra:** site e HTML funcionando com os arquivos da pasta; PDF no leitor do Edge; CSV em tabela com cabeçalho fixo e números alinhados; XLSX lido no servidor sem biblioteca (abas, valores, larguras, datas e dinheiro; fórmulas pelo último valor salvo, gráficos e macros com aviso; até 5.000 linhas na tela); Markdown, texto e JSON formatados; imagens com zoom. Outros tipos: nome, tamanho e abrir no programa padrão. Projeto que precisa de servidor mostra a versão montada em `dist` ou o último print, com aviso; nenhum servidor de projeto é ligado sozinho.
+- **Criar PDF e planilha:** PDF a partir de HTML simples, num modelo A4 sem data nem endereço no rodapé, impresso pelo Edge sem janela. XLSX com abas, cabeçalho em destaque, larguras, datas, dinheiro e fórmulas de uma lista permitida (soma, média, contagem e as quatro operações). Seguem as regras da 08a. Com um arquivo aberto, "mude o título" ou "acrescente uma coluna" altera esse arquivo e guarda a versão anterior ao lado; Desfazer devolve.
+- **Segurança:** cada prévia tem um código aleatório, vale só para aquele arquivo ou pasta e expira ao fechar; `.env`, `.git` e chaves nunca são servidos. Site em `iframe` com `sandbox="allow-scripts"`, sem `allow-same-origin`, e resposta com CSP isolada, sem conexões e sem internet (um botão libera só naquela visualização). PDF como `application/pdf` com `nosniff`; SVG só em `<img>`.
+- **Leveza:** o painel e cada leitor só carregam ao abrir e são descartados ao fechar; a página inicial não muda.
+
 ## Agentes
 
 Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.

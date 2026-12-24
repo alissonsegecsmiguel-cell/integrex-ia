@@ -12,6 +12,8 @@ import { montarContexto } from './contexto.mjs';
 import { escolherConector, pedidoDeArquivo, pedidoDeConstrucao, validarRegras } from './regras.mjs';
 import { criarRotasDev } from './dev/rotas.mjs';
 import { criarRotasArquivos, formatoCriar } from './arquivos/rotas.mjs';
+import { criarPrevias } from './visualizar/previa.mjs';
+import { lerXlsx } from './visualizar/xlsx.mjs';
 import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
 import { encerrarProcessos } from './processos.mjs';
@@ -96,6 +98,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   let endereco;
   let rotaDev;
   let rotaArquivos;
+  const previas = criarPrevias();
   // Janelas abertas: cada página mantém uma conexão de presença. Sem nenhuma, um único temporizador encerra o servidor.
   const janelas = new Set();
   let temporizadorSaida = null;
@@ -127,6 +130,9 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     try {
       const host = `127.0.0.1:${servidor.address().port}`;
       if (pedido.headers.host !== host) throw problema(403, 'Endereço recusado. Abra o sistema pelo endereço local indicado.');
+      // Prévia do painel: o código aleatório é a autorização; conteúdo isolado (origem opaca), só leitura.
+      const previa = /^\/previa\/([A-Za-z0-9_-]{24})(?:\/(.*))?$/.exec(pedido.url.split('?')[0]);
+      if (previa) { if (pedido.method !== 'GET') throw problema(405, 'Só leitura.'); return await previas.servir(previa[1], previa[2] ?? '', resposta); }
       if (pedido.headers.origin && pedido.headers.origin !== endereco) throw problema(403, 'Origem recusada. Use a janela local do sistema.');
       if (pedido.headers['sec-fetch-site'] === 'cross-site') throw problema(403, 'Origem recusada. Use a janela local do sistema.');
       const url = new URL(pedido.url, endereco);
@@ -147,6 +153,13 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       }
       if (rota.startsWith('/api/dev') && await rotaDev({ rota, metodo, pedido, resposta })) return;
       if (rota.startsWith('/api/arquivos/') && await rotaArquivos({ rota, metodo, pedido, resposta })) return;
+      const gestaoPrevia = /^\/api\/previa\/([A-Za-z0-9_-]{24})(?:\/(internet|planilha))?$/.exec(rota);
+      if (gestaoPrevia) {
+        const [, token, acao] = gestaoPrevia;
+        if (!acao && metodo === 'DELETE') return json(resposta, 200, { fechada: previas.fechar(token) });
+        if (acao === 'internet' && metodo === 'POST') return json(resposta, 200, { liberada: previas.liberarInternet(token) });
+        if (acao === 'planilha' && metodo === 'GET') { const { real } = await previas.caminho(token, url.searchParams.get('arquivo') ?? ''); return json(resposta, 200, lerXlsx(await readFile(real))); }
+      }
       if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca }) => ({ id, nome, tipo, cobranca })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
       if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
       if (rota === '/api/uso' && metodo === 'GET') return json(resposta, 200, conectores.map(conector => ({ id: conector.id, nome: conector.nome, ...conector.usoAtual() })));
@@ -313,8 +326,11 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/uso-texto.mjs', ['uso-texto.mjs', 'text/javascript']],
         ['/dev.mjs', ['dev.mjs', 'text/javascript']],
         ['/arquivos.mjs', ['arquivos.mjs', 'text/javascript']],
+        ['/painel.mjs', ['painel.mjs', 'text/javascript']],
+
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
+        ['/design-system/painel.css', ['design-system/painel.css', 'text/css']],
         ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']],
         ['/favicon.ico', ['integrex.ico', 'image/x-icon']]
       ]);
@@ -331,7 +347,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       json(resposta, status, { erro: status === 500 ? 'Não foi possível concluir. Confira os arquivos locais e tente novamente.' : erro.code === 'ENOENT' ? 'Arquivo não encontrado. Atualize a lista e tente novamente.' : erro.message });
     }
   });
-  rotaDev = criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, ...(programaGit !== undefined ? { programaGit } : {}), aoTerminar: () => agendarSaida() });
+  rotaDev = criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, previas, ...(programaGit !== undefined ? { programaGit } : {}), aoTerminar: () => agendarSaida() });
   // Plano de organização: uma chamada, com só nomes, tipos, tamanhos e datas dos itens.
   async function responderIa({ pedido: texto, material, agente: idAgente }) {
     const agente = idAgente ? await dados.ler('agentes', idAgente).catch(() => null) : null;
@@ -346,7 +362,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     if (!final) throw problema(502, (falha?.mensagem ?? 'A IA não respondeu.') + ' Tente de novo.');
     return final;
   }
-  rotaArquivos = criarRotasArquivos({ dados, conectores, problema, lerCorpo, json, abrirPasta, responderIa, ...opcoesArquivos });
+  rotaArquivos = criarRotasArquivos({ dados, conectores, problema, lerCorpo, json, abrirPasta, responderIa, previas, ...opcoesArquivos });
   servidor.requestTimeout = 310_000;
   servidor.headersTimeout = 10_000;
   servidor.maxHeadersCount = 40;

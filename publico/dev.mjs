@@ -1,7 +1,7 @@
 // Tela do agente Dev: escolha do projeto, etapas em linguagem simples, relato e ações. Só nós do DOM e o design system.
 import { nodo, textoBotao, avisar, dialogo, campo } from './ui.mjs';
 
-export function criarDev({ estado, api, nomeIa }) {
+export function criarDev({ estado, api, nomeIa, aoVer }) {
   const escolha = { projeto: null, ritmo: null };
 
   function agenteDev() { return estado.dev?.disponivel ? estado.agentes.find(agente => agente.id === estado.agente && agente.tipo === 'execucao') ?? null : null; }
@@ -61,6 +61,7 @@ export function criarDev({ estado, api, nomeIa }) {
     if (tokens.length) linha('Tokens: ' + tokens.reduce((soma, item) => soma + (item.entrada ?? 0) + (item.saida ?? 0) + (item.cacheCriacao ?? 0), 0).toLocaleString('pt-BR') + ' em ' + dev.tokens.length + (dev.tokens.length === 1 ? ' chamada' : ' chamadas') + ' (' + dev.tokens.map(item => nomeIa(item.ia) + ' ' + ({ planejar: 'planejou', executar: 'executou', conferir: 'conferiu' }[item.papel] ?? item.papel)).join(', ') + ').');
     area.append(info);
     const acoes = nodo('div', 'ix-dev-acoes');
+    if (dev.projeto && dev.pagina && aoVer) acoes.append(textoBotao('Ver aqui', () => aoVer(dev.projeto)));
     if (dev.projeto && dev.pagina) acoes.append(textoBotao('Abrir', async () => { await api('dev/abrir', 'POST', { projeto: dev.projeto, alvo: 'pagina' }); avisar('Página aberta no navegador.'); }));
     if (dev.projeto) acoes.append(textoBotao('Abrir pasta', async () => { await api('dev/abrir', 'POST', { projeto: dev.projeto, alvo: 'pasta' }); avisar('Pasta do projeto aberta.'); }));
     if (dev.projeto && dev.commit) acoes.append(textoBotao('Desfazer', async alvo => {

@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const ler = async caminho => (await readFile(new URL(caminho, import.meta.url), 'utf8')).replace(/\r\n/g, '\n').trim();
 const tokens = await ler('../publico/design-system/tokens.css');
 const componentes = await ler('../publico/design-system/componentes.css');
+const estilosPainel = await ler('../publico/design-system/painel.css');
 const catalogo = await ler('../docs/catalogo/design-system__integrex-ia.html');
 const icones = await ler('../publico/design-system/icones.svg');
 
@@ -36,6 +37,7 @@ test('Design system mantém contraste AA nos dois temas, inclusive seis IAs, con
 test('Catálogo é único, autossuficiente, leve e preserva os estilos de referência', () => {
   assert.equal(catalogo.match(/<style id="ix-tokens">([\s\S]*?)<\/style>/)[1].trim(), tokens);
   assert.equal(catalogo.match(/<style id="ix-componentes">([\s\S]*?)<\/style>/)[1].trim(), componentes);
+  assert.equal(catalogo.match(/<style id="ix-painel">([\s\S]*?)<\/style>/)[1].trim(), estilosPainel.trim());
   assert.ok(Buffer.byteLength(catalogo) <= 100_000);
   assert.doesNotMatch(catalogo, /<link\b|<script[^>]*\bsrc=|@import|@font-face|innerHTML|setInterval\s*\(/i);
   assert.equal((catalogo.match(/data-painel-modo=/g) ?? []).length >= 5, true);
@@ -44,7 +46,7 @@ test('Catálogo é único, autossuficiente, leve e preserva os estilos de refer�
 
 test('Minimalismo mantém símbolos locais, dicas acessíveis e componentes novos no catálogo', () => {
   assert.equal(catalogo.match(/<defs>([\s\S]*?)<\/defs>/)[1], icones.match(/<defs>([\s\S]*?)<\/defs>/)[1]);
-  assert.equal((icones.match(/<symbol /g) ?? []).length, 28);
+  assert.equal((icones.match(/<symbol /g) ?? []).length, 32);
   for (let indice = 1; indice <= 6; indice++) assert.match(icones, new RegExp('id="ix-ia-' + indice + '"'));
   assert.match(catalogo, /role="tooltip"/);
   assert.match(catalogo, /aria-haspopup/);

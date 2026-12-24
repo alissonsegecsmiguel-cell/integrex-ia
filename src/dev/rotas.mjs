@@ -9,7 +9,7 @@ import { chamadasPrevistas, escolherEquipe, executarTarefaDev } from './tarefa.m
 
 const existe = caminho => access(caminho).then(() => true, () => false);
 
-export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, programaGit = localizarPrograma('git'), aoTerminar = () => {} }) {
+export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, previas, programaGit = localizarPrograma('git'), aoTerminar = () => {} }) {
   const protecoes = new Map();
   const protecao = conector => {
     if (testarProtecao) return testarProtecao(conector);
@@ -92,6 +92,27 @@ export function criarRotasDev({ dados, conectores, pedidos, conversasAtivas, pro
         aoTerminar();
       }
       return true;
+    }
+    // Prévia do projeto no painel. Projeto que precisa de servidor (Vite, React, Next): versão montada em dist ou o último print, com aviso.
+    if (rota === '/api/dev/previa' && metodo === 'POST') {
+      const corpo = await lerCorpo(pedido);
+      const agente = await agenteDev();
+      if (!agente || agente.indisponivel) throw problema(409, 'Agente Dev indisponível.');
+      const pasta = await validarProjeto(agente.area, corpo.projeto);
+      let raiz = pasta; let arquivo = 'index.html'; let aviso = null;
+      const pacote = await import('node:fs/promises').then(fs => fs.readFile(join(pasta, 'package.json'), 'utf8')).then(JSON.parse).catch(() => null);
+      const precisaServidor = pacote && /"(vite|react-scripts|next|@sveltejs\/kit|nuxt|astro)"/.test(JSON.stringify({ ...pacote.dependencies, ...pacote.devDependencies }));
+      if (precisaServidor) {
+        if (await existe(join(pasta, 'dist', 'index.html'))) { raiz = join(pasta, 'dist'); aviso = 'Este projeto precisa de servidor para rodar; mostrando a versão montada em dist, que pode estar desatualizada.'; }
+        else {
+          const prints = join(dados.pasta, 'dev-prints', corpo.projeto.replace(/[^a-z0-9-]/gi, '-').slice(0, 60));
+          const ultima = (await import('node:fs/promises').then(fs => fs.readdir(prints)).catch(() => [])).sort().at(-1);
+          if (!ultima) throw problema(404, 'Este projeto precisa de servidor para rodar e ainda não tem versão montada nem print. Peça ao Dev para montar.');
+          raiz = join(prints, ultima); arquivo = '1440.png'; aviso = 'Este projeto precisa de servidor para rodar; mostrando o último print dos testes.';
+        }
+      } else if (!await existe(join(pasta, 'index.html'))) throw problema(404, 'Este projeto não tem uma página index.html para mostrar.');
+      const token = await previas.criar(raiz, arquivo);
+      return json(resposta, 200, { arquivos: [{ nome: corpo.projeto, token, tipo: arquivo.endsWith('.png') ? 'imagem' : 'site', url: '/previa/' + token + '/' + arquivo, internet: false }], aviso }), true;
     }
     if (rota === '/api/dev/abrir' && metodo === 'POST') {
       const corpo = await lerCorpo(pedido);

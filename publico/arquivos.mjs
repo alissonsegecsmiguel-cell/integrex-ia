@@ -2,7 +2,7 @@
 // Só nós do DOM e o design system. Nenhuma operação começa sem a mensagem do Alisson na tela.
 import { nodo, textoBotao, avisar, dialogo } from './ui.mjs';
 
-export function criarArquivosTela({ estado, api }) {
+export function criarArquivosTela({ estado, api, aoVer }) {
   let config = null;
 
   async function carregar() { config = await api('arquivos/config'); return config; }
@@ -69,9 +69,10 @@ export function criarArquivosTela({ estado, api }) {
   }
 
   // Depois da resposta da IA: o sistema grava os arquivos do formato combinado, direto, sem confirmação.
-  async function criarDaResposta(texto, mensagem, conversaId) {
+  async function criarDaResposta(texto, mensagem, conversaId, { substituir } = {}) {
     await exigirPastas();
-    const resultado = await api('arquivos/criar', 'POST', { texto, conversaId, respostaId: mensagem?.id });
+    const resultado = await api('arquivos/criar', 'POST', { texto, conversaId, respostaId: mensagem?.id, ...(substituir ? { substituir } : {}) });
+    if (substituir) { avisar('Arquivo alterado. A versão anterior foi guardada ao lado, com "(anterior)" no nome.'); return resultado; }
     avisar(resultado.itens.length + (resultado.itens.length === 1 ? ' arquivo criado em ' : ' arquivos criados em ') + resultado.itens[0].pasta + (resultado.sincronizada ? '. A pasta é sincronizada com a nuvem.' : '.'));
     return resultado;
   }
@@ -79,8 +80,9 @@ export function criarArquivosTela({ estado, api }) {
   function detalhes(mensagem) {
     const area = nodo('div');
     const info = nodo('ul', 'ix-dev-info');
-    for (const item of mensagem.arquivos.itens) info.append(nodo('li', '', item.nome + ' — ' + item.pasta));
     const acoes = nodo('div', 'ix-dev-acoes');
+    for (const item of mensagem.arquivos.itens) info.append(nodo('li', '', item.nome + ' — ' + item.pasta));
+    if (aoVer) acoes.append(textoBotao('Ver aqui', () => aoVer(mensagem.arquivos.operacao)));
     acoes.append(textoBotao('Abrir', () => api('arquivos/abrir', 'POST', { operacao: mensagem.arquivos.operacao, indice: 0, alvo: 'arquivo' }).then(() => avisar('Arquivo aberto.'))),
       textoBotao('Abrir pasta', () => api('arquivos/abrir', 'POST', { operacao: mensagem.arquivos.operacao, indice: 0, alvo: 'pasta' }).then(() => avisar('Pasta aberta.'))),
       textoBotao('Desfazer', async alvo => { alvo.disabled = true; const resultado = await api('arquivos/desfazer', 'POST', { id: mensagem.arquivos.operacao }); avisar(textoDesfeito(resultado).replace('voltaram ao lugar', 'foram para a Lixeira').replace('voltou ao lugar', 'foi para a Lixeira')); }));
