@@ -2,7 +2,6 @@ import { nodo, svg, icone, botao, textoBotao, nomear, avisar, copiar, dialogo, c
 import { formatar } from './formatar.mjs';
 import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada, textoQuando } from './uso-texto.mjs';
 import { criarDev } from './dev.mjs';
-import { criarArquivosTela } from './arquivos.mjs';
 
 const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [], dev: { disponivel: false }, ofertaDev: null };
 const pedido = document.getElementById('pedido');
@@ -83,7 +82,9 @@ async function abrirVisualizacao(origem) {
   } catch (problema) { mostrarErro(problema.message); }
 }
 const dev = criarDev({ estado, api, nomeIa, aoVer: projeto => abrirVisualizacao({ tipo: 'dev', projeto }) });
-const arquivosTela = criarArquivosTela({ estado, api, aoVer: operacao => abrirVisualizacao({ tipo: 'arquivos', operacao }) });
+// Arquivos e pastas: módulo carregado só quando é preciso (leveza da página inicial).
+let telaArquivos = null;
+const arquivos = async () => telaArquivos ??= (await import('./arquivos.mjs')).criarArquivosTela({ estado, api, aoVer: operacao => abrirVisualizacao({ tipo: 'arquivos', operacao }) });
 // Com o agente Dev escolhido: botão do projeto e chamadas previstas no lugar das do modo.
 const projetoDev = botao('Projeto do Dev: projeto novo', 'pasta', origem => dev.escolherProjeto(origem, atualizarDev));
 projetoDev.hidden = true;
@@ -148,7 +149,7 @@ function resposta(mensagem, origemId) {
   const textoVisivel = mensagem.arquivos ? (mensagem.texto.replace(/^===\s*ARQUIVO:[\s\S]*?^===\s*FIM\s*===\s*$/gim, '').trim() || 'Arquivos criados.') : mensagem.texto;
   const corpo = nodo('div', 'ix-resposta-corpo'); corpo.append(formatar(textoVisivel));
   if (mensagem.dev) corpo.append(dev.detalhes(mensagem));
-  if (mensagem.arquivos) corpo.append(arquivosTela.detalhes(mensagem));
+  if (mensagem.arquivos) { const area = nodo('div'); corpo.append(area); void arquivos().then(tela => area.replaceChildren(tela.detalhes(mensagem))); }
   const acoes = nodo('div', 'ix-resposta-acoes');
   if (mensagem.modo === 'comparar') {
     artigo.dataset.preferida = String(!mensagem.descartada);
@@ -355,7 +356,7 @@ async function configuracoes(origem) {
     estado.configuracoes = await api('configuracoes', 'PUT', { ...config, historico: Number(quantidade.controle.value), tempoLimiteMs: Number(tempo.controle.value) * 1000, tema: escolhaTema.controle.value, modelos: nomes });
     tema(estado.configuracoes.tema); caixa.close(); avisar('Configurações salvas.');
   }));
-  corpo.append(textoBotao('Pastas liberadas para arquivos', alvo => arquivosTela.configurarPastas(alvo)));
+  corpo.append(textoBotao('Pastas liberadas para arquivos', alvo => arquivos().then(tela => tela.configurarPastas(alvo))));
   corpo.append(textoBotao('Agentes de fora', alvo => import('./externos.mjs').then(modulo => modulo.abrirExternos({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
   corpo.append(textoBotao('Outras IAs', alvo => import('./ias.mjs').then(modulo => modulo.abrirIas({ api, origem: alvo })).catch(problema => mostrarErro(problema.message))));
   corpo.append(nodo('h3', '', 'Situação das IAs'));
@@ -438,7 +439,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
     if (dev.agenteDev()) return executarDev(texto, dev.escolha.projeto, dev.escolha.ritmo);
     // Previsão local, sem IA: construção (Dev), criar arquivo ou organizar pasta. Só a mensagem do Alisson dispara.
     const previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id }).catch(() => null);
-    if (previsao?.arquivo === 'organizar') return arquivosTela.organizarPasta(texto).catch(problema => mostrarErro(problema.message));
+    if (previsao?.arquivo === 'organizar') return arquivos().then(tela => tela.organizarPasta(texto)).catch(problema => mostrarErro(problema.message));
     if (previsao?.arquivo === 'criar' && !['comparar', 'revisar'].includes(estado.modo)) criarArquivos = true;
     // Arquivo aberto no painel e pedido de alteração ("mude o título", "acrescente uma coluna"): altera esse arquivo, guardando a versão anterior.
     const aberto = painel?.painelAberto();
@@ -500,7 +501,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
     if (criarArquivos && finalRecebido) {
       const ultima = estado.conversa.mensagens.findLast(mensagem => mensagem.papel === 'assistente');
       try {
-        const criado = await arquivosTela.criarDaResposta(ultima.texto, ultima, estado.conversa.id, edicao ? { substituir: edicao.caminho } : {});
+        const criado = await (await arquivos()).criarDaResposta(ultima.texto, ultima, estado.conversa.id, edicao ? { substituir: edicao.caminho } : {});
         if (criado?.operacao) void abrirVisualizacao({ tipo: 'arquivos', operacao: criado.operacao });
       } catch (problema) { mostrarErro(problema.message); }
     }
@@ -519,6 +520,7 @@ pedido.addEventListener('keydown', evento => { if (evento.key === 'Enter' && !ev
 
 async function iniciar() {
   estado.codigo = (await api('sessao')).codigo;
+  estado.marca = (await api('identidade').catch(() => ({}))).marca ?? null;
   const [catalogo, config, agentes] = await Promise.all([api('catalogo'), api('configuracoes'), api('agentes')]);
   estado.conectores = catalogo.conectores; estado.modos = catalogo.modos; estado.configuracoes = config; estado.agentes = agentes;
   estado.participantes = estado.conectores.slice(0, 2).map(item => item.id); estado.esforco = config.esforco;
@@ -534,8 +536,12 @@ async function iniciar() {
   const usoBaixo = nodo('div'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
   selecionarModo('automatico'); pedido.focus();
   void situacaoIas(); void manterPresenca();
+  document.documentElement.dataset.montado = '1';
+  // Texto guardado antes de recarregar por versão nova volta ao campo.
+  try { const guardado = sessionStorage.getItem('ix-texto'); if (guardado) { pedido.value = guardado; sessionStorage.removeItem('ix-texto'); } } catch {}
+  if (new URLSearchParams(location.search).get('versao') === 'antiga') mostrarAviso('Há uma versão nova do INTEGREX.IA. Ela entra quando o trabalho em andamento terminar: feche esta janela, espere 2 minutos e abra de novo.');
   void api('dev').then(valor => { estado.dev = valor; }).catch(() => {});
-  void arquivosTela.aoAbrir();
+  void api('arquivos/config').then(config => { if (!config.configurado || config.pendentes?.length) return arquivos().then(tela => tela.aoAbrir()); }).catch(() => {});
   // E-mail: lê ao abrir só se o Alisson ligou essa opção; nada em segundo plano.
   void api('email').then(estadoEmail => { if (estadoEmail.ligado && estadoEmail.lerAoAbrir) return api('email/atualizar', 'POST', {}).then(novo => avisar(novo.novos + ' e-mails novos. Abra o ícone de e-mail para ver.')); }).catch(() => {});
   // Mostra o uso já lido na hora e depois aguarda a leitura que o servidor começou ao abrir (cache de 1 minuto, sem leitura extra).
@@ -566,6 +572,9 @@ async function reconectar() {
   reconectando = true;
   try {
     estado.codigo = (await api('sessao')).codigo;
+    // Servidor de outra versão: recarrega a página, guardando o texto do campo.
+    const marcaNova = (await api('identidade').catch(() => ({}))).marca ?? null;
+    if (estado.marca && marcaNova && marcaNova !== estado.marca) { try { if (pedido.value) sessionStorage.setItem('ix-texto', pedido.value); } catch {} location.reload(); return; }
     reconectando = false; acabouDeReconectar = true;
     void manterPresenca();
   } catch { reconectando = false; mostrarErro(mensagemQueda); }

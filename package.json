@@ -16,6 +16,7 @@
     "verificar:arquivos": "node scripts/verificar-arquivos.mjs",
     "verificar:visualizar": "node scripts/verificar-visualizar.mjs",
     "verificar:email": "node scripts/verificar-email.mjs",
-    "verificar:ias": "node scripts/verificar-ias.mjs"
+    "verificar:ias": "node scripts/verificar-ias.mjs",
+    "verificar:versao": "node scripts/verificar-versao.mjs"
   }
 }

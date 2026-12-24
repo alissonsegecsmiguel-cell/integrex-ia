@@ -1,6 +1,8 @@
 import { createServer, get } from 'node:http';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { randomBytes as bytesAleatorios } from 'node:crypto';
+import { marcaDoDisco } from './versao.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -71,7 +73,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const processo = spawn('explorer.exe', [pasta], { shell: false, windowsHide: true, env: ambienteSeguro(), stdio: 'ignore' });
   processo.once('error', rejeitar);
   processo.once('spawn', concluir);
-}), opcoesArquivos = {}, opcoesEmail = {}, buscarIa = fetch, encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
+}), opcoesArquivos = {}, opcoesEmail = {}, buscarIa = fetch, pastaPublico = join(raiz, 'publico'), marca = null, aoPedirEncerrar = null, encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
   // Conferência da página do projeto no Edge sem janela, em quatro larguras, sem acesso à internet.
   const pasta = join(pastaDados, 'dev-prints', String(nome).replace(/[^a-z0-9-]/gi, '-').slice(0, 60), new Date().toISOString().replace(/[:.]/g, '-'));
   await mkdir(pasta, { recursive: true });
@@ -88,7 +90,24 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   for (const conector of conectores) validarId(conector.id);
   // Lista própria deste servidor: as IAs extras ligadas entram nela, sem mexer na lista padrão.
   conectores = [...conectores];
+  const estaticos = new Map();
+  const tiposEstaticos = { html: 'text/html', mjs: 'text/javascript', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', ico: 'image/x-icon' };
+  async function carregarEstaticos(pasta, prefixo = '') {
+    for (const entrada of await readdir(pasta, { withFileTypes: true })) {
+      const caminho = join(pasta, entrada.name);
+      if (entrada.isDirectory()) await carregarEstaticos(caminho, prefixo + entrada.name + '/');
+      else { const tipo = tiposEstaticos[entrada.name.split('.').pop().toLowerCase()]; if (tipo) estaticos.set('/' + prefixo + entrada.name, { tipo, conteudo: await readFile(caminho) }); }
+    }
+  }
+  await carregarEstaticos(pastaPublico);
+  if (estaticos.has('/index.html')) estaticos.set('/', estaticos.get('/index.html'));
+  if (estaticos.has('/integrex.ico')) estaticos.set('/favicon.ico', estaticos.get('/integrex.ico'));
+  const marcaVersao = marca ?? await marcaDoDisco(join(pastaPublico, '..'));
+  // Pedidos em andamento (fora presença, identidade, prévia e o próprio encerrar): com trabalho, o servidor não é trocado.
+  let emAndamento = 0;
+  const codigoAbridor = bytesAleatorios(32).toString('hex');
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
+  await writeFile(join(pastaDados, 'abridor.json'), JSON.stringify({ codigo: codigoAbridor, pid: process.pid, marca: marcaVersao }));
   const codigoSessao = randomBytes(32).toString('hex');
   const pedidos = new Map();
   const conversasAtivas = new Set();
@@ -129,6 +148,8 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     return leitura;
   }
   const servidor = createServer(async (pedido, resposta) => {
+    const contar = !/^\/(api\/(presenca|identidade|encerrar|sessao|uso)|previa\/)/.test(pedido.url ?? '') && /^\/api\//.test(pedido.url ?? '');
+    if (contar) { emAndamento++; resposta.once('close', () => { emAndamento--; }); }
     resposta.setHeader('Content-Security-Policy', csp);
     resposta.setHeader('X-Content-Type-Options', 'nosniff');
     resposta.setHeader('Referrer-Policy', 'no-referrer');
@@ -152,8 +173,16 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       const rota = url.pathname;
       const metodo = pedido.method;
       const modifica = !['GET', 'HEAD'].includes(metodo);
+      // Encerrar a pedido do abridor (versão nova no disco): Host e Origin conferidos acima, mais o código próprio do abridor.
+      if (rota === '/api/encerrar' && metodo === 'POST') {
+        if (pedido.headers.origin !== endereco || !compararCodigo(pedido.headers['x-ix-abridor'], codigoAbridor)) throw problema(403, 'Código do abridor inválido.');
+        if (pedidos.size || emAndamento) throw problema(409, 'Há trabalho em andamento; o servidor continua aberto.');
+        json(resposta, 200, { encerrando: true });
+        setImmediate(() => void (aoPedirEncerrar ?? (async () => {}))());
+        return;
+      }
       if (modifica && (pedido.headers.origin !== endereco || !compararCodigo(pedido.headers['x-ix-sessao'], codigoSessao))) throw problema(403, 'Código de sessão inválido. Reabra a janela do sistema.');
-      if (rota === '/api/identidade' && metodo === 'GET') return json(resposta, 200, { aplicativo: 'integrex-ia', versao: 1, janelas: janelas.size });
+      if (rota === '/api/identidade' && metodo === 'GET') return json(resposta, 200, { aplicativo: 'integrex-ia', versao: 1, marca: marcaVersao, ocupado: pedidos.size > 0 || emAndamento > 0, janelas: janelas.size });
       if (rota === '/api/sessao' && metodo === 'GET') return json(resposta, 200, { codigo: codigoSessao, aplicativo: 'integrex-ia' });
       if (rota.startsWith('/api/') && !compararCodigo(pedido.headers['x-ix-sessao'], codigoSessao)) throw problema(403, 'Código de sessão inválido. Reabra a janela do sistema.');
       if (rota === '/api/presenca' && metodo === 'GET') {
@@ -352,30 +381,10 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         });
         return;
       }
-      const arquivos = new Map([
-        ['/', ['index.html', 'text/html']],
-        ['/app.mjs', ['app.mjs', 'text/javascript']],
-        ['/formatar.mjs', ['formatar.mjs', 'text/javascript']],
-        ['/ui.mjs', ['ui.mjs', 'text/javascript']],
-        ['/uso-texto.mjs', ['uso-texto.mjs', 'text/javascript']],
-        ['/dev.mjs', ['dev.mjs', 'text/javascript']],
-        ['/arquivos.mjs', ['arquivos.mjs', 'text/javascript']],
-        ['/painel.mjs', ['painel.mjs', 'text/javascript']],
-        ['/email.mjs', ['email.mjs', 'text/javascript']],
-        ['/ias.mjs', ['ias.mjs', 'text/javascript']],
-        ['/externos.mjs', ['externos.mjs', 'text/javascript']],
-
-        ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
-        ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
-        ['/design-system/painel.css', ['design-system/painel.css', 'text/css']],
-        ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']],
-        ['/favicon.ico', ['integrex.ico', 'image/x-icon']]
-      ]);
-      if (metodo === 'GET' && arquivos.has(rota)) {
-        const [arquivo, tipo] = arquivos.get(rota);
-        const texto = await readFile(join(raiz, 'publico', arquivo));
-        resposta.writeHead(200, { 'content-type': tipo === 'image/x-icon' ? tipo : tipo + '; charset=utf-8' });
-        return resposta.end(texto);
+      const estatico = metodo === 'GET' ? estaticos.get(rota) : null;
+      if (estatico) {
+        resposta.writeHead(200, { 'content-type': estatico.tipo === 'image/x-icon' ? estatico.tipo : estatico.tipo + '; charset=utf-8' });
+        return resposta.end(estatico.conteudo);
       }
       throw problema(404, 'Esse endereço não existe. Volte para a janela inicial.');
     } catch (erro) {
@@ -456,7 +465,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // --janela: aberto pelo ícone; encerra sozinho 2 minutos depois de a última janela fechar.
     const janela = process.argv.includes('--janela');
     let sistema;
-    sistema = await criarServidor(janela ? { encerrarSemJanela: 120_000, aoEncerrar: async () => { await sistema.fechar(); process.exit(0); } } : {});
+    const sair = async () => { await sistema.fechar(); process.exit(0); };
+    sistema = await criarServidor(janela ? { encerrarSemJanela: 120_000, aoEncerrar: sair, aoPedirEncerrar: sair } : { aoPedirEncerrar: sair });
     console.log(`INTEGREX.IA disponível em ${sistema.endereco}`);
     for (const sinal of ['SIGINT', 'SIGTERM']) process.once(sinal, async () => { await sistema.fechar(); process.exit(0); });
   } catch (erro) {

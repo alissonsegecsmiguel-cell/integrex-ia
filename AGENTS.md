@@ -76,6 +76,11 @@ Tudo que entra no Git fica visível para qualquer pessoa, para sempre, inclusive
 - Uso é mostrado por anéis com símbolos; agente, esforço e histórico são ícones com estado visível fora do padrão. Ações da resposta aparecem no mouse, no foco e sempre no toque. Conversas abertas, erros, avisos, configurações e confirmações continuam em texto.
 - Todo botão responde em todos os casos. Erro diz o que aconteceu e o que fazer.
 
+## Atualização com o sistema aberto
+
+- O servidor carrega os arquivos de `publico/` na memória ao iniciar e informa a marca da versão em `/api/identidade`. O abridor troca um servidor antigo ocioso pelo novo; com trabalho em andamento, abre a versão antiga e avisa.
+- Quem mexe em `src/` ou `publico/` avisa no relatório final que o sistema aberto precisa ser reiniciado (feche a janela, espere 2 minutos e abra de novo).
+
 ## Git
 
 - Nunca `git add .`. Adicione arquivo por arquivo.
