@@ -26,13 +26,13 @@ export async function loginCodex(programa = localizarPrograma('codex'), sinal, e
 }
 
 export function interpretarUsoCodex(bruto) {
+  const lidoEm = new Date().toISOString();
   const limites = bruto?.rateLimits;
-  if (!limites || typeof limites !== 'object') return usoNaoInformado(new Date().toISOString());
-  const selecionados = [['Algumas horas', limites.primary], ['Semana', limites.secondary]].filter(([, limite]) => limite != null);
-  return normalizarLimites(selecionados.map(([nome, limite]) => {
+  if (!limites || typeof limites !== 'object') return usoNaoInformado(lidoEm);
+  return normalizarLimites([limites.primary, limites.secondary].filter(limite => limite && typeof limite === 'object').map(limite => {
     const instante = Number.isFinite(limite.resetsAt) ? new Date(limite.resetsAt * 1000) : null;
-    return { nome, usadoPercentual: limite.usedPercent, janelaMinutos: limite.windowDurationMins, renovaEm: instante && Number.isFinite(instante.getTime()) ? instante.toISOString() : null };
-  }));
+    return { usadoPercentual: limite.usedPercent, janelaMinutos: limite.windowDurationMins, renovaEm: instante && Number.isFinite(instante.getTime()) ? instante.toISOString() : null };
+  }), lidoEm);
 }
 
 export function interpretarEventoCodex(evento) {

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; base-uri 'none'; form-action 'none'"><title>INTEGREX.IA — catálogo minimalista</title>
-<style id="ix-tokens">:root, [data-tema="claro"] {
+<style id="ix-tokens">
+:root, [data-tema="claro"] {
   color-scheme: light;
   --ix-fundo: #fcfcfb;
   --ix-superficie: #ffffff;
@@ -23,6 +24,8 @@
   --ix-erro-fundo: #fff0f1;
   --ix-aviso: #785611;
   --ix-aviso-fundo: #fff6df;
+  --ix-erro-inverso: #ffacba;
+  --ix-aviso-inverso: #f1cc7c;
   --ix-sucesso: #26634d;
   --ix-sucesso-fundo: #edf7f1;
   --ix-codigo-fundo: #f1f2f4;
@@ -53,6 +56,8 @@
   --ix-erro-fundo: #361f2a;
   --ix-aviso: #f1cc7c;
   --ix-aviso-fundo: #342c1d;
+  --ix-erro-inverso: #b12d40;
+  --ix-aviso-inverso: #785611;
   --ix-sucesso: #9bd4b6;
   --ix-sucesso-fundo: #1a302b;
   --ix-codigo-fundo: #16181b;
@@ -84,6 +89,8 @@
     --ix-erro-fundo: #361f2a;
     --ix-aviso: #f1cc7c;
     --ix-aviso-fundo: #342c1d;
+  --ix-erro-inverso: #b12d40;
+  --ix-aviso-inverso: #785611;
     --ix-sucesso: #9bd4b6;
     --ix-sucesso-fundo: #1a302b;
     --ix-codigo-fundo: #16181b;
@@ -132,7 +139,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root { --ix-movimento: 0ms linear; }
-}</style>
+}
+</style>
 <style id="ix-componentes">
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -150,6 +158,7 @@ a { color: var(--ix-acao); }
 .ix-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .ix-linha { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ix-espaco-2); }
 .ix-pilha { display: grid; gap: var(--ix-espaco-4); }
+.ix-pilha > * { min-width: 0; }
 .ix-folga { flex: 1; }
 .ix-icone { width: var(--ix-icone); height: var(--ix-icone); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
 .ix-ia-simbolo { fill: currentColor; stroke-width: 1.7; }
@@ -166,18 +175,27 @@ a { color: var(--ix-acao); }
 .ix-acao.ix-enviar:hover { background: var(--ix-acao-hover); }
 .ix-acao[aria-disabled="true"] { border: 1px dashed var(--ix-linha-forte); }
 .ix-alterado::after { content: ""; position: absolute; right: var(--ix-espaco-1); top: var(--ix-espaco-1); width: var(--ix-espaco-1); height: var(--ix-espaco-1); border: 1px solid var(--ix-acao); background: var(--ix-acao); transform: rotate(45deg); }
-.ix-dica { position: fixed; z-index: 100; max-width: min(240px, calc(100vw - var(--ix-espaco-4))); padding: var(--ix-espaco-2) var(--ix-espaco-3); border-radius: var(--ix-raio-sm); background: var(--ix-texto); color: var(--ix-fundo); font-size: var(--ix-texto-sm); line-height: 1.4; box-shadow: var(--ix-sombra-flutuante); pointer-events: none; }
+.ix-dica { position: fixed; z-index: 100; max-width: min(320px, calc(100vw - var(--ix-espaco-4))); padding: var(--ix-espaco-2) var(--ix-espaco-3); border-radius: var(--ix-raio-sm); background: var(--ix-texto); color: var(--ix-fundo); font-size: var(--ix-texto-sm); line-height: 1.4; box-shadow: var(--ix-sombra-flutuante); pointer-events: none; }
 .ix-anel { width: var(--ix-anel); height: var(--ix-anel); overflow: visible; }
 .ix-anel-base { fill: none; stroke: var(--ix-linha-forte); stroke-width: 2; }
 .ix-anel-progresso { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
 .ix-anel-simbolo { fill: currentColor; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ix-uso-icone { padding: 0; }
-.ix-uso-icone[data-estado="baixo"] { color: var(--ix-aviso); }
-.ix-uso-icone[data-estado="esgotado"] { color: var(--ix-erro); }
-.ix-uso-icone[data-estado="desconhecido"] .ix-anel-base, .ix-uso-icone[data-estado="vencido"] .ix-anel-base { stroke-dasharray: 2 3; }
-.ix-uso-icone[data-estado="baixo"] .ix-anel-progresso { stroke-linecap: butt; }
-.ix-uso-icone[data-estado="esgotado"] .ix-anel-progresso { display: none; }
-.ix-uso-icone[data-estado="esgotado"] .ix-anel-base { stroke: currentColor; }
+.ix-uso-icone[data-nivel="atencao"] { color: var(--ix-aviso); }
+.ix-uso-icone[data-nivel="perto"], .ix-uso-icone[data-nivel="esgotado"] { color: var(--ix-erro); }
+.ix-uso-icone[data-nivel="desconhecido"] .ix-anel-base { stroke-dasharray: 2 3; }
+.ix-uso-icone[data-nivel="esgotado"] .ix-anel-base { stroke: currentColor; }
+.ix-dica-linha { display: block; }
+.ix-dica-linha:first-child:not(:only-child) { font-weight: 600; }
+.ix-dica [data-nivel="atencao"] { color: var(--ix-aviso-inverso); font-weight: 600; }
+.ix-dica [data-nivel="perto"], .ix-dica [data-nivel="esgotado"] { color: var(--ix-erro-inverso); font-weight: 600; }
+.ix-uso-area { max-width: 100%; overflow-x: auto; }
+.ix-dialogo.ix-uso-painel { width: min(720px, calc(100% - var(--ix-espaco-8))); }
+.ix-uso-tabela { width: 100%; border-collapse: collapse; font-size: var(--ix-texto-sm); font-variant-numeric: tabular-nums; }
+.ix-uso-tabela th, .ix-uso-tabela td { padding: var(--ix-espaco-2) var(--ix-espaco-3) var(--ix-espaco-2) 0; border-bottom: 1px solid var(--ix-linha); text-align: left; vertical-align: top; white-space: nowrap; }
+.ix-uso-tabela thead th { color: var(--ix-texto-secundario); font-weight: 600; }
+.ix-uso-tabela [data-nivel="atencao"] { color: var(--ix-aviso); font-weight: 600; }
+.ix-uso-tabela [data-nivel="perto"], .ix-uso-tabela [data-nivel="esgotado"] { color: var(--ix-erro); font-weight: 600; }
 .ix-app { position: relative; display: grid; grid-template-columns: var(--ix-trilho) minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; background: var(--ix-fundo); }
 .ix-trilho { display: flex; flex-direction: column; align-items: center; gap: calc(var(--ix-espaco-3) / 2); padding: var(--ix-espaco-3) 0; min-height: 0; }
 .ix-trilho > .ix-folga { min-height: var(--ix-espaco-4); }
@@ -308,7 +326,7 @@ dialog textarea { width: 100%; min-height: 120px; }
 <div class="ix-catalogo-corpo ix-somente-catalogo"><nav class="ix-catalogo-indice" aria-label="Grupos do catálogo"><a href="#tokens">01 · Tokens</a><a href="#icones">02 · Ícones e dicas</a><a href="#uso-planos">03 · Uso dos planos</a><a href="#respostas">04 · Respostas</a><a href="#estados">05 · Estados</a><a href="#dialogos">06 · Diálogos</a><a href="#telas">07 · Telas completas</a></nav><main class="ix-catalogo-grupos">
 <section id="tokens" class="ix-grupo"><h2>01 · Tokens</h2><p>Superfícies calmas, seis cores de IA sem relação com marcas, fonte local e espaços para ler. Todos os componentes usam tokens <code>--ix-</code>.</p><div class="ix-amostras"><div class="ix-amostra-cor">Fundo</div><div class="ix-amostra-cor" style="background:var(--ix-superficie)">Superfície</div><div class="ix-amostra-cor" style="background:var(--ix-superficie-suave)">Suave</div><div class="ix-amostra-cor" style="color:var(--ix-acao)">Ação</div></div></section>
 <section id="icones" class="ix-grupo"><h2>02 · Ícones e dicas</h2><p>Traço único, alvo mínimo de 36 px e dica no mouse e no foco. Esc dispensa a dica. Somente o modo ativo tem nome visível.</p><div id="amostras-icones" class="ix-amostras"></div><h3>Símbolos próprios das IAs</h3><div id="amostras-ias" class="ix-amostras"></div><p class="ix-secundario">As formas são do projeto; não representam logos das marcas.</p></section>
-<section id="uso-planos" class="ix-grupo"><h2>03 · Uso dos planos</h2><p>Normal, abaixo de 20%, esgotado, não informado e leitura vencida. Cor e desenho mudam juntos; o clique abre os detalhes em texto.</p><div id="amostras-uso" class="ix-amostras"></div></section>
+<section id="uso-planos" class="ix-grupo"><h2>03 · Uso dos planos</h2><p>Mesma leitura para qualquer IA: sempre "livre", janelas "5 horas" e "Semana" nessa ordem, anel na janela mais apertada. Níveis: 20% ou mais na cor da IA, 10% a 19% âmbar, menos de 10% vermelho com "perto do fim", 0% vermelho com o símbolo riscado. Sem dado, anel tracejado. O clique abre um painel único com todas as IAs.</p><div id="amostras-uso" class="ix-amostras"></div></section>
 <section id="respostas" class="ix-grupo"><h2>04 · Resposta e código</h2><p>Quem respondeu fica no símbolo e na dica. Ações aparecem no mouse, no foco e sempre em toque.</p><div id="amostra-resposta"></div><pre class="ix-codigo" tabindex="0" aria-label="Código de exemplo"><code>const mensagem = 'Um exemplo simples, sem dependências.';</code></pre></section>
 <section id="estados" class="ix-grupo"><h2>05 · Estados em texto</h2><div class="ix-pilha"><p class="ix-aviso">Pouco limite disponível. Aguarde a renovação ou escolha outra IA.</p><p class="ix-aviso ix-aviso--erro">Não foi possível conectar. Confira a internet e tente novamente.</p><p class="ix-aviso ix-aviso--sucesso">Resposta salva.</p><div class="ix-espera"><span id="espera-texto">Aguardando resposta · 00:12</span><button type="button" class="ix-botao-texto" data-acao="cancelar">Cancelar demonstração</button></div><button type="button" class="ix-botao-texto" data-acao="indisponivel" aria-disabled="true">Exemplo indisponível</button></div></section>
 <section id="dialogos" class="ix-grupo"><h2>06 · Diálogos e opções</h2><p>Conversas, agentes, configuração, confirmação de apagar e detalhes de uso continuam em texto. A lateral abre por cima e fecha com Esc, devolvendo o foco.</p><div class="ix-linha"><button type="button" class="ix-botao-texto" data-acao="conversas">Ver conversas</button><button type="button" class="ix-botao-texto" data-acao="configuracoes">Configurações</button><button type="button" class="ix-botao-texto" data-acao="agente">Agentes</button></div></section>
@@ -323,7 +341,7 @@ dialog textarea { width: 100%; min-height: 120px; }
 </ul><button type="button" class="ix-botao-texto" data-acao="nova">Nova conversa</button></dialog>
 <dialog id="configuracoes" class="ix-dialogo" aria-labelledby="config-titulo"><div class="ix-dialogo-topo"><h2 id="config-titulo">Configurações</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar configurações" data-dica="Fechar configurações"></button></div><div class="ix-pilha"><p>Esta é uma demonstração do catálogo. Nenhum programa de IA é chamado.</p><button type="button" class="ix-botao-texto" data-acao="tema">Trocar tema claro ou escuro</button><button type="button" class="ix-botao-texto" data-acao="catalogo">Ver catálogo de componentes</button><button type="button" class="ix-botao-texto" data-acao="demonstracao">Voltar para a demonstração</button></div></dialog>
 <dialog id="agentes" class="ix-dialogo" aria-labelledby="agentes-titulo"><div class="ix-dialogo-topo"><h2 id="agentes-titulo">Escolher agente</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar agentes" data-dica="Fechar agentes"></button></div><div class="ix-pilha"><button type="button" class="ix-botao-texto" data-acao="escolher-agente" aria-pressed="true">Sem agente</button><button type="button" class="ix-botao-texto" data-acao="escolher-agente" aria-pressed="false">Escrita clara</button><button type="button" class="ix-botao-texto" data-acao="escolher-agente" aria-pressed="false">Organização de ideias</button></div></dialog>
-<dialog id="uso" class="ix-dialogo" aria-labelledby="uso-nome"><div class="ix-dialogo-topo"><h2 id="uso-nome">Uso do plano</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar detalhes do plano" data-dica="Fechar detalhes do plano"></button></div><div class="ix-pilha"><p id="uso-resumo"></p><dl><dt>Algumas horas · 81% livre</dt><dd>Renova às 16:10</dd><dt>Semana · 62% livre</dt><dd>Renova na segunda, às 09:00</dd></dl><p class="ix-secundario">Leitura às 13:20 · dados fictícios do catálogo.</p><button type="button" class="ix-botao-texto" data-acao="atualizar">Atualizar uso</button></div></dialog>
+<dialog id="uso" class="ix-dialogo ix-uso-painel" aria-labelledby="uso-nome"><div class="ix-dialogo-topo"><h2 id="uso-nome">Uso dos planos</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar uso dos planos" data-dica="Fechar uso dos planos"></button></div><div class="ix-pilha"><div class="ix-uso-area" tabindex="0" aria-label="Uso dos planos; role horizontalmente se necessário"><table class="ix-uso-tabela"><thead><tr><th scope="col">IA</th><th scope="col">5 horas</th><th scope="col">Semana</th><th scope="col">Leitura</th></tr></thead><tbody id="uso-linhas"></tbody></table></div><p class="ix-secundario">Limites do plano inteiro, incluindo o uso fora do INTEGREX.IA. Livre é arredondado para baixo. Dados fictícios do catálogo.</p><button type="button" class="ix-botao-texto" data-acao="atualizar">Atualizar uso</button></div></dialog>
 <dialog id="confirmar-apagar" class="ix-dialogo" aria-labelledby="apagar-titulo"><h2 id="apagar-titulo">Excluir esta conversa?</h2><p id="apagar-nome"></p><p>Apenas esta conversa fictícia será removida da lista da demonstração.</p><div class="ix-linha"><button type="button" class="ix-botao-texto" data-fechar>Cancelar</button><button type="button" class="ix-botao-texto" data-acao="confirmar-apagar">Excluir conversa</button></div></dialog>
 <dialog id="copiar-manual" class="ix-dialogo" aria-labelledby="copiar-titulo"><div class="ix-dialogo-topo"><h2 id="copiar-titulo">Copiar resposta</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar cópia manual" data-dica="Fechar cópia manual"></button></div><p>A cópia automática não está disponível. Selecione o texto e use Ctrl+C.</p><label class="ix-campo" for="texto-copia">Resposta<textarea id="texto-copia" rows="5" readonly></textarea></label></dialog>
 <dialog id="salvar" class="ix-dialogo" aria-labelledby="salvar-titulo"><div class="ix-dialogo-topo"><h2 id="salvar-titulo">Salvar resposta</h2><button type="button" class="ix-acao" data-fechar aria-label="Fechar salvar resposta" data-dica="Fechar salvar resposta"></button></div><div class="ix-pilha" id="salvar-formulario"><label class="ix-campo" for="salvar-nome">Nome do arquivo<input id="salvar-nome" maxlength="80" value="resposta"></label><label class="ix-campo" for="salvar-formato">Formato<select id="salvar-formato"><option value="md">.md</option><option value="txt">.txt</option></select></label><button type="button" class="ix-botao-texto" data-acao="confirmar-salvar">Salvar</button></div><div class="ix-pilha" id="salvar-resultado" hidden><p id="salvar-caminho"></p><div class="ix-linha"><button type="button" class="ix-botao-texto" data-acao="abrir-pasta">Abrir pasta</button><button type="button" class="ix-botao-texto" data-fechar>Concluir</button></div></div></dialog>
@@ -338,7 +356,7 @@ const modos = [
   { id: 'comparar', nome: 'Os dois', icone: 'duas', chamadas: 2 },
   { id: 'revisar', nome: 'Um faz, o outro revisa', icone: 'revisar', chamadas: 3, ia: 0, motivo: 'revisado pelo ChatGPT' }
 ];
-const ias = [{ nome: 'Claude', cor: 1, livre: 62, volta: '14:30' }, { nome: 'ChatGPT', cor: 2, livre: 81, volta: '16:10' }];
+const ias = [{ nome: 'Claude', cor: 1, livre: 62, volta: 'às 14:30', semana: 59, voltaSemana: 'domingo às 23:20' }, { nome: 'ChatGPT', cor: 2, livre: 81, volta: 'às 16:10', semana: 70, voltaSemana: 'segunda às 09:00' }];
 const textos = ['Leia um pouco por dia, no seu ritmo, com espaço para recomeçar.', 'Sua próxima leitura começa com alguns minutos tranquilos.'];
 const app = document.querySelector('.ix-app');
 const conversa = document.querySelector('[data-conversa]');
@@ -400,7 +418,7 @@ function mostrarDica(botao) {
   esconderDica();
   botaoDica = botao;
   (botao.closest('dialog') ?? document.body).append(dica);
-  dica.textContent = botao.dataset.dica;
+  dica.replaceChildren(...botao.dataset.dica.split('\n').map((texto, indice) => { const linha = elemento('span', 'ix-dica-linha', texto); if (String(indice) === botao.dataset.dicaDestaque) linha.dataset.nivel = botao.dataset.dicaNivel; return linha; }));
   dica.hidden = false;
   botao.setAttribute('aria-describedby', dica.id);
   const alvo = botao.getBoundingClientRect();
@@ -447,21 +465,38 @@ function svgParte(tag, atributos) {
   for (const [nome, valor] of Object.entries(atributos)) nodo.setAttribute(nome, valor);
   return nodo;
 }
+function nivelUso(livre) { return livre === null ? 'desconhecido' : livre <= 0 ? 'esgotado' : livre < 10 ? 'perto' : livre < 20 ? 'atencao' : 'normal'; }
+function janelasUso(indice, estado, livre) {
+  const ia = ias[indice];
+  if (estado === 'desconhecido' || estado === 'vencido') return [{ nome: '5 horas', livre: null, estado }, { nome: 'Semana', livre: null, estado }];
+  return [{ nome: '5 horas', livre, volta: ia.volta }, { nome: 'Semana', livre: ia.semana, volta: ia.voltaSemana }].map(janela => ({ ...janela, nivel: nivelUso(janela.livre) }));
+}
+function textoJanelaCurto(janela) {
+  if (janela.estado === 'vencido') return 'atualize para ver';
+  if (janela.livre === null) return 'não informado';
+  return janela.livre + '% livre, volta ' + janela.volta + (janela.nivel === 'esgotado' ? ' (esgotado)' : janela.nivel === 'perto' ? ' (perto do fim)' : '');
+}
 function anel(indice, estado = 'normal', livre = ias[indice].livre) {
   const ia = ias[indice];
-  const desconhecido = ['desconhecido', 'vencido'].includes(estado);
-  const descricao = estado === 'vencido' ? 'atualize para ver' : desconhecido ? 'não informado' : livre + '% livre, volta às ' + ia.volta;
-  const botao = botaoIcone(ia.nome + ': ' + descricao + '. Ver detalhes', 'ia-' + ia.cor, 'uso');
+  const janelas = janelasUso(indice, estado, livre);
+  const linhas = [ia.nome, ...janelas.map(janela => janela.nome + ': ' + textoJanelaCurto(janela))];
+  const informadas = janelas.filter(janela => janela.livre !== null);
+  const apertada = informadas.reduce((menor, janela) => (menor && menor.livre <= janela.livre ? menor : janela), null);
+  const nivel = apertada?.nivel ?? 'desconhecido';
+  const botao = botaoIcone(linhas.join('. ') + '. Ver uso dos planos', 'ia-' + ia.cor, 'uso');
+  botao.dataset.dica = linhas.join('\n');
+  if (['atencao', 'perto', 'esgotado'].includes(nivel)) { botao.dataset.dicaDestaque = String(1 + janelas.indexOf(apertada)); botao.dataset.dicaNivel = nivel; }
   botao.dataset.ia = indice;
   botao.dataset.cor = ia.cor;
+  botao.dataset.nivel = nivel;
   botao.dataset.estado = estado;
+  botao.dataset.livre = livre ?? '';
   botao.classList.add('ix-uso-icone');
   const svg = svgParte('svg', { class: 'ix-anel', viewBox: '0 0 30 30', 'aria-hidden': 'true' });
   svg.append(svgParte('circle', { class: 'ix-anel-base', cx: 15, cy: 15, r: 12.5 }));
-  if (!desconhecido) svg.append(svgParte('circle', { class: 'ix-anel-progresso', cx: 15, cy: 15, r: 12.5, pathLength: 100, 'stroke-dasharray': livre + ' 100' }));
+  if (apertada?.livre > 0) svg.append(svgParte('circle', { class: 'ix-anel-progresso', cx: 15, cy: 15, r: 12.5, pathLength: 100, 'stroke-dasharray': apertada.livre + ' 100' }));
   svg.append(svgParte('use', { class: 'ix-anel-simbolo', href: '#ix-ia-' + ia.cor, x: 7, y: 7, width: 16, height: 16 }));
-  if (estado === 'baixo') svg.append(svgParte('path', { class: 'ix-anel-simbolo', d: 'M24 21v4m0 2v.2' }));
-  if (estado === 'esgotado') svg.append(svgParte('path', { class: 'ix-anel-simbolo', d: 'M6 24 24 6' }));
+  if (nivel === 'esgotado') svg.append(svgParte('path', { class: 'ix-anel-simbolo', d: 'M6 24 24 6' }));
   botao.replaceChildren(svg);
   return botao;
 }
@@ -531,7 +566,7 @@ function iniciar() {
   const amostras = document.getElementById('amostras-icones');
   for (const nome of ['menu', 'mais', 'ajustes', 'auto', 'duas', 'revisar', 'agente', 'esforco', 'historico', 'enviar', 'copiar', 'salvar', 'etapas', 'apagar']) amostras.append(botaoIcone('Exemplo: ' + nome, nome, 'exemplo'));
   for (let indice = 1; indice <= 6; indice++) { const botao = botaoIcone('Símbolo próprio da IA ' + indice, 'ia-' + indice, 'exemplo'); botao.dataset.cor = indice; document.getElementById('amostras-ias').append(botao); }
-  for (const [estado, valor] of [['normal', 62], ['baixo', 12], ['esgotado', 0], ['desconhecido', null], ['vencido', null]]) document.getElementById('amostras-uso').append(anel(0, estado, valor));
+  for (const [estado, valor] of [['normal', 20], ['normal', 19], ['normal', 10], ['normal', 9], ['normal', 0], ['desconhecido', null], ['vencido', null]]) document.getElementById('amostras-uso').append(anel(0, estado, valor));
   document.getElementById('amostra-resposta').append(resposta(1, 'exemplo fictício', 'Uma resposta clara ocupa o espaço de leitura, sem cartão nem cabeçalho.'));
   selecionarModo('automatico');
 }
@@ -583,18 +618,23 @@ document.addEventListener('click', async evento => {
     window.scrollTo(0, 0);
     campo.focus();
   } else if (acao === 'uso') {
-    const ia = ias[Number(alvo.dataset.ia)];
-    document.getElementById('uso-nome').textContent = ia.nome + ' — uso do plano';
-    const estado = alvo.dataset.estado;
-    document.getElementById('uso-resumo').textContent = estado === 'desconhecido' ? 'Não informado pelo programa. Atualize para conferir.' : estado === 'vencido' ? 'Leitura vencida. Atualize para ver o uso atual.' : estado === 'baixo' ? '12% livre. Aguarde a renovação ou escolha outra IA.' : estado === 'esgotado' ? 'Plano esgotado. Aguarde a renovação ou escolha outra IA.' : ia.livre + '% livre. Volta às ' + ia.volta + '.';
-    const detalhes = document.querySelector('#uso dl');
-    detalhes.replaceChildren();
-    if (['desconhecido', 'vencido'].includes(estado)) detalhes.append(elemento('dt', '', 'Limites do plano'), elemento('dd', '', 'Não há uma leitura atual disponível.'));
-    else {
-      const livre = estado === 'baixo' ? 12 : estado === 'esgotado' ? 0 : ia.livre;
-      detalhes.append(elemento('dt', '', 'Algumas horas · ' + Math.min(95, livre + 12) + '% livre'), elemento('dd', '', 'Renova às ' + ia.volta), elemento('dt', '', 'Semana · ' + livre + '% livre'), elemento('dd', '', 'Renova na segunda, às 09:00'));
-    }
+    const linhas = document.getElementById('uso-linhas');
+    linhas.replaceChildren();
+    ias.forEach((ia, indice) => {
+      const exemplo = indice === Number(alvo.dataset.ia) ? alvo : null;
+      const estado = exemplo?.dataset.estado ?? 'normal';
+      const livre = exemplo ? (exemplo.dataset.livre === '' ? null : Number(exemplo.dataset.livre)) : ia.livre;
+      const janelas = janelasUso(indice, estado, livre);
+      const informadas = janelas.filter(janela => janela.livre !== null);
+      const apertada = informadas.reduce((menor, janela) => (menor && menor.livre <= janela.livre ? menor : janela), null);
+      const linha = elemento('tr');
+      const nome = elemento('th', '', ia.nome); nome.scope = 'row'; linha.append(nome);
+      for (const janela of janelas) { const celula = elemento('td', '', textoJanelaCurto(janela)); if (janela === apertada && apertada.nivel !== 'normal') celula.dataset.nivel = apertada.nivel; linha.append(celula); }
+      linha.append(elemento('td', 'ix-secundario', 'lido às 13:20'));
+      linhas.append(linha);
+    });
     abrirDialogo('uso', alvo);
+    document.querySelector('#uso .ix-uso-area').focus();
   } else if (acao === 'atualizar') avisar('Uso fictício atualizado. Nenhum programa de IA foi chamado.');
   else if (acao === 'autor') avisar(alvo.getAttribute('aria-label') + '. Exemplo do catálogo.');
   else if (acao === 'nova') {

@@ -14,6 +14,7 @@ a { color: var(--ix-acao); }
 .ix-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .ix-linha { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ix-espaco-2); }
 .ix-pilha { display: grid; gap: var(--ix-espaco-4); }
+.ix-pilha > * { min-width: 0; }
 .ix-folga { flex: 1; }
 .ix-icone { width: var(--ix-icone); height: var(--ix-icone); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
 .ix-ia-simbolo { fill: currentColor; stroke-width: 1.7; }
@@ -30,18 +31,27 @@ a { color: var(--ix-acao); }
 .ix-acao.ix-enviar:hover { background: var(--ix-acao-hover); }
 .ix-acao[aria-disabled="true"] { border: 1px dashed var(--ix-linha-forte); }
 .ix-alterado::after { content: ""; position: absolute; right: var(--ix-espaco-1); top: var(--ix-espaco-1); width: var(--ix-espaco-1); height: var(--ix-espaco-1); border: 1px solid var(--ix-acao); background: var(--ix-acao); transform: rotate(45deg); }
-.ix-dica { position: fixed; z-index: 100; max-width: min(240px, calc(100vw - var(--ix-espaco-4))); padding: var(--ix-espaco-2) var(--ix-espaco-3); border-radius: var(--ix-raio-sm); background: var(--ix-texto); color: var(--ix-fundo); font-size: var(--ix-texto-sm); line-height: 1.4; box-shadow: var(--ix-sombra-flutuante); pointer-events: none; }
+.ix-dica { position: fixed; z-index: 100; max-width: min(320px, calc(100vw - var(--ix-espaco-4))); padding: var(--ix-espaco-2) var(--ix-espaco-3); border-radius: var(--ix-raio-sm); background: var(--ix-texto); color: var(--ix-fundo); font-size: var(--ix-texto-sm); line-height: 1.4; box-shadow: var(--ix-sombra-flutuante); pointer-events: none; }
 .ix-anel { width: var(--ix-anel); height: var(--ix-anel); overflow: visible; }
 .ix-anel-base { fill: none; stroke: var(--ix-linha-forte); stroke-width: 2; }
 .ix-anel-progresso { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
 .ix-anel-simbolo { fill: currentColor; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ix-uso-icone { padding: 0; }
-.ix-uso-icone[data-estado="baixo"] { color: var(--ix-aviso); }
-.ix-uso-icone[data-estado="esgotado"] { color: var(--ix-erro); }
-.ix-uso-icone[data-estado="desconhecido"] .ix-anel-base, .ix-uso-icone[data-estado="vencido"] .ix-anel-base { stroke-dasharray: 2 3; }
-.ix-uso-icone[data-estado="baixo"] .ix-anel-progresso { stroke-linecap: butt; }
-.ix-uso-icone[data-estado="esgotado"] .ix-anel-progresso { display: none; }
-.ix-uso-icone[data-estado="esgotado"] .ix-anel-base { stroke: currentColor; }
+.ix-uso-icone[data-nivel="atencao"] { color: var(--ix-aviso); }
+.ix-uso-icone[data-nivel="perto"], .ix-uso-icone[data-nivel="esgotado"] { color: var(--ix-erro); }
+.ix-uso-icone[data-nivel="desconhecido"] .ix-anel-base { stroke-dasharray: 2 3; }
+.ix-uso-icone[data-nivel="esgotado"] .ix-anel-base { stroke: currentColor; }
+.ix-dica-linha { display: block; }
+.ix-dica-linha:first-child:not(:only-child) { font-weight: 600; }
+.ix-dica [data-nivel="atencao"] { color: var(--ix-aviso-inverso); font-weight: 600; }
+.ix-dica [data-nivel="perto"], .ix-dica [data-nivel="esgotado"] { color: var(--ix-erro-inverso); font-weight: 600; }
+.ix-uso-area { max-width: 100%; overflow-x: auto; }
+.ix-dialogo.ix-uso-painel { width: min(720px, calc(100% - var(--ix-espaco-8))); }
+.ix-uso-tabela { width: 100%; border-collapse: collapse; font-size: var(--ix-texto-sm); font-variant-numeric: tabular-nums; }
+.ix-uso-tabela th, .ix-uso-tabela td { padding: var(--ix-espaco-2) var(--ix-espaco-3) var(--ix-espaco-2) 0; border-bottom: 1px solid var(--ix-linha); text-align: left; vertical-align: top; white-space: nowrap; }
+.ix-uso-tabela thead th { color: var(--ix-texto-secundario); font-weight: 600; }
+.ix-uso-tabela [data-nivel="atencao"] { color: var(--ix-aviso); font-weight: 600; }
+.ix-uso-tabela [data-nivel="perto"], .ix-uso-tabela [data-nivel="esgotado"] { color: var(--ix-erro); font-weight: 600; }
 .ix-app { position: relative; display: grid; grid-template-columns: var(--ix-trilho) minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; background: var(--ix-fundo); }
 .ix-trilho { display: flex; flex-direction: column; align-items: center; gap: calc(var(--ix-espaco-3) / 2); padding: var(--ix-espaco-3) 0; min-height: 0; }
 .ix-trilho > .ix-folga { min-height: var(--ix-espaco-4); }

@@ -1,5 +1,6 @@
 import { nodo, svg, icone, botao, textoBotao, nomear, avisar, copiar, dialogo, campo } from './ui.mjs';
 import { formatar } from './formatar.mjs';
+import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada } from './uso-texto.mjs';
 
 const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [] };
 const pedido = document.getElementById('pedido');
@@ -185,37 +186,66 @@ async function conversas(origem) {
     });
     linha.append(abrir, renomear, excluir); lista.append(linha);
   }
-  const rodape = nodo('div', 'ix-pilha'); rodape.append(nodo('h3', '', 'Uso dos planos'));
-  const aneis = nodo('div', 'ix-linha'); rodape.append(aneis);
-  for (const conector of estado.conectores) aneis.append(anel(conector));
-  rodape.append(textoBotao('Atualizar uso', async () => { await atualizarUso(true); aneis.replaceChildren(...estado.conectores.map(anel)); avisar('Leitura de uso concluída.'); })); corpo.append(rodape);
 }
+// Leitura de uso igual para qualquer IA: o mesmo anel, a mesma dica e o mesmo painel, alimentados por apresentarUso.
+function usoDe(id) { return estado.uso.find(item => item.id === id) ?? { janelas: [], nivel: 'desconhecido', restantePercentual: null }; }
 function anel(conector) {
-  const uso = estado.uso.find(item => item.id === conector.id);
-  const livre = uso?.restantePercentual;
-  const conhecido = Number.isFinite(livre) && uso?.limites?.every(item => Date.parse(item.renovaEm) > Date.now());
-  const descricao = conhecido ? livre + '% livre, volta às ' + new Date(uso.renovaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'não informado';
-  const controle = botao(conector.nome + ': ' + descricao + '. Ver detalhes', 'ia-' + cor(conector.id), origem => {
-    const { corpo } = dialogo('Uso — ' + conector.nome, origem);
-    corpo.append(nodo('p', '', conector.nome + ': ' + descricao), nodo('p', 'ix-secundario', 'Limites do plano inteiro, incluindo uso fora do INTEGREX.IA. Última leitura: ' + (uso?.lidoEm ? new Date(uso.lidoEm).toLocaleString('pt-BR') : 'não informada')));
-    for (const limite of uso?.limites ?? []) corpo.append(nodo('p', '', limite.nome + ': ' + (100 - limite.usadoPercentual) + '% livre. Renova em ' + new Date(limite.renovaEm).toLocaleString('pt-BR')));
-    if (conhecido && livre < 20) corpo.append(nodo('p', 'ix-aviso', 'Restam menos de 20%. A IA não será trocada automaticamente.'));
-  });
-  controle.classList.add('ix-uso-icone'); controle.dataset.cor = cor(conector.id); controle.dataset.estado = !conhecido ? 'desconhecido' : livre === 0 ? 'esgotado' : livre < 20 ? 'baixo' : 'normal';
+  const uso = usoDe(conector.id);
+  const linhas = linhasUso(conector.nome, uso);
+  const controle = botao(linhas.join('. ') + '. Ver uso dos planos', 'ia-' + cor(conector.id), painelUso);
+  controle.dataset.dica = linhas.join('\n');
+  const destaque = janelaDestacada(uso);
+  if (destaque !== null) { controle.dataset.dicaDestaque = String(1 + uso.janelas.findIndex(janela => janela.minutos === destaque)); controle.dataset.dicaNivel = uso.nivel; }
+  controle.classList.add('ix-uso-icone'); controle.dataset.cor = cor(conector.id); controle.dataset.nivel = uso.nivel; controle.dataset.uso = conector.id;
   const desenho = svg('svg', { class: 'ix-anel', viewBox: '0 0 30 30', 'aria-hidden': 'true' });
   desenho.append(svg('circle', { class: 'ix-anel-base', cx: 15, cy: 15, r: 12.5 }));
-  if (conhecido) desenho.append(svg('circle', { class: 'ix-anel-progresso', cx: 15, cy: 15, r: 12.5, pathLength: 100, 'stroke-dasharray': livre + ' 100' }));
+  if (uso.restantePercentual > 0) desenho.append(svg('circle', { class: 'ix-anel-progresso', cx: 15, cy: 15, r: 12.5, pathLength: 100, 'stroke-dasharray': uso.restantePercentual + ' 100' }));
   desenho.append(svg('use', { class: 'ix-anel-simbolo', href: '/design-system/icones.svg#ix-ia-' + cor(conector.id), x: 7, y: 7, width: 16, height: 16 }));
-  if (conhecido && livre === 0) desenho.append(svg('path', { class: 'ix-anel-base', d: 'M6 24 24 6' }));
-  if (conhecido && livre > 0 && livre < 20) desenho.append(svg('path', { class: 'ix-anel-base', d: 'M24 21v4m0 2v.2' }));
+  if (uso.nivel === 'esgotado') desenho.append(svg('path', { class: 'ix-anel-simbolo', d: 'M6 24 24 6' }));
   controle.replaceChildren(desenho); return controle;
 }
+function tabelaUso() {
+  const minutos = [...new Set(estado.conectores.flatMap(conector => usoDe(conector.id).janelas.map(janela => janela.minutos)))].sort((a, b) => a - b);
+  const nomes = new Map(estado.conectores.flatMap(conector => usoDe(conector.id).janelas.map(janela => [janela.minutos, janela.nome])));
+  const area = nodo('div', 'ix-uso-area'); area.tabIndex = 0; area.setAttribute('aria-label', 'Uso dos planos; role horizontalmente se necessário');
+  const tabela = nodo('table', 'ix-uso-tabela');
+  const topo = nodo('tr');
+  for (const titulo of ['IA', ...minutos.map(valor => nomes.get(valor)), 'Leitura']) { const celula = nodo('th', '', titulo); celula.scope = 'col'; topo.append(celula); }
+  const cabecalho = nodo('thead'); cabecalho.append(topo);
+  const corpo = nodo('tbody');
+  for (const conector of estado.conectores) {
+    const uso = usoDe(conector.id); const destaque = janelaDestacada(uso);
+    const linha = nodo('tr'); const nome = nodo('th', '', conector.nome); nome.scope = 'row'; linha.append(nome);
+    for (const valor of minutos) {
+      const janela = uso.janelas.find(item => item.minutos === valor) ?? { estado: 'não informado', livre: null };
+      const celula = nodo('td', '', textoJanelaCurto(janela)); if (valor === destaque) celula.dataset.nivel = uso.nivel; linha.append(celula);
+    }
+    linha.append(nodo('td', 'ix-secundario', textoLeitura(uso.lidoEm))); corpo.append(linha);
+  }
+  tabela.append(cabecalho, corpo); area.append(tabela); return area;
+}
+function painelUso(origem) {
+  const { caixa, corpo } = dialogo('Uso dos planos', origem, 'ix-uso-painel');
+  caixa.dataset.painel = 'uso';
+  const tabela = nodo('div'); tabela.append(tabelaUso());
+  corpo.append(tabela, nodo('p', 'ix-secundario', 'Limites do plano inteiro, incluindo o uso fora do INTEGREX.IA. Livre é arredondado para baixo.'), textoBotao('Atualizar uso', async alvo => {
+    alvo.disabled = true;
+    try { await atualizarUso(true); avisar('Leitura de uso concluída.'); } finally { alvo.disabled = false; }
+  }));
+  tabela.querySelector('.ix-uso-area').focus();
+}
+function desenharUso() {
+  for (const antigo of trilho.querySelectorAll('.ix-uso-icone')) antigo.remove();
+  const ajustes = trilho.querySelector('[aria-label="Configurações"]');
+  for (const conector of estado.conectores) trilho.insertBefore(anel(conector), ajustes);
+  const baixos = estado.conectores.filter(conector => ['atencao', 'perto', 'esgotado'].includes(usoDe(conector.id).nivel));
+  const elemento = document.getElementById('uso-baixo'); elemento.replaceChildren(...baixos.map(anel)); elemento.hidden = !baixos.length;
+  const painel = document.querySelector('dialog[data-painel="uso"] .ix-pilha > div'); if (painel) painel.replaceChildren(tabelaUso());
+}
 async function atualizarUso(consultar = false) {
-  try {
-    estado.uso = await api('uso', consultar ? 'POST' : 'GET', consultar ? {} : undefined);
-    const baixos = estado.uso.filter(item => Number.isFinite(item.restantePercentual) && item.restantePercentual < 20 && item.limites.every(limite => Date.parse(limite.renovaEm) > Date.now()));
-    const elemento = document.getElementById('uso-baixo'); elemento.replaceChildren(...baixos.map(item => anel(estado.conectores.find(conector => conector.id === item.id)))); elemento.hidden = !baixos.length;
-  } catch { avisar('Não foi possível ler o uso. O chat continua disponível; tente Atualizar uso nas conversas.'); }
+  try { estado.uso = await api('uso', consultar ? 'POST' : 'GET', consultar ? {} : undefined); }
+  catch { avisar('Não foi possível ler o uso. O chat continua disponível; tente Atualizar uso no painel.'); }
+  desenharUso();
 }
 async function configuracoes(origem) {
   const { caixa, corpo } = dialogo('Configurações', origem);
@@ -329,7 +359,7 @@ async function iniciar() {
     controle.append(nodo('span', 'ix-nome-modo', modo.nome)); grupoModos.append(controle);
   }
   trilho.append(botao('Abrir conversas', 'menu', conversas), botao('Nova conversa', 'mais', novaConversa), nodo('span', 'ix-folga'), botao('Configurações', 'ajustes', configuracoes));
-  const usoBaixo = nodo('div', 'ix-linha'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo);
+  const usoBaixo = nodo('div', 'ix-linha'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
   selecionarModo('automatico'); pedido.focus();
   void situacaoIas(); void atualizarUso();
 }

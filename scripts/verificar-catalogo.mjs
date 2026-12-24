@@ -199,8 +199,13 @@ await comNavegador(async browser => {
     const cores = await browser.avaliar(contraste);
     assert.deepEqual(cores.falhas, [], JSON.stringify(cores.falhas));
   }
-  await browser.avaliar("document.getElementById('amostras-uso').querySelector('[data-estado=desconhecido]').click()");
-  assert.match(await browser.avaliar("document.getElementById('uso-resumo').textContent"), /Não informado/);
+  const niveis = await browser.avaliar("[...document.querySelectorAll('#amostras-uso .ix-uso-icone')].map(anel => anel.dataset.nivel)");
+  assert.deepEqual(niveis, ['normal', 'atencao', 'atencao', 'perto', 'esgotado', 'desconhecido', 'desconhecido']);
+  await browser.avaliar("document.getElementById('amostras-uso').querySelectorAll('.ix-uso-icone')[3].focus()");
+  assert.deepEqual(await browser.avaliar("[...document.querySelectorAll('#dica .ix-dica-linha')].map(linha => [linha.textContent, linha.dataset.nivel ?? null])"), [['Claude', null], ['5 horas: 9% livre, volta às 14:30 (perto do fim)', 'perto'], ['Semana: 59% livre, volta domingo às 23:20', null]]);
+  await browser.avaliar("document.getElementById('amostras-uso').querySelectorAll('.ix-uso-icone')[5].click()");
+  assert.deepEqual(await browser.avaliar("[...document.querySelectorAll('#uso-linhas tr')].map(linha => linha.children[1].textContent)"), ['não informado', '81% livre, volta às 16:10']);
+  await browser.tecla('Escape', 'Escape', 27);
   await browser.tecla('Escape', 'Escape', 27);
   await browser.avaliar("document.querySelector('[data-acao=cancelar]').click();document.querySelector('[data-acao=indisponivel]').click()");
   assert.match(await browser.avaliar("document.getElementById('espera-texto').textContent"), /cancelado/);

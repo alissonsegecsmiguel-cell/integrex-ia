@@ -257,6 +257,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/app.mjs', ['app.mjs', 'text/javascript']],
         ['/formatar.mjs', ['formatar.mjs', 'text/javascript']],
         ['/ui.mjs', ['ui.mjs', 'text/javascript']],
+        ['/uso-texto.mjs', ['uso-texto.mjs', 'text/javascript']],
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
         ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']]

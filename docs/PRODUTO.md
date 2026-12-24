@@ -59,11 +59,16 @@ Sequência obrigatória na mesma conversa: pedido de código vai para ChatGPT; "
 
 ## Uso restante dos planos
 
-- Um anel pequeno por IA no trilho, com símbolo próprio no centro. A dica informa, por exemplo: "Claude: 62% livre, volta às 14:30". O clique abre detalhes em texto.
-- Quando o plano tem mais de um limite (o de algumas horas e o da semana), o anel mostra o mais apertado. Um clique abre os dois, com a hora de renovação.
-- Atualiza ao abrir, depois de cada resposta e no botão Atualizar. Nada roda em segundo plano.
-- Abaixo de 20%, o anel muda de cor e desenho e apresenta o aviso em texto nos detalhes. Esgotado tem traço diagonal. A troca de IA nunca é automática.
-- Mostra a hora da última leitura nos detalhes. Sem informação do programa, o anel é tracejado e a dica diz "não informado", nunca 0% nem 100%.
+Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentado pelos mesmos campos. Cobrindo o nome, nada muda na forma de ler.
+
+- Sempre "livre", nunca "usado", arredondado para baixo. Janelas com os mesmos nomes e ordem: "5 horas" e "Semana". O nome sai da duração da janela ("24 horas", "30 dias" para outras).
+- Um anel por IA no trilho, com o símbolo próprio no centro, mostrando a janela com menos livre. Cheio significa livre.
+- Dica sempre no formato: nome da IA, depois "5 horas: 62% livre, volta às 14:30" e "Semana: 59% livre, volta domingo às 23:20". Hoje mostra só a hora; nos próximos 6 dias, o dia da semana; depois, a data. Horário do computador.
+- O clique abre um painel único com todas as IAs, colunas alinhadas (IA, 5 horas, Semana, Leitura) e um botão que atualiza todas.
+- Níveis iguais para todas, pela janela mais apertada: 20% ou mais na cor da IA; 10% a 19% âmbar; menos de 10% vermelho, com "perto do fim"; 0% vermelho com o símbolo riscado e "esgotado". Anel e símbolo mudam de cor; na dica e no painel, só a linha da janela apertada. Sem animação.
+- Abaixo de 20%, o anel também aparece perto do campo de mensagem, com a mesma cor. A troca de IA nunca é automática.
+- Sem dado: anel tracejado e "não informado" na janela que faltar, nunca 0% nem 100%. Leitura vencida: "atualize para ver".
+- Atualiza ao abrir, depois de cada resposta e no botão Atualizar uso. Nada roda em segundo plano; no máximo uma leitura por minuto, com prazo de 10 segundos.
 - O limite é o do plano inteiro, então inclui o que foi gasto fora do INTEGREX.IA.
 
 ## Economia de tokens

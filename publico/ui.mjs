@@ -100,7 +100,13 @@ function mostrarDica(alvo) {
   esconderDica(); origemDica = alvo;
   const dica = document.getElementById('dica');
   (alvo.closest('dialog') ?? document.body).append(dica);
-  dica.textContent = alvo.dataset.dica; dica.hidden = false;
+  // Várias linhas: uma por linha da dica; data-dica-destaque indica qual linha leva a cor de data-dica-nivel.
+  dica.replaceChildren(...alvo.dataset.dica.split('\n').map((texto, indice) => {
+    const linha = nodo('span', 'ix-dica-linha', texto);
+    if (String(indice) === alvo.dataset.dicaDestaque) linha.dataset.nivel = alvo.dataset.dicaNivel;
+    return linha;
+  }));
+  dica.hidden = false;
   alvo.setAttribute('aria-describedby', 'dica');
   const area = alvo.getBoundingClientRect();
   const tamanho = dica.getBoundingClientRect();

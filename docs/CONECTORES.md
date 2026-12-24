@@ -9,8 +9,8 @@ Cada IA é criada por um arquivo em `src/conectores/` e acrescentada a `lista.mj
 | `id`, `nome`, `tipo`, `cobranca` | Identificador estável, nome visível, `plano`, `api` ou `local`, descrição de custo. |
 | `situacao()` | `{ pronta, login?, erro? }`; erro contém `codigo` e `mensagem` com uma ação. |
 | `responder({ instrucoes, mensagens, modelo, modelos?, esforco, sinal })` | Iterador assíncrono: `{ tipo: 'texto', texto }`, seguido por `{ tipo: 'final', texto, tokens }` ou `{ tipo: 'erro', erro }`. `modelos` informa as escolhas configuradas por esforço. Nunca enviar raciocínio ou eventos internos. |
-| `uso()` | Leitura com prazo de dez segundos, cache de um minuto e sem consulta periódica. |
-| `usoAtual()` | Cache imediato; `estado`, `limites`, `lidoEm` e restante quando informado e válido. |
+| `uso()` | Leitura com prazo de dez segundos, cache de um minuto e sem consulta periódica. Formato inesperado vira "não informado", nunca erro no chat. |
+| `usoAtual()` | Cache imediato no formato único de `apresentarUso` (`src/uso.mjs`): `janelas` (5 horas, Semana e outras, cada uma com `nome`, `livre`, `renovaEm`, `estado`, `nivel`), `apertada`, `restantePercentual`, `nivel` e `lidoEm`. O conector entrega só `{ usadoPercentual, janelaMinutos, renovaEm }`; a conversão para "livre" (arredondada para baixo), o nome pela duração e os níveis ficam só em `src/uso.mjs`. Eventos parciais atualizam só a janela recebida. |
 
 Tokens: `{ entrada, saida, cacheLeitura?, cacheCriacao? }`; `null` significa não informado. Limites: `{ nome, usadoPercentual, janelaMinutos, renovaEm, lidoEm }`. A leitura vencida pede atualização. Formato desconhecido nunca vira estimativa.
 
@@ -33,3 +33,5 @@ Codex mínimo: 0.180.0, atualizado manualmente. Modelo sempre explícito: `gpt-6
 Falhas de modelo indisponível no plano e programa desatualizado têm mensagens próprias. O `.bat` também mostra o diagnóstico original saneado, limitado a 300 caracteres, apenas em falhas. Essa mensagem não entra na resposta comum da API. `CONFERIR-MOTORES.bat --ia codex` verifica só ChatGPT; `--caprichado` seleciona o segundo esforço. Cada execução gera uma resposta real curta por IA selecionada.
 
 Uso do Codex segue a inicialização e a leitura `account/rateLimits/read` descritas na [documentação oficial do app-server](https://developers.openai.com/codex/app-server/). Toda leitura é descartada após o prazo e o processo é encerrado. No Claude, `/usage` sem limites estruturados resulta em “não informado”.
+
+Uso do Claude (tarefa 04a): `claude -p --input-format stream-json --output-format stream-json` com as mesmas proteções dos pedidos e sem ferramentas. Pelo stdin vão só `initialize` e `get_usage` com `skip_behaviors: true`, sem nenhuma mensagem de usuário; o processo é encerrado ao receber a resposta. `rate_limits.five_hour` e `.seven_day` trazem `utilization` de 0 a 100 (usado) e `resets_at` ISO ou nulo; `rate_limits_available: false` ou valores nulos viram "não informado". O `rate_limit_event` das respostas traz um limite por vez (`rateLimitType`, `utilization` de 0 a 1, `resetsAt` em segundos), conferido no Claude Code 2.1.296. A consulta é experimental e pode mudar com novas versões.

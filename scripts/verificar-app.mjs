@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { comNavegador } from './apoio/navegador.mjs';
 import { criarServidor } from '../src/servidor.mjs';
@@ -13,14 +13,13 @@ import { erroPadrao } from '../src/erros.mjs';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const pastaPrints = join(raiz, 'relatorios/fila/prints/04');
-await mkdir(pastaPrints, { recursive: true });
 
 const perigoso = 'Teste de segurança: <script>window.__xss=1</script> e <img src=x onerror="window.__xss=2">.';
 const formatado = ['## Resumo', '', 'Texto com **negrito** e `código`.', '', '- item um', '- item dois', '', '| Coluna | Valor |', '|---|---|', '| a | 1 |', '', '[Site](https://exemplo.invalid/caminho)', '', '```', 'const largo = "' + 'x'.repeat(220) + '";', '```', '', perigoso].join('\n');
 
-function conector(id, nome, livre) {
+export function conectorSimulado(id, nome, janelas) {
   const base = criarSimulado({ id, nome });
-  const uso = apresentarUso(normalizarLimites([{ nome: 'Algumas horas', usadoPercentual: 100 - livre, janelaMinutos: 300, renovaEm: new Date(Date.now() + 3_600_000).toISOString() }]));
+  const uso = apresentarUso(normalizarLimites(janelas.map(([janelaMinutos, usadoPercentual, horas]) => ({ usadoPercentual, janelaMinutos, renovaEm: new Date(Date.now() + horas * 3_600_000).toISOString() }))));
   return {
     ...base, tipo: 'plano',
     usoAtual: () => uso, uso: async () => uso,
@@ -39,8 +38,8 @@ function conector(id, nome, livre) {
 }
 
 const esperarLivre = "new Promise((concluir, falhar) => { const inicio = Date.now(); (function ver() { if (document.querySelector('.ix-enviar').getAttribute('aria-label') === 'Enviar pedido' && document.getElementById('situacao').hidden) return concluir(true); if (Date.now() - inicio > 15000) return falhar(new Error('A resposta não terminou.')); setTimeout(ver, 50); })(); })";
-const esperarAbertura = "new Promise((concluir, falhar) => { const inicio = Date.now(); (function ver() { if (document.querySelectorAll('[data-modo]').length >= 5) return concluir(true); if (Date.now() - inicio > 10000) return falhar(new Error('A tela não abriu.')); setTimeout(ver, 50); })(); })";
-const contraste = String.raw`(() => {
+export const esperarAbertura = "new Promise((concluir, falhar) => { const inicio = Date.now(); (function ver() { if (document.querySelectorAll('[data-modo]').length >= 5) return concluir(true); if (Date.now() - inicio > 10000) return falhar(new Error('A tela não abriu.')); setTimeout(ver, 50); })(); })";
+export const contraste = String.raw`(() => {
   function rgb(texto) { const numeros = texto.match(/[\d.]+/g)?.map(Number) ?? [0,0,0]; return [...numeros.slice(0,3), numeros[3] ?? 1]; }
   function fundo(elemento) { if (!elemento) return [255,255,255,1]; const cor = rgb(getComputedStyle(elemento).backgroundColor); if (cor[3] === 1) return cor; const anterior = fundo(elemento.parentElement); return cor.slice(0,3).map((canal, indice) => canal * cor[3] + anterior[indice] * (1-cor[3])).concat(1); }
   function luminancia(cor) { return cor.slice(0,3).map(canal => { const valor = canal/255; return valor <= .04045 ? valor/12.92 : ((valor+.055)/1.055)**2.4; }).reduce((soma, canal, indice) => soma + canal * [.2126,.7152,.0722][indice], 0); }
@@ -56,9 +55,13 @@ const contraste = String.raw`(() => {
   return { menor: Math.round(menor*100)/100, falhas };
 })()`;
 
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await verificar();
+
+async function verificar() {
+await mkdir(pastaPrints, { recursive: true });
 const resultado = { cenarios: 0, menorContraste: Infinity, prints: 0 };
 await comPastaVazia(async pastaDados => {
-  const sistema = await criarServidor({ porta: 0, pastaDados, conectores: [conector('claude', 'Claude', 64), conector('codex', 'ChatGPT', 15)], abrirPasta: async () => { resultado.pastaAberta = true; } });
+  const sistema = await criarServidor({ porta: 0, pastaDados, conectores: [conectorSimulado('claude', 'Claude', [[300, 36, 2], [10_080, 41, 80]]), conectorSimulado('codex', 'ChatGPT', [[300, 85, 1], [10_080, 30, 90]])], abrirPasta: async () => { resultado.pastaAberta = true; } });
   try {
     await comNavegador(async browser => {
       async function perguntar(modo, texto) {
@@ -129,7 +132,7 @@ await comPastaVazia(async pastaDados => {
       assert.equal(JSON.parse(await readFile(join(pastaDados, 'preferencias.json'), 'utf8')).at(-1).ia, 'codex');
       await browser.avaliar("document.querySelector('[aria-label=\"Abrir conversas\"]').click(); new Promise(concluir => setTimeout(concluir, 300))");
       assert.ok(await browser.avaliar("document.querySelectorAll('dialog[open] li').length") >= 1);
-      assert.ok(await browser.avaliar("document.querySelectorAll('dialog[open] .ix-uso-icone').length") === 2);
+      assert.equal(await browser.avaliar("document.querySelectorAll('.ix-trilho .ix-uso-icone').length"), 2);
       await browser.capturar(join(pastaPrints, 'conversas-claro-1440.png')); resultado.prints++;
       await browser.avaliar("document.querySelector('dialog[open] [aria-label^=\"Apagar conversa\"]').click()");
       assert.equal(await browser.avaliar("[...document.querySelectorAll('dialog[open] h2')].at(-1).textContent"), 'Apagar conversa?');
@@ -157,3 +160,4 @@ await comPastaVazia(async pastaDados => {
   } finally { await sistema.fechar(); }
 });
 console.log(JSON.stringify({ ...resultado, pastaPrints: 'relatorios/fila/prints/04/' }, null, 2));
+}

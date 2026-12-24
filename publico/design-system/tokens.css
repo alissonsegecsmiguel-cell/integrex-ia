@@ -21,6 +21,8 @@
   --ix-erro-fundo: #fff0f1;
   --ix-aviso: #785611;
   --ix-aviso-fundo: #fff6df;
+  --ix-erro-inverso: #ffacba;
+  --ix-aviso-inverso: #f1cc7c;
   --ix-sucesso: #26634d;
   --ix-sucesso-fundo: #edf7f1;
   --ix-codigo-fundo: #f1f2f4;
@@ -51,6 +53,8 @@
   --ix-erro-fundo: #361f2a;
   --ix-aviso: #f1cc7c;
   --ix-aviso-fundo: #342c1d;
+  --ix-erro-inverso: #b12d40;
+  --ix-aviso-inverso: #785611;
   --ix-sucesso: #9bd4b6;
   --ix-sucesso-fundo: #1a302b;
   --ix-codigo-fundo: #16181b;
@@ -82,6 +86,8 @@
     --ix-erro-fundo: #361f2a;
     --ix-aviso: #f1cc7c;
     --ix-aviso-fundo: #342c1d;
+  --ix-erro-inverso: #b12d40;
+  --ix-aviso-inverso: #785611;
     --ix-sucesso: #9bd4b6;
     --ix-sucesso-fundo: #1a302b;
     --ix-codigo-fundo: #16181b;
