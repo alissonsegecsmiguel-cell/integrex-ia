@@ -20,6 +20,7 @@
 <symbol id="ix-catalogo" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14M12 9h5m-5 4h5"/></symbol>
 <symbol id="ix-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
 <symbol id="ix-ordem" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></symbol>
+<symbol id="ix-pasta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 <symbol id="ix-ia-1" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 5 7 7-7 7-7-7z"/></symbol>
 <symbol id="ix-ia-2" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="3"/></symbol>
 <symbol id="ix-ia-3" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 4 8 15H4z"/></symbol>

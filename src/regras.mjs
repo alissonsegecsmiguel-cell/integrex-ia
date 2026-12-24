@@ -31,3 +31,27 @@ export function escolherConector(texto, regras, conectores, ultimaIa) {
   const motivo = continuar && anterior ? 'continuando a conversa' : maior === 0 ? 'Nenhuma regra encontrada; IA padrão.' : vencedores.length > 1 ? 'Empate nas regras; IA padrão.' : `Regras: ${motivos.get(escolhido.id).join(', ')}.`;
   return { id: escolhido.id, motivo, pontos: pontos.get(escolhido.id) };
 }
+
+// Pedido de construção, por regras locais e sem gastar IA: verbo de construir junto de algo que se constrói.
+// "sim": vai para o agente Dev. "talvez": fica no chat e oferece "Construir com o Dev". "nao": chat normal.
+const verbosConstruir = /\b(cri(e|ar|a|ando)|constru(a|ir|indo|ção|cao)|fa(ça|ca|zer|z|zendo)|mont(e|ar|a|ando)|desenvolv(a|er|e|endo)|program(e|ar|a|ando)|ajude a (criar|construir|fazer|montar|desenvolver|programar))\b/;
+const coisasConstruidas = /\b(jogo|game|site|pagina|landing page|sistema|app|aplicativo|ferramenta|painel|dashboard|script|extensao|calculadora|bot)s?\b/;
+const coisasDeTexto = /\b(roteiro|copy|texto|post|legenda|e-?mail|artigo|resumo|titulo|headline|descricao|slogan|carta|mensagem|ideias?|nome|lista de)\b/;
+const pedidoDeExplicacao = /^(como|o que|oque|por que|porque|qual|quais|quando|onde|explique|me explique|me mostre|mostre)\b|\bcomo funciona\b|\bme mostre o codigo\b|\bmostre o codigo\b|\?$/;
+
+export function pedidoDeConstrucao(texto) {
+  const pedido = normalizar(String(texto ?? '')).replace(/\s+/g, ' ').trim();
+  if (!pedido) return 'nao';
+  const objeto = coisasConstruidas.test(pedido);
+  if (!objeto) return 'nao';
+  if (coisasDeTexto.test(pedido) || pedidoDeExplicacao.test(pedido)) return 'nao';
+  return verbosConstruir.test(pedido) ? 'sim' : 'talvez';
+}
+
+// Pedido de arquivo (tarefa 08a), por regras locais: criar arquivo ou organizar pasta. Quem escreve continua sendo a IA escolhida.
+export function pedidoDeArquivo(texto) {
+  const pedido = normalizar(String(texto ?? '')).replace(/\s+/g, ' ').trim();
+  if (/\b(organiz[ae]r?|arrum[ae]r?)\b.*\bpasta\b|\bpasta\b.*\b(organiz|arrum)/.test(pedido)) return 'organizar';
+  if (/\b(salv[ae]r?|grav[ae]r?)\b.*\b(arquivo|pasta|documentos|area de trabalho|downloads|isso|em)\b|\b(cri[ae]r?|mont[ae]r?|ger[ae]r?|fa(ca|zer))\b (um |uma )?(arquivo|planilha|documento|csv)\b|\bcoloqu?e\b.*\bna pasta\b/.test(pedido)) return 'criar';
+  return null;
+}

@@ -11,6 +11,7 @@
     "medir": "node scripts/medir-envio.mjs",
     "verificar:catalogo": "node scripts/verificar-catalogo.mjs",
     "verificar:app": "node scripts/verificar-app.mjs",
-    "verificar:uso": "node scripts/verificar-uso.mjs"
+    "verificar:uso": "node scripts/verificar-uso.mjs",
+    "verificar:dev": "node scripts/verificar-dev.mjs"
   }
 }

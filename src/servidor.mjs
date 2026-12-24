@@ -1,6 +1,6 @@
 import { createServer, get } from 'node:http';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -9,7 +9,9 @@ import { ambienteSeguro } from './processos.mjs';
 import { conectores as listaPadrao, modosDisponiveis } from './conectores/lista.mjs';
 import { criarDados, lerAgente, validarId } from './dados.mjs';
 import { montarContexto } from './contexto.mjs';
-import { escolherConector, validarRegras } from './regras.mjs';
+import { escolherConector, pedidoDeConstrucao, validarRegras } from './regras.mjs';
+import { criarRotasDev } from './dev/rotas.mjs';
+import { comNavegador } from '../scripts/apoio/navegador.mjs';
 import { erroPadrao } from './erros.mjs';
 import { encerrarProcessos } from './processos.mjs';
 
@@ -63,7 +65,19 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
   const processo = spawn('explorer.exe', [pasta], { shell: false, windowsHide: true, env: ambienteSeguro(), stdio: 'ignore' });
   processo.once('error', rejeitar);
   processo.once('spawn', concluir);
-}), encerrarSemJanela = null, aoEncerrar = null } = {}) {
+}), encerrarSemJanela = null, aoEncerrar = null, testarProtecao = null, programaGit, verPagina = async (arquivo, nome) => {
+  // Conferência da página do projeto no Edge sem janela, em quatro larguras, sem acesso à internet.
+  const pasta = join(pastaDados, 'dev-prints', String(nome).replace(/[^a-z0-9-]/gi, '-').slice(0, 60), new Date().toISOString().replace(/[:.]/g, '-'));
+  await mkdir(pasta, { recursive: true });
+  return comNavegador(async navegador => {
+    for (const largura of [1440, 1024, 760, 390]) {
+      await navegador.tamanho(largura, largura === 390 ? 844 : 1000, largura === 390);
+      await navegador.abrir(arquivo);
+      await navegador.capturar(join(pasta, largura + '.png'));
+    }
+    return { pasta, errosJavaScript: navegador.erros.slice(0, 10), pedidosExternos: navegador.externas.length };
+  });
+} } = {}) {
   if (!conectores.length || new Set(conectores.map(conector => conector.id)).size !== conectores.length) throw new Error('A lista de IAs está vazia ou contém identificadores repetidos.');
   for (const conector of conectores) validarId(conector.id);
   const dados = await criarDados(pastaDados, pastaExemplos, conectores);
@@ -79,6 +93,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
     try { return await acao(); } finally { alterando = false; }
   }
   let endereco;
+  let rotaDev;
   // Janelas abertas: cada página mantém uma conexão de presença. Sem nenhuma, um único temporizador encerra o servidor.
   const janelas = new Set();
   let temporizadorSaida = null;
@@ -128,6 +143,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         resposta.once('close', () => { janelas.delete(resposta); agendarSaida(); });
         return;
       }
+      if (rota.startsWith('/api/dev') && await rotaDev({ rota, metodo, pedido, resposta })) return;
       if (rota === '/api/catalogo' && metodo === 'GET') return json(resposta, 200, { conectores: conectores.map(({ id, nome, tipo, cobranca }) => ({ id, nome, tipo, cobranca })), modos: modosDisponiveis(conectores.filter(item => item.tipo !== 'api')) });
       if (rota === '/api/conectores' && metodo === 'GET') return json(resposta, 200, { conectores: await Promise.all(conectores.map(async conector => ({ id: conector.id, nome: conector.nome, tipo: conector.tipo, cobranca: conector.cobranca, ...(conector.tipo === 'api' ? { habilitado: false, aviso: 'Cobrança por uso. Este conector precisa ser habilitado após aceitar o custo.' } : {}), situacao: await conector.situacao() }))), modos: modosDisponiveis(conectores) });
       if (rota === '/api/uso' && metodo === 'GET') return json(resposta, 200, conectores.map(conector => ({ id: conector.id, nome: conector.nome, ...conector.usoAtual() })));
@@ -220,7 +236,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         const ultimaIa = conversa?.mensagens.findLast(mensagem => mensagem.papel === 'assistente' && mensagem.final !== false && !mensagem.descartada && !mensagem.etapa)?.ia;
         const agente = corpo.agente ? await dados.ler('agentes', validarId(corpo.agente)) : null;
         const escolha = agente ? { id: agente.ia, motivo: 'pelo agente ' + agente.nome } : escolherConector(corpo.pedido, await dados.ler('regras'), conectores, ultimaIa);
-        return json(resposta, 200, { ia: escolha.id, motivo: escolha.motivo });
+        return json(resposta, 200, { ia: escolha.id, motivo: escolha.motivo, dev: pedidoDeConstrucao(corpo.pedido) });
       }
       if (rota === '/api/enviar' && metodo === 'POST') {
         await exclusivo(async () => {
@@ -292,6 +308,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
         ['/formatar.mjs', ['formatar.mjs', 'text/javascript']],
         ['/ui.mjs', ['ui.mjs', 'text/javascript']],
         ['/uso-texto.mjs', ['uso-texto.mjs', 'text/javascript']],
+        ['/dev.mjs', ['dev.mjs', 'text/javascript']],
         ['/design-system/tokens.css', ['design-system/tokens.css', 'text/css']],
         ['/design-system/componentes.css', ['design-system/componentes.css', 'text/css']],
         ['/design-system/icones.svg', ['design-system/icones.svg', 'image/svg+xml']],
@@ -310,6 +327,7 @@ export async function criarServidor({ porta = 5190, conectores = listaPadrao, pa
       json(resposta, status, { erro: status === 500 ? 'Não foi possível concluir. Confira os arquivos locais e tente novamente.' : erro.code === 'ENOENT' ? 'Arquivo não encontrado. Atualize a lista e tente novamente.' : erro.message });
     }
   });
+  rotaDev = criarRotasDev({ dados, conectores, pedidos, conversasAtivas, problema, lerCorpo, json, abrirPasta, verPagina, testarProtecao, ...(programaGit !== undefined ? { programaGit } : {}), aoTerminar: () => agendarSaida() });
   servidor.requestTimeout = 310_000;
   servidor.headersTimeout = 10_000;
   servidor.maxHeadersCount = 40;

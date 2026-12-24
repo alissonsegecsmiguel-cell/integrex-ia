@@ -2,7 +2,7 @@ import { executar, localizarPrograma } from '../processos.mjs';
 import { criarCacheUso, normalizarLimites, usoNaoInformado } from '../uso.mjs';
 
 const janelasClaude = { five_hour: 300, seven_day: 10_080 };
-import { comPastaVazia, instrucaoArquivo, respostaCli, situacaoLogin } from './comum.mjs';
+import { comPastaVazia, instrucaoArquivo, respostaCli, situacaoLogin, trabalharCli } from './comum.mjs';
 
 export function argumentosClaude({ modelo = 'sonnet', esforco = 'economico' } = {}) {
   return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--no-session-persistence', '--safe-mode', '--restricted', '--permission-mode', 'dontAsk', '--strict-mcp-config', '--tools', '', '--system-prompt-file', instrucaoArquivo, '--effort', esforco === 'caprichado' ? 'high' : 'low', '--model', modelo];
@@ -36,6 +36,19 @@ export function interpretarLimiteEventoClaude(info, lidoEm = new Date().toISOStr
   const renovaEm = Number.isFinite(info.resetsAt) ? new Date(info.resetsAt * 1000).toISOString() : null;
   const uso = normalizarLimites([{ usadoPercentual: Math.round(info.utilization * 1e6) / 1e4, janelaMinutos, renovaEm }], lidoEm);
   return uso.limites.length ? uso : null;
+}
+
+// Papel de trabalho do Dev. --restricted tira terminal e código e prende as ferramentas de arquivo à pasta do projeto
+// (e à pasta extra só de leitura, com o manual). Planejar e conferir: só leitura. Executar (reserva): edita, sem terminal.
+export function argumentosTrabalhoClaude({ papel, modelo = 'sonnet', esforco = 'economico', pastaExtra } = {}) {
+  const executar = papel === 'executar';
+  return ['-p', '--output-format', 'stream-json', '--verbose', '--no-session-persistence', '--safe-mode', '--restricted', '--strict-mcp-config',
+    '--permission-mode', executar ? 'acceptEdits' : 'dontAsk',
+    '--tools', executar ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep',
+    '--allowedTools', executar ? 'Read Glob Grep Edit Write' : 'Read Glob Grep',
+    '--disallowedTools', 'Read(**/.env*) Read(**/*.pem) Read(**/*.key) Edit(**/.env*) Edit(**/*.pem) Edit(**/*.key)',
+    ...(pastaExtra ? ['--add-dir', pastaExtra] : []),
+    '--effort', esforco === 'caprichado' ? 'high' : 'low', '--model', modelo];
 }
 
 export function argumentosUsoClaude() {
@@ -87,6 +100,8 @@ export function criarClaude() {
     id: 'claude', nome: 'Claude', tipo: 'plano', cobranca: 'Incluído no plano', modeloPadrao: 'sonnet',
     situacao,
     responder(opcoes) { return respostaCli({ programa, argumentos: (pasta, parametros) => argumentosClaude(parametros), interpretar: interpretarEventoClaude, opcoes, situacao, guardarUso: cache.guardar }); },
+    trabalhar(opcoes) { return trabalharCli({ programa, argumentos: argumentosTrabalhoClaude(opcoes), interpretar: interpretarEventoClaude, situacao, ...opcoes }); },
+    papeis: ['planejar', 'executar', 'conferir'],
     uso: cache.ler, usoAtual: cache.ver,
     diagnostico: { programa, login: loginClaude, ajuda: ['--help'], obrigatorias: ['--safe-mode', '--tools', '--effort', '--system-prompt'] }
   };

@@ -47,7 +47,8 @@ Definidas pelo Alisson. Na dúvida entre dois caminhos, vence o que atende melho
 - Servidor só em `127.0.0.1`. Valide `Host`, `Origin` e um código aleatório de sessão em todo pedido que envia ou altera algo.
 - O texto do Alisson e as instruções dos agentes vão por `stdin`, nunca como argumento nem dentro de um comando de terminal. Nunca use `shell: true`.
 - Resposta de IA é texto não confiável: monte a tela com `textContent` e nós do DOM. Nunca `innerHTML`, nunca abrir link sozinho.
-- Nesta versão as IAs só respondem. Claude sem ferramentas e Codex em `read-only`, os dois numa pasta vazia fora do projeto.
+- No chat e em todos os agentes, as IAs só respondem: Claude sem ferramentas e Codex em `read-only`, os dois numa pasta vazia fora do projeto.
+- **Exceção: o agente Dev** (tarefa 08) trabalha dentro de um projeto escolhido na área de projetos dele, nunca na pasta do INTEGREX.IA. Claude planeja e confere só lendo (`--restricted`, `Read`, `Glob` e `Grep`, presos à pasta do projeto); Codex executa com `--sandbox workspace-write` na pasta do projeto, sem rede, e só depois de um autoteste provar que não escreve fora dela; Claude como reserva edita só arquivos do projeto, sem terminal. Git, testes, prints e commit são feitos pelo próprio sistema, arquivo por arquivo, sem force push, `git add .` ou `git reset`. `.env` e arquivos de chave nunca são lidos, mostrados nem enviados.
 - Proibido: `--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `danger-full-access` e parecidos.
 - Nunca leia, copie ou mostre arquivos de login do Claude ou do Codex.
 

@@ -86,6 +86,13 @@ a { color: var(--ix-acao); }
 .ix-aviso--erro { border-color: var(--ix-erro); background: var(--ix-erro-fundo); color: var(--ix-erro); }
 .ix-aviso--sucesso { border-color: var(--ix-sucesso); background: var(--ix-sucesso-fundo); color: var(--ix-sucesso); }
 .ix-editor .ix-aviso { margin-top: var(--ix-espaco-2); }
+/* Agente Dev: uma linha por etapa, a atual em destaque; informações do relato em texto pequeno. */
+.ix-dev-etapas { margin: 0; padding-left: var(--ix-espaco-5); color: var(--ix-texto-secundario); font-size: var(--ix-texto-sm); line-height: 1.6; }
+.ix-dev-etapas li:last-child { color: var(--ix-texto); font-weight: 600; }
+.ix-dev-info { margin: var(--ix-espaco-2) 0 0; padding: 0; list-style: none; color: var(--ix-texto-secundario); font-size: var(--ix-texto-sm); line-height: 1.5; }
+.ix-dev-info [data-nivel="atencao"] { color: var(--ix-aviso); }
+.ix-dev-info [data-nivel="erro"] { color: var(--ix-erro); }
+.ix-dev-acoes { display: flex; flex-wrap: wrap; gap: var(--ix-espaco-2); margin-top: var(--ix-espaco-3); }
 .ix-aviso-uso { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ix-espaco-1); margin-top: var(--ix-espaco-1); padding: 0 calc(var(--ix-espaco-3) / 2); font-size: var(--ix-texto-sm); line-height: 1.4; }
 .ix-aviso-uso[data-nivel="atencao"] { color: var(--ix-aviso); }
 .ix-aviso-uso[data-nivel="perto"], .ix-aviso-uso[data-nivel="esgotado"] { color: var(--ix-erro); }

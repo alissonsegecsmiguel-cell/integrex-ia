@@ -1,8 +1,9 @@
 import { nodo, svg, icone, botao, textoBotao, nomear, avisar, copiar, dialogo, campo } from './ui.mjs';
 import { formatar } from './formatar.mjs';
 import { linhasUso, textoJanelaCurto, textoLeitura, janelaDestacada, textoQuando } from './uso-texto.mjs';
+import { criarDev } from './dev.mjs';
 
-const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [] };
+const estado = { codigo: '', conectores: [], modos: [], modo: 'automatico', participantes: [], agentes: [], agente: null, esforco: 'economico', semHistorico: false, conversa: null, ocupado: false, pedidoId: null, uso: [], configuracoes: null, situacoes: [], dev: { disponivel: false }, ofertaDev: null };
 const pedido = document.getElementById('pedido');
 const mensagens = document.getElementById('mensagens');
 const formulario = document.querySelector('form');
@@ -43,6 +44,7 @@ const escolherAgente = botao('Escolher agente: sem agente', 'agente', origem => 
     estado.agente = agente?.id ?? null;
     selecionado(origem, Boolean(agente), 'Escolher agente: ' + (agente?.nome ?? 'sem agente'));
     caixa.close();
+    atualizarDev();
   }));
 });
 const esforco = botao('Esforço: econômico. Usar caprichado', 'esforco', origem => {
@@ -70,17 +72,32 @@ const participantes = botao('Escolher participantes e quem começa', 'ordem', or
   }));
 });
 opcoes.append(escolherAgente, esforco, historico, participantes);
+const dev = criarDev({ estado, api, nomeIa });
+// Com o agente Dev escolhido: botão do projeto e chamadas previstas no lugar das do modo.
+const projetoDev = botao('Projeto do Dev: projeto novo', 'pasta', origem => dev.escolherProjeto(origem, atualizarDev));
+projetoDev.hidden = true;
+opcoes.insertBefore(projetoDev, esforco);
+function atualizarDev() {
+  const ativo = Boolean(dev.agenteDev());
+  projetoDev.hidden = !ativo;
+  if (!ativo) return selecionarModoContador();
+  selecionado(projetoDev, Boolean(dev.escolha.projeto || dev.escolha.ritmo), dev.descricao());
+  desenharContador(dev.chamadas());
+}
 
 function selecionarModo(id) {
   estado.modo = id;
   for (const item of grupoModos.children) item.setAttribute('aria-pressed', String(item.dataset.modo === id));
-  const modo = estado.modos.find(item => item.id === id);
-  const contador = document.getElementById('chamadas');
-  contador.replaceChildren(...Array.from({ length: modo?.chamadas ?? 1 }, () => { const ponto = nodo('span'); ponto.setAttribute('aria-hidden', 'true'); return ponto; }));
-  const descricao = (modo?.chamadas ?? 1) + ((modo?.chamadas ?? 1) === 1 ? ' chamada' : ' chamadas');
-  contador.setAttribute('aria-label', descricao); contador.dataset.dica = descricao; contador.tabIndex = 0;
   participantes.hidden = !['comparar', 'revisar'].includes(id);
   desenharAvisoUso();
+  if (dev.agenteDev()) atualizarDev(); else selecionarModoContador();
+}
+function selecionarModoContador() { desenharContador(estado.modos.find(item => item.id === estado.modo)?.chamadas ?? 1); }
+function desenharContador(quantidade) {
+  const contador = document.getElementById('chamadas');
+  contador.replaceChildren(...Array.from({ length: quantidade }, () => { const ponto = nodo('span'); ponto.setAttribute('aria-hidden', 'true'); return ponto; }));
+  const descricao = quantidade + (quantidade === 1 ? ' chamada' : ' chamadas');
+  contador.setAttribute('aria-label', descricao); contador.dataset.dica = descricao; contador.tabIndex = 0;
 }
 grupoModos.addEventListener('keydown', evento => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return;
@@ -117,6 +134,7 @@ function resposta(mensagem, origemId) {
   });
   autor.dataset.cor = cor(mensagem.ia);
   const corpo = nodo('div', 'ix-resposta-corpo'); corpo.append(formatar(mensagem.texto));
+  if (mensagem.dev) corpo.append(dev.detalhes(mensagem));
   const acoes = nodo('div', 'ix-resposta-acoes');
   if (mensagem.modo === 'comparar') {
     artigo.dataset.preferida = String(!mensagem.descartada);
@@ -126,7 +144,7 @@ function resposta(mensagem, origemId) {
     preferir.setAttribute('aria-pressed', String(!mensagem.descartada)); acoes.append(preferir);
   }
   acoes.append(botao('Copiar resposta', 'copiar', () => copiar(mensagem.texto)), botao('Salvar resposta', 'salvar', origem => salvarResposta(mensagem.texto, origem)));
-  if (estado.conectores.length > 1 && mensagem.id) acoes.append(botao('Refazer com a outra IA', 'revisar', async () => {
+  if (estado.conectores.length > 1 && mensagem.id && !mensagem.dev) acoes.append(botao('Refazer com a outra IA', 'revisar', async () => {
     exigirLivre();
     const outras = estado.conectores.filter(item => item.id !== mensagem.ia);
     if (outras.length === 1) return enviar({ refazerRespostaId: mensagem.id, modo: 'ia:' + outras[0].id });
@@ -335,6 +353,55 @@ async function situacaoIas() {
   } catch { mostrarErro('Não foi possível conferir as IAs. Abra Configurações e tente Conferir situação.'); }
 }
 
+// Na dúvida entre conversa e construção, a resposta fica no chat e aparece a oferta de levar o mesmo pedido ao Dev.
+function desenharOfertaDev() {
+  let linha = document.getElementById('oferta-dev');
+  if (!linha) { linha = nodo('p', 'ix-aviso-uso'); linha.id = 'oferta-dev'; formulario.append(linha); }
+  linha.hidden = !estado.ofertaDev || estado.ocupado;
+  if (linha.hidden) return;
+  const texto = estado.ofertaDev;
+  const construir = nodo('button', '', 'Construir com o Dev'); construir.type = 'button';
+  construir.addEventListener('click', () => { estado.ofertaDev = null; void executarDev(texto, null, null).catch(problema => mostrarErro(problema.message)); });
+  linha.replaceChildren(nodo('span', '', 'Quer que o Dev construa isso numa pasta de projeto?'), construir);
+}
+// Pedido ao agente Dev: uma linha por etapa, Cancelar no botão de envio e o relato salvo na conversa.
+async function executarDev(texto, projeto, ritmo) {
+  if (estado.ocupado) return;
+  estado.ocupado = true; estado.pedidoId = null;
+  erro.hidden = true; mostrarAviso(''); avisar(''); desenharOfertaDev();
+  nomear(envio, 'Cancelar pedido'); envio.replaceChildren(icone('fechar')); espera.hidden = false;
+  const inicio = Date.now(); let etapaAtual = 'Preparando o Dev'; let timer;
+  const contar = () => { espera.textContent = etapaAtual + ' — ' + Math.floor((Date.now() - inicio) / 1000) + ' s'; timer = setTimeout(contar, 1000); }; contar();
+  const etapas = nodo('ol', 'ix-dev-etapas'); etapas.setAttribute('aria-label', 'Etapas do Dev'); etapas.setAttribute('aria-live', 'polite');
+  try {
+    const respostaHttp = await fetch('/api/dev/tarefa', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ix-sessao': estado.codigo }, body: JSON.stringify({ pedido: texto, projeto, ritmo, conversaId: estado.conversa?.id, esforco: estado.esforco }) });
+    if (!respostaHttp.ok) throw new Error((await respostaHttp.json()).erro);
+    const leitor = respostaHttp.body.getReader(); const decodificador = new TextDecoder(); let pendente = '';
+    const receber = evento => {
+      if (evento.tipo === 'inicio') {
+        estado.pedidoId = evento.id;
+        estado.conversa ??= { id: evento.conversaId, mensagens: [] };
+        estado.conversa.mensagens.push({ papel: 'usuario', texto }); pedido.value = '';
+        renderizar(); mensagens.append(etapas);
+      } else if (evento.tipo === 'dev-etapa') { etapaAtual = evento.texto; etapas.append(nodo('li', '', evento.texto)); }
+      else if (evento.tipo === 'dev-plano') etapas.append(nodo('li', '', 'Plano pronto; seguindo para a execução'));
+    };
+    for (;;) {
+      const parte = await leitor.read();
+      pendente += decodificador.decode(parte.value, { stream: !parte.done });
+      let quebra;
+      while ((quebra = pendente.indexOf('\n')) >= 0) { const linha = pendente.slice(0, quebra); pendente = pendente.slice(quebra + 1); if (linha) receber(JSON.parse(linha)); }
+      if (parte.done) break;
+    }
+    if (estado.conversa?.id) estado.conversa = await api('conversas/' + estado.conversa.id);
+  } catch (problema) { mostrarErro(problema.message ?? 'A conexão foi interrompida. O Dev continua trabalhando; reabra a conversa para ver o resultado.'); }
+  finally {
+    clearTimeout(timer); estado.ocupado = false; estado.pedidoId = null; espera.hidden = true;
+    nomear(envio, 'Enviar pedido'); envio.replaceChildren(icone('enviar')); renderizar();
+    document.querySelector('.ix-app-conversa').scrollTop = document.querySelector('.ix-app-conversa').scrollHeight;
+    void atualizarUso(true); pedido.focus();
+  }
+}
 async function enviar(extra = {}, { semAviso = false } = {}) {
   if (estado.ocupado) {
     if (estado.pedidoId) await api('cancelar', 'POST', { id: estado.pedidoId });
@@ -344,6 +411,21 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
   const texto = pedido.value;
   if (!extra.refazerRespostaId && !texto.trim()) { mostrarErro('Escreva um pedido antes de enviar.'); pedido.focus(); return; }
   if (!estado.codigo || !estado.configuracoes) { mostrarErro('A abertura ainda não terminou. Aguarde e tente novamente.'); return; }
+  // Agente Dev: escolhido no seletor, ou reconhecido no Automático por regras locais (sem gastar IA).
+  estado.ofertaDev = null; desenharOfertaDev();
+  if (!semAviso && !extra.refazerRespostaId && !extra.modo) {
+    if (dev.agenteDev()) return executarDev(texto, dev.escolha.projeto, dev.escolha.ritmo);
+    if (estado.modo === 'automatico' && !estado.agente && estado.dev.disponivel) {
+      const previsao = await api('previsao', 'POST', { pedido: texto, conversaId: estado.conversa?.id }).catch(() => null);
+      if (previsao?.dev === 'sim') {
+        const alvo = await api('dev/previsao', 'POST', { pedido: texto }).catch(() => ({}));
+        let projeto = alvo.projeto ?? null;
+        if (alvo.ambiguos) { projeto = await dev.escolherEntreParecidos(alvo.ambiguos); if (projeto === undefined) return; }
+        return executarDev(texto, projeto, null);
+      }
+      if (previsao?.dev === 'talvez') estado.ofertaDev = texto;
+    }
+  }
   if (!semAviso && !extra.refazerRespostaId && !extra.modo && estado.modo === 'automatico' && estado.conectores.some(conector => usoDe(conector.id).nivel === 'esgotado') && await conferirEsgotada(texto)) return;
   estado.ocupado = true; estado.pedidoId = null; estado.controlador = new AbortController();
   erro.hidden = true; mostrarAviso(''); avisar('');
@@ -391,7 +473,7 @@ async function enviar(extra = {}, { semAviso = false } = {}) {
     clearTimeout(timer); estado.ocupado = false; estado.pedidoId = null; espera.hidden = true;
     nomear(envio, 'Enviar pedido'); envio.replaceChildren(icone('enviar')); renderizar();
     document.querySelector('.ix-app-conversa').scrollTop = document.querySelector('.ix-app-conversa').scrollHeight;
-    void atualizarUso(true); pedido.focus();
+    void atualizarUso(true); pedido.focus(); desenharOfertaDev();
   }
 }
 formulario.addEventListener('submit', evento => { evento.preventDefault(); void enviar().catch(problema => mostrarErro(problema.message)); });
@@ -414,6 +496,7 @@ async function iniciar() {
   const usoBaixo = nodo('div'); usoBaixo.id = 'uso-baixo'; usoBaixo.hidden = true; formulario.append(usoBaixo); desenharUso();
   selecionarModo('automatico'); pedido.focus();
   void situacaoIas(); void manterPresenca();
+  void api('dev').then(valor => { estado.dev = valor; }).catch(() => {});
   // Mostra o uso já lido na hora e depois aguarda a leitura que o servidor começou ao abrir (cache de 1 minuto, sem leitura extra).
   void atualizarUso().then(() => atualizarUso(true));
 }

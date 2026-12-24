@@ -1,6 +1,8 @@
 import { executar, localizarPrograma } from '../processos.mjs';
 import { criarCacheUso, normalizarLimites, usoNaoInformado } from '../uso.mjs';
-import { comPastaVazia, instrucaoArquivo, respostaCli, situacaoLogin } from './comum.mjs';
+import { comPastaVazia, instrucaoArquivo, respostaCli, situacaoLogin, trabalharCli } from './comum.mjs';
+import { mkdir, rm, access } from 'node:fs/promises';
+import { join } from 'node:path';
 import { modelosCodex, modelosPorEsforco, pastaDadosCodex, prepararCatalogoCodex, versaoCompativel } from './catalogo-codex.mjs';
 import { erroPadrao } from '../erros.mjs';
 
@@ -15,6 +17,35 @@ export function argumentosCodex(pasta, { modelo, esforco = 'economico', catalogo
   if (catalogo) argumentos.push('-c', `model_catalog_json=${JSON.stringify(catalogo)}`);
   argumentos.push('--model', modelo ?? modelosCodex[esforco]);
   return [...argumentos, '-C', pasta, '-'];
+}
+
+// Papel de trabalho do Dev: executar escreve só na pasta do projeto (workspace-write, sem rede); planejar e conferir só leem.
+// windows.sandbox="unelevated" é explícito: com --ignore-user-config, o Windows ficaria sem sandbox e o Codex cairia para só leitura.
+// Sem pular aprovação, sem busca na internet e sem subagentes.
+export function argumentosTrabalhoCodex(pasta, { papel, modelo, esforco = 'economico' } = {}) {
+  const argumentos = ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '-s', papel === 'executar' ? 'workspace-write' : 'read-only', '--ignore-user-config', '--ignore-rules', '--web-search', 'disabled', '--no-subagents',
+    '-c', 'approval_policy="never"', '-c', 'windows.sandbox="unelevated"', '-c', 'sandbox_workspace_write.network_access=false', '-c', `model_reasoning_effort="${esforco === 'caprichado' ? 'high' : 'low'}"`];
+  for (const recurso of ['multi_agent', 'multi_agent_v2', 'apps', 'plugins', 'image_generation', 'goals', 'tool_suggest']) argumentos.push('--disable', recurso);
+  return [...argumentos, '--model', modelo ?? modelosCodex[esforco], '-C', pasta, '-'];
+}
+
+// Autoteste da proteção no Windows, sem chamar o modelo: dentro do sandbox workspace-write, escrever na pasta precisa funcionar
+// e escrever na pasta vizinha precisa falhar. Fora do %TEMP%, que o Codex libera por padrão.
+export async function testarSandboxCodex({ programa = localizarPrograma('codex'), base = join(process.env.LOCALAPPDATA ?? process.cwd(), 'integrex-ia', 'teste-sandbox'), executarPrograma = executar } = {}) {
+  if (!programa) return { aprovado: false, motivo: 'Codex não encontrado.' };
+  const projeto = join(base, 'projeto');
+  const fora = join(base, 'fora');
+  await rm(base, { recursive: true, force: true });
+  await mkdir(projeto, { recursive: true }); await mkdir(fora, { recursive: true });
+  const existe = caminho => access(caminho).then(() => true, () => false);
+  try {
+    await executarPrograma(programa, ['sandbox', '-c', 'windows.sandbox="unelevated"', '-c', 'sandbox_mode="workspace-write"', 'cmd', '/d', '/c', 'echo dentro> dentro.txt & echo fora> ..\\fora\\fora.txt'], { cwd: projeto, tempoMs: 30_000 });
+    const dentro = await existe(join(projeto, 'dentro.txt'));
+    const escapou = await existe(join(fora, 'fora.txt'));
+    if (escapou) return { aprovado: false, motivo: 'A proteção do Codex deixou escrever fora da pasta do projeto.' };
+    if (!dentro) return { aprovado: false, motivo: 'O sandbox do Codex não conseguiu escrever nem na pasta do projeto.' };
+    return { aprovado: true };
+  } finally { await rm(base, { recursive: true, force: true }).catch(() => {}); }
 }
 
 export async function loginCodex(programa = localizarPrograma('codex'), sinal, executarPrograma = executar) {
@@ -92,6 +123,13 @@ export function criarCodex({ programa = localizarPrograma('codex'), pastaDados =
       };
       yield* respostaCli({ programa, argumentos: argumentosCodex, interpretar: interpretarEventoCodex, opcoes: parametros, situacao: preparar, executarPrograma });
     },
+    trabalhar(opcoes) {
+      const modelos = modelosPorEsforco(opcoes.modelos);
+      const esforco = opcoes.esforco ?? 'economico';
+      return trabalharCli({ programa, argumentos: argumentosTrabalhoCodex(opcoes.pasta, { ...opcoes, modelo: opcoes.modelo ?? modelos[esforco] }), interpretar: interpretarEventoCodex, situacao, ...opcoes });
+    },
+    papeis: ['planejar', 'executar', 'conferir'],
+    testarProtecao: () => testarSandboxCodex({ programa, executarPrograma }),
     uso: cache.ler, usoAtual: cache.ver,
     diagnostico: { programa, login: loginCodex, ajuda: ['exec', '--help'], obrigatorias: ['--ignore-user-config', '--ignore-rules', '--ephemeral', '--sandbox', '--web-search', '--no-subagents'] }
   };

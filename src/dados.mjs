@@ -33,6 +33,14 @@ export async function gravarAtomico(caminho, conteudo, exclusivo = false) {
 }
 
 export function lerAgente(texto, id) {
+  // Formato com cabeçalho entre "---" (agentes de execução, como o Dev): nome, descricao, tipo, planeja, executa, confere, manual, area.
+  const cabecalho = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(texto);
+  if (cabecalho) {
+    const campos = Object.fromEntries(cabecalho[1].split(/\r?\n/).filter(linha => linha.includes(':')).map(linha => { const separador = linha.indexOf(':'); return [linha.slice(0, separador).trim().toLowerCase(), linha.slice(separador + 1).trim()]; }));
+    if (!campos.nome || !campos.descricao || campos.nome.length > 100) throw new Error('Agente inválido. Informe nome e descricao no cabeçalho.');
+    const ia = campos.ia ?? campos.executa ?? campos.planeja ?? 'claude';
+    return { id, nome: campos.nome, descricao: campos.descricao, ia: ia === 'chatgpt' ? 'codex' : ia, tipo: campos.tipo ?? 'resposta', planeja: campos.planeja ?? null, executa: campos.executa ?? null, confere: campos.confere ?? null, manual: campos.manual ?? null, area: campos.area ?? null, instrucoes: cabecalho[2].trim() };
+  }
   const linhas = texto.split(/\r?\n/);
   const vazio = linhas.findIndex(linha => !linha.trim());
   const campos = Object.fromEntries(linhas.slice(0, vazio).map(linha => { const separador = linha.indexOf(':'); return [linha.slice(0, separador).trim(), linha.slice(separador + 1).trim()]; }));
@@ -55,6 +63,7 @@ export async function criarDados(pasta, exemplos, lista) {
   catch (erro) { if (erro.code !== 'EEXIST') throw erro; }
   const caminho = (tipo, id) => tipo === 'conversas' || tipo === 'agentes' ? join(pasta, tipo, `${validarId(id)}.${tipo === 'agentes' ? 'md' : 'json'}`) : join(pasta, `${validarId(tipo)}.json`);
   return {
+    pasta,
     async ler(tipo, id) { const texto = await readFile(caminho(tipo, id), 'utf8'); return tipo === 'agentes' ? lerAgente(texto, id) : JSON.parse(texto); },
     async iniciarConversa(pedido, anteriores = []) {
       if (typeof pedido !== 'string' || !pedido.trim() || pedido.length > 50_000) throw new Error('Pedido deve ter entre 1 e 50.000 caracteres.');

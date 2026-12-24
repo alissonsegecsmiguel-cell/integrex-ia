@@ -98,6 +98,18 @@ Leitura padronizada (tarefa 04a): o mesmo componente para qualquer IA, alimentad
 - Fechou a janela, o servidor encerra 2 minutos depois, nunca durante uma resposta. O sinal é a conexão aberta pela página, não o processo do navegador.
 - Se a conexão cair (computador que dormiu, sistema fechado), a página tenta de novo ao voltar à janela; se não der, explica como reabrir.
 
+## Agente Dev
+
+Constrói e altera projetos de verdade, sem abrir o VS Code. É a única exceção à regra de que as IAs só respondem.
+
+- **Quando entra:** escolhido no seletor de agente, ou no Automático quando o pedido junta um verbo de construir (criar, construir, fazer, montar, desenvolver, programar) e algo que se constrói (jogo, site, página, sistema, app, ferramenta, painel, script, extensão). Pedido de texto ou explicação ("crie um roteiro", "como funciona…", "me mostre o código") fica no chat. Na dúvida, fica no chat e aparece "Construir com o Dev".
+- **Projeto:** sem projeto citado, cria uma pasta nova na área do agente, com nome curto sem acento (`jogo-cobrinha`, `jogo-cobrinha-2` se existir), a partir dos modelos de `exemplos/projeto-novo/`: **pequeno** (README, AGENTS, HANDOFF, .gitignore e o código) ou **completo** (com design system e fila, para login, banco, clientes ou sistema). Git local com o primeiro commit; GitHub só se o Alisson informar o repositório. Projeto existente só com escolha na tela ou nome sem ambiguidade; nomes parecidos pedem escolha. A pasta do INTEGREX.IA nunca aparece.
+- **Ritmos:** Rápido (uma IA diagnostica, faz e confere; padrão para projeto existente) e Completo (Claude planeja, ChatGPT executa, Claude confere; padrão para projeto novo). Uma correção se a conferência achar erro. Chamadas previstas aparecem nos pontos junto ao envio.
+- **Quem executa pelo uso:** ChatGPT esgotado, Claude executa; Claude esgotado, ChatGPT faz tudo; os dois, o pedido fica guardado com a hora em que volta. Se o limite acabar no meio, a outra IA assume.
+- **Manual:** vai só o índice das seções com as linhas; a IA lê o trecho que precisar, numa cópia temporária.
+- **O que o sistema faz sozinho:** confere o Git antes (para se houver alteração de outra pessoa), roda `check`, `test` e `build` do projeto, confere a página no Edge sem janela em quatro larguras, faz commit arquivo por arquivo com o HANDOFF junto, procura chaves antes, envia sem força, avisa quando o projeto publica sozinho. Teste falhou: não envia. Desfazer cria um commit contrário. Dependência nova aparece com nome e motivo e é instalada com um clique.
+- **Tela:** uma linha por etapa, tempo e Cancelar (preserva o que foi feito e lista os arquivos). Fechar a janela não cancela: o servidor espera a tarefa terminar e o resultado fica na conversa. No fim, o relato em quatro partes, sem código, com Abrir (a página do projeto) e Abrir pasta.
+
 ## Agentes
 
 Arquivos `.md` em `dados/agentes/`, com nome, descrição, IA e instruções. Aparecem no seletor. Os exemplos genéricos ficam em `exemplos/agentes/`.

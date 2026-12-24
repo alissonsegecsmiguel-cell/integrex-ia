@@ -73,3 +73,34 @@ export function situacaoLogin(login, programa) {
   if (!programa) return { pronta: false, login: 'não logado', erro: erroPadrao('programa_ausente') };
   return login === 'plano' ? { pronta: true, login } : { pronta: false, login, erro: erroPadrao(login === 'chave de API' ? 'chave_api' : 'login_vencido') };
 }
+
+// Trabalho do agente Dev: roda o programa oficial dentro da pasta do projeto, com o pedido por stdin.
+// Devolve o texto final, os tokens e, se falhar, o erro padronizado. As permissões vêm dos argumentos de cada conector.
+export async function trabalharCli({ programa, argumentos, interpretar, pasta, prompt, sinal, tempoMs = 900_000, situacao }) {
+  if (sinal?.aborted) return { erro: erroPadrao('cancelado') };
+  const status = await situacao(sinal);
+  if (!status.pronta) return { erro: status.erro };
+  let texto = '';
+  let textoFinal;
+  let tokens = null;
+  let falha;
+  let concluido = false;
+  const resultado = await executar(programa, argumentos, {
+    cwd: pasta, sinal, tempoMs, entrada: prompt,
+    linha(linha) {
+      let bruto;
+      try { bruto = JSON.parse(linha); } catch { return; }
+      const evento = interpretar(bruto);
+      if (!evento) return;
+      if (evento.delta) texto += evento.delta;
+      if (evento.textoFinal !== undefined) textoFinal = evento.textoFinal;
+      if (evento.tokens) tokens = evento.tokens;
+      if (evento.erro) falha = classificarErro(evento.erro);
+      if (evento.concluido) { concluido = true; return 'concluido'; }
+    }
+  });
+  if (resultado.motivo && resultado.motivo !== 'concluido') falha = classificarErro('', resultado.motivo);
+  else if (!concluido) falha ??= classificarErro(resultado.stderr);
+  if (falha) return { erro: falha, tokens, texto: textoFinal ?? texto };
+  return { texto: (textoFinal ?? texto).trim(), tokens };
+}
